@@ -1,0 +1,319 @@
+package com.localrepair.services;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.sql.Connection;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.EnumSet;
+import java.util.Optional;
+import java.util.Set;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+import com.localrepair.config.LoggerConfig;
+import com.localrepair.enums.EstadoCita;
+import com.localrepair.enums.EstadoPago;
+import com.localrepair.enums.EstadoSolicitud;
+import com.localrepair.enums.RolUsuario;
+import com.localrepair.exceptions.AccessDeniedException;
+import com.localrepair.exceptions.AgendaConflictException;
+import com.localrepair.exceptions.EntityNotFoundException;
+import com.localrepair.exceptions.InvalidStateTransitionException;
+import com.localrepair.exceptions.ValidationException;
+import com.localrepair.models.Cancelacion;
+import com.localrepair.models.Cita;
+import com.localrepair.models.Pago;
+import com.localrepair.models.Presupuesto;
+import com.localrepair.models.SolicitudAveria;
+import com.localrepair.models.Usuario;
+import com.localrepair.repository.CancelacionDAO;
+import com.localrepair.repository.CitaDAO;
+import com.localrepair.repository.PagoDAO;
+import com.localrepair.repository.PresupuestoDAO;
+import com.localrepair.repository.ProfesionalDAO;
+import com.localrepair.repository.SolicitudDAO;
+import com.localrepair.repository.jdbc.CancelacionDAOJdbc;
+import com.localrepair.repository.jdbc.CitaDAOJdbc;
+import com.localrepair.repository.jdbc.PagoDAOJdbc;
+import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
+import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
+import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
+import com.localrepair.security.Rbac;
+import com.localrepair.util.Validador;
+
+// Cancelaciones y reprogramaciones (RF-10, RF-18, CU-11) con la política RN-07 de retención escalonada:
+// cliente con más de 48 h 0 %, entre 24 y 48 h 10 %, con menos de 24 h 30 % del importe total.
+// El profesional no genera retención; si su cancelación es injustificada, cuenta para RN-04.
+public class CancelacionService {
+
+    private static final Logger LOG = LoggerConfig.getLogger(CancelacionService.class);
+    private static final int MAX_MOTIVO = 255;
+    private static final BigDecimal HORAS_SIN_RETENCION = new BigDecimal("48");
+    private static final BigDecimal HORAS_RETENCION_BAJA = new BigDecimal("24");
+    private static final BigDecimal RETENCION_BAJA = new BigDecimal("10");
+    private static final BigDecimal RETENCION_ALTA = new BigDecimal("30");
+    private static final BigDecimal HORAS_MAXIMAS_GUARDADAS = new BigDecimal("99999.99");
+    private static final long HORAS_MINIMAS_REPROGRAMAR = 24;
+
+    private static final Set<EstadoSolicitud> SIN_CITA = EnumSet.of(
+        EstadoSolicitud.SOLICITUD_ABIERTA, EstadoSolicitud.PRESUPUESTADA);
+    private static final Set<EstadoSolicitud> CON_CITA_SIN_EMPEZAR = EnumSet.of(
+        EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO);
+    private static final Set<EstadoSolicitud> CANCELABLES_POR_PROFESIONAL = EnumSet.of(
+        EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO,
+        EstadoSolicitud.EN_PROCESO, EstadoSolicitud.PENDIENTE_REPUESTO);
+
+    private final SolicitudDAO solicitudDAO;
+    private final PresupuestoDAO presupuestoDAO;
+    private final CitaDAO citaDAO;
+    private final PagoDAO pagoDAO;
+    private final CancelacionDAO cancelacionDAO;
+    private final ProfesionalDAO profesionalDAO;
+    private final PenalizacionService penalizacionService;
+    private final NotificacionService notificacionService;
+
+    public CancelacionService() {
+        this(new SolicitudDAOJdbc(), new PresupuestoDAOJdbc(), new CitaDAOJdbc(), new PagoDAOJdbc(),
+            new CancelacionDAOJdbc(), new ProfesionalDAOJdbc(), new PenalizacionService(), new NotificacionService());
+    }
+
+    public CancelacionService(SolicitudDAO solicitudDAO, PresupuestoDAO presupuestoDAO, CitaDAO citaDAO,
+                              PagoDAO pagoDAO, CancelacionDAO cancelacionDAO, ProfesionalDAO profesionalDAO,
+                              PenalizacionService penalizacionService, NotificacionService notificacionService) {
+        this.solicitudDAO = solicitudDAO;
+        this.presupuestoDAO = presupuestoDAO;
+        this.citaDAO = citaDAO;
+        this.pagoDAO = pagoDAO;
+        this.cancelacionDAO = cancelacionDAO;
+        this.profesionalDAO = profesionalDAO;
+        this.penalizacionService = penalizacionService;
+        this.notificacionService = notificacionService;
+    }
+
+    // RF-10. Devuelve la cancelación guardada (con el porcentaje y el importe retenido).
+    public Cancelacion cancelarComoCliente(int idSolicitud, String motivo) {
+        Usuario cliente = Rbac.exigirRol(RolUsuario.CLIENTE);
+        Validador.exigirTexto("motivo", motivo, MAX_MOTIVO);
+        Cancelacion cancelacion = nuevaCancelacion(idSolicitud, cliente, RolUsuario.CLIENTE, false, motivo);
+        Connection c = TransaccionUtil.abrir();
+        try {
+            SolicitudAveria s = bloquearSolicitud(idSolicitud, c);
+            Rbac.exigirPropietario(cliente, s.getIdCliente());
+            if (SIN_CITA.contains(s.getEstado())) {
+                // Aún no hay cita: se cancela sin retención y se rechazan los presupuestos pendientes.
+                presupuestoDAO.rechazarOtros(idSolicitud, 0, c);
+            } else if (CON_CITA_SIN_EMPEZAR.contains(s.getEstado())) {
+                aplicarCancelacionConCita(s, cancelacion, c);
+            } else {
+                throw new InvalidStateTransitionException("No se puede cancelar una obra en estado " + s.getEstado()
+                    + ". Si hay un problema, abre una disputa.");
+            }
+            s.transicionarEstado(EstadoSolicitud.CANCELADO_CLIENTE);
+            solicitudDAO.actualizarEstado(idSolicitud, EstadoSolicitud.CANCELADO_CLIENTE, c);
+            cancelacionDAO.insertar(cancelacion, c);
+            TransaccionUtil.commit(c);
+        } catch (RuntimeException e) {
+            TransaccionUtil.rollback(c);
+            throw e;
+        } finally {
+            TransaccionUtil.cerrar(c);
+        }
+        LOG.info("Cancelación del cliente: solicitud id " + idSolicitud + ", retención "
+            + cancelacion.getPorcentajeRetencion() + " %");
+        return cancelacion;
+    }
+
+    // RF-18. El motivo es obligatorio y la justificación se guarda tal como la declara el profesional;
+    // el administrador puede corregirla después (PenalizacionService.revisarCancelacion).
+    // Si no es justificada suma al contador de RN-04 y se evalúa la congelación tras el commit.
+    public Cancelacion cancelarComoProfesional(int idSolicitud, String motivo, boolean justificada) {
+        Usuario pro = Rbac.exigirRol(RolUsuario.PROFESIONAL);
+        Validador.exigirTexto("motivo", motivo, MAX_MOTIVO);
+        Cancelacion cancelacion = nuevaCancelacion(idSolicitud, pro, RolUsuario.PROFESIONAL, justificada, motivo);
+        Connection c = TransaccionUtil.abrir();
+        try {
+            SolicitudAveria s = bloquearSolicitud(idSolicitud, c);
+            Presupuesto p = aceptadoDe(idSolicitud, c);
+            exigirProfesionalAsignado(pro, p);
+            if (!CANCELABLES_POR_PROFESIONAL.contains(s.getEstado())) {
+                throw new InvalidStateTransitionException(
+                    "No se puede cancelar una obra en estado " + s.getEstado() + ".");
+            }
+            Optional<Cita> cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c);
+            cita.ifPresent(ci -> cancelacion.setHorasAntelacion(horasHasta(ci)));
+            cita.ifPresent(ci -> citaDAO.actualizarEstado(ci.getIdCita(), EstadoCita.CANCELADA, c));
+            // El profesional cancela: el cliente recupera todo lo pagado.
+            reembolsarSiRetenido(p.getIdPresupuesto(), BigDecimal.ZERO, c);
+            s.transicionarEstado(EstadoSolicitud.CANCELADO_PRO);
+            solicitudDAO.actualizarEstado(idSolicitud, EstadoSolicitud.CANCELADO_PRO, c);
+            cancelacionDAO.insertar(cancelacion, c);
+            if (!justificada) {
+                profesionalDAO.incrementarCancelaciones(pro.getIdUsuario(), c);
+            }
+            notificacionService.notificar(s.getIdCliente(), "El profesional ha cancelado la cita",
+                "La obra \"" + s.getTitulo() + "\" ha sido cancelada por el profesional. "
+                    + "Si habías pagado, se te reembolsa el importe completo.", c);
+            TransaccionUtil.commit(c);
+        } catch (RuntimeException e) {
+            TransaccionUtil.rollback(c);
+            throw e;
+        } finally {
+            TransaccionUtil.cerrar(c);
+        }
+        LOG.info("Cancelación del profesional id " + pro.getIdUsuario() + ": solicitud id " + idSolicitud
+            + ", justificada " + justificada);
+        if (!justificada) {
+            revisarPenalizacion(pro.getIdUsuario());
+        }
+        return cancelacion;
+    }
+
+    // CU-11. Gratis si faltan más de 24 h para la cita actual; con menos hay que cancelar (RN-07).
+    public Cita reprogramarCita(int idSolicitud, LocalDate nuevaFecha, LocalTime nuevoInicio, LocalTime nuevoFin) {
+        Usuario u = Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL);
+        validarFranja(nuevaFecha, nuevoInicio, nuevoFin);
+        Cita cita;
+        Connection c = TransaccionUtil.abrir();
+        try {
+            SolicitudAveria s = bloquearSolicitud(idSolicitud, c);
+            Presupuesto p = aceptadoDe(idSolicitud, c);
+            if (u.getRol() == RolUsuario.CLIENTE) {
+                Rbac.exigirPropietario(u, s.getIdCliente());
+            } else {
+                exigirProfesionalAsignado(u, p);
+            }
+            if (s.getEstado() != EstadoSolicitud.CITA_CONFIRMADA) {
+                throw new InvalidStateTransitionException(
+                    "Solo se puede reprogramar una cita confirmada (estado actual " + s.getEstado() + ").");
+            }
+            cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c)
+                .orElseThrow(() -> new EntityNotFoundException("La cita ya no está disponible."));
+            long horas = Duration.between(LocalDateTime.now(),
+                cita.getFechaIntervencion().atTime(cita.getHoraInicio())).toHours();
+            if (horas < HORAS_MINIMAS_REPROGRAMAR) {
+                throw new ValidationException("Faltan menos de 24 h para la cita: no se puede reprogramar, "
+                    + "tienes que cancelarla (RN-07).");
+            }
+            // RN-02: la nueva franja no puede chocar con otra cita del profesional (sin contar esta).
+            if (citaDAO.existeSolapamientoExcluyendo(p.getIdProfesional(), nuevaFecha, nuevoInicio, nuevoFin,
+                cita.getIdCita(), c)) {
+                throw new AgendaConflictException(
+                    "La franja horaria seleccionada ya no está disponible. Por favor, elija otro horario.");
+            }
+            citaDAO.actualizarFechaHora(cita.getIdCita(), nuevaFecha, nuevoInicio, nuevoFin, c);
+            cita.setFechaIntervencion(nuevaFecha);
+            cita.setHoraInicio(nuevoInicio);
+            cita.setHoraFin(nuevoFin);
+            int otraParte = u.getRol() == RolUsuario.CLIENTE ? p.getIdProfesional() : s.getIdCliente();
+            notificacionService.notificar(otraParte, "Cita reprogramada",
+                "La cita de \"" + s.getTitulo() + "\" pasa al " + nuevaFecha + " de " + nuevoInicio + " a "
+                    + nuevoFin + ".", c);
+            TransaccionUtil.commit(c);
+        } catch (RuntimeException e) {
+            TransaccionUtil.rollback(c);
+            throw e;
+        } finally {
+            TransaccionUtil.cerrar(c);
+        }
+        LOG.info("Cita reprogramada: solicitud id " + idSolicitud);
+        return cita;
+    }
+
+    // RN-07: porcentaje retenido al cliente según las horas que faltan para la cita.
+    static BigDecimal porcentajeRetencion(BigDecimal horasAntelacion) {
+        if (horasAntelacion.compareTo(HORAS_SIN_RETENCION) > 0) {
+            return BigDecimal.ZERO;
+        }
+        if (horasAntelacion.compareTo(HORAS_RETENCION_BAJA) >= 0) {
+            return RETENCION_BAJA;
+        }
+        return RETENCION_ALTA;
+    }
+
+    // Cita confirmada o profesional en camino: retención escalonada, cita cancelada y reembolso del pago.
+    private void aplicarCancelacionConCita(SolicitudAveria s, Cancelacion cancelacion, Connection c) {
+        Presupuesto p = aceptadoDe(s.getIdSolicitud(), c);
+        Cita cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c)
+            .orElseThrow(() -> new EntityNotFoundException("La cita ya no está disponible."));
+        BigDecimal horas = horasHasta(cita);
+        BigDecimal porcentaje = porcentajeRetencion(horas);
+        cancelacion.setHorasAntelacion(horas);
+        cancelacion.setPorcentajeRetencion(porcentaje);
+        cancelacion.setImporteRetenido(p.getImporteTotal().multiply(porcentaje)
+            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
+        citaDAO.actualizarEstado(cita.getIdCita(), EstadoCita.CANCELADA, c);
+        reembolsarSiRetenido(p.getIdPresupuesto(), cancelacion.getImporteRetenido(), c);
+        notificacionService.notificar(p.getIdProfesional(), "El cliente ha cancelado la cita",
+            "La cita del " + cita.getFechaIntervencion() + " para \"" + s.getTitulo() + "\" ha sido cancelada. "
+                + "Retención aplicada: " + porcentaje + " %.", c);
+    }
+
+    // RN-07: si el cliente ya pagó, se le devuelve el importe bruto menos la retención (0 = reembolso total).
+    // La parte retenida queda anotada en cancelaciones.importe_retenido.
+    private void reembolsarSiRetenido(int idPresupuesto, BigDecimal retencion, Connection c) {
+        Optional<Pago> pago = pagoDAO.buscarPorPresupuesto(idPresupuesto, c);
+        if (pago.isPresent() && pago.get().getEstado() == EstadoPago.RETENIDO) {
+            BigDecimal devuelto = pago.get().getImporteBruto().subtract(retencion).max(BigDecimal.ZERO);
+            pagoDAO.reembolsar(pago.get().getIdPago(), devuelto, c);
+        }
+    }
+
+    private BigDecimal horasHasta(Cita cita) {
+        long minutos = Duration.between(LocalDateTime.now(),
+            cita.getFechaIntervencion().atTime(cita.getHoraInicio())).toMinutes();
+        BigDecimal horas = BigDecimal.valueOf(minutos).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        return horas.min(HORAS_MAXIMAS_GUARDADAS);
+    }
+
+    private Cancelacion nuevaCancelacion(int idSolicitud, Usuario u, RolUsuario rol, boolean justificada,
+                                         String motivo) {
+        Cancelacion cancelacion = new Cancelacion();
+        cancelacion.setIdSolicitud(idSolicitud);
+        cancelacion.setIdUsuario(u.getIdUsuario());
+        cancelacion.setRolCancela(rol);
+        cancelacion.setJustificada(justificada);
+        cancelacion.setMotivo(motivo.trim());
+        cancelacion.setPorcentajeRetencion(BigDecimal.ZERO);
+        cancelacion.setImporteRetenido(BigDecimal.ZERO);
+        return cancelacion;
+    }
+
+    private void validarFranja(LocalDate fecha, LocalTime inicio, LocalTime fin) {
+        if (fecha == null || inicio == null || fin == null) {
+            throw new ValidationException("Indica la fecha, la hora de inicio y la hora de fin.");
+        }
+        if (!inicio.isBefore(fin)) {
+            throw new ValidationException("La hora de inicio debe ser anterior a la hora de fin.");
+        }
+        if (!fecha.atTime(inicio).isAfter(LocalDateTime.now())) {
+            throw new ValidationException("No se puede mover la cita a una fecha u hora pasada.");
+        }
+    }
+
+    private void exigirProfesionalAsignado(Usuario pro, Presupuesto p) {
+        if (p.getIdProfesional() != pro.getIdUsuario()) {
+            throw new AccessDeniedException("Solo el profesional asignado puede hacer esta operación.");
+        }
+    }
+
+    private SolicitudAveria bloquearSolicitud(int idSolicitud, Connection c) {
+        return solicitudDAO.buscarPorIdParaActualizar(idSolicitud, c)
+            .orElseThrow(() -> new EntityNotFoundException("La solicitud ya no está disponible."));
+    }
+
+    private Presupuesto aceptadoDe(int idSolicitud, Connection c) {
+        return presupuestoDAO.buscarAceptadoPorSolicitud(idSolicitud, c)
+            .orElseThrow(() -> new EntityNotFoundException("La solicitud no tiene un presupuesto aceptado."));
+    }
+
+    private void revisarPenalizacion(int idProfesional) {
+        try {
+            penalizacionService.evaluarPenalizacionAutomatica(idProfesional);
+        } catch (RuntimeException e) {
+            LOG.log(Level.WARNING, "No se pudo evaluar RN-04 para el profesional id " + idProfesional);
+        }
+    }
+}
