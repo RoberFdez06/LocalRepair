@@ -1,0 +1,692 @@
+package com.localrepair.views.profesional;
+
+import com.localrepair.controllers.ProfesionalController;
+import com.localrepair.controllers.Resultado;
+import com.localrepair.enums.EstadoPresupuesto;
+import com.localrepair.enums.EstadoSolicitud;
+import com.localrepair.models.CategoriaServicio;
+import com.localrepair.models.Cita;
+import com.localrepair.models.Presupuesto;
+import com.localrepair.models.SolicitudAveria;
+import com.localrepair.views.ContextoApp;
+import com.localrepair.views.Navegador;
+import com.localrepair.views.PanelNavegable;
+import com.localrepair.views.components.Dialogos;
+import com.localrepair.views.components.Etiqueta;
+import com.localrepair.views.components.Iconos;
+import com.localrepair.views.components.InsigniaEstado;
+import com.localrepair.views.components.InsigniaUrgencia;
+import com.localrepair.views.components.TareaAsync;
+import com.localrepair.views.components.Tarjeta;
+import com.localrepair.views.components.Tema;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.FontMetrics;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
+import java.awt.GridLayout;
+import java.awt.RenderingHints;
+import java.awt.geom.RoundRectangle2D;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
+import javax.swing.DefaultListModel;
+import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ListSelectionModel;
+
+/** V-11. Seguimiento de obra: lista de obras, pasos del estado, ficha de la averia y chat de ServiBot. */
+public class PanelObraActiva extends PanelNavegable {
+    private static final List<EstadoSolicitud> PASOS = List.of(EstadoSolicitud.CITA_CONFIRMADA,
+        EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO, EstadoSolicitud.FINALIZADO, EstadoSolicitud.PAGADO);
+    private static final List<EstadoSolicitud> AVANCE = List.of(EstadoSolicitud.EN_CAMINO,
+        EstadoSolicitud.EN_PROCESO, EstadoSolicitud.FINALIZADO);
+    private static final List<EstadoSolicitud> CANCELABLES = List.of(EstadoSolicitud.CITA_CONFIRMADA,
+        EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO, EstadoSolicitud.PENDIENTE_REPUESTO);
+    private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
+
+    private record Carga(List<SolicitudAveria> obras, Map<Integer, String> categorias,
+                         Map<Integer, Presupuesto> presupuestos, Map<Integer, Cita> citas) {
+    }
+
+    private final ProfesionalController controlador;
+    private final Navegador navegador;
+
+    private final DefaultListModel<SolicitudAveria> modeloObras = new DefaultListModel<>();
+    private final JList<SolicitudAveria> listaObras = new JList<>(modeloObras);
+    private final Etiqueta lblVacio = Etiqueta.tenue("No tienes obras en curso.");
+
+    private final JPanel detalle = new JPanel(new BorderLayout(0, 14));
+    private final Etiqueta lblTitulo = Etiqueta.titulo("Seguimiento de obra");
+    private final JPanel filaMeta = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    private final PasosObra pasos = new PasosObra();
+    private final Etiqueta lblActual = new Etiqueta("", Etiqueta.Estilo.NORMAL);
+    private final JButton btnPausar = AyudaVista.boton("Pausar por repuesto", false);
+    private final JButton btnAvanzar = AyudaVista.boton("Avanzar", true);
+    private final JButton btnCancelar = AyudaVista.boton("Cancelar obra", false);
+    private final JButton btnAgenda = AyudaVista.boton("Agenda", false);
+    private final Etiqueta lblSinAccion = Etiqueta.tenue("");
+    private final Etiqueta valCategoria = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final Etiqueta valVivienda = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final Etiqueta valFranja = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final Etiqueta valPresupuesto = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final Etiqueta valNeto = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final JTextArea lblDescripcion = new JTextArea();
+    private final ChatServiBot chat = new ChatServiBot();
+
+    private Map<Integer, String> categorias = new HashMap<>();
+    private Map<Integer, Presupuesto> presupuestos = new HashMap<>();
+    private Map<Integer, Cita> citas = new HashMap<>();
+    private SolicitudAveria actual;
+    private EstadoSolicitud destinoAvance;
+    private EstadoSolicitud destinoPausa;
+    private int idPendiente = -1;
+
+    public PanelObraActiva(ContextoApp contexto, Navegador navegador) {
+        this.controlador = contexto.profesional();
+        this.navegador = navegador;
+        setLayout(new BorderLayout(16, 0));
+        setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
+        add(crearLista(), BorderLayout.WEST);
+        add(crearDetalle(), BorderLayout.CENTER);
+        add(chat, BorderLayout.EAST);
+        mostrarObra(null);
+    }
+
+    // ---- Construccion ----
+
+    private Tarjeta crearLista() {
+        Tarjeta t = new Tarjeta(new BorderLayout(0, 10));
+        t.setPreferredSize(new Dimension(200, 10));
+        t.add(AyudaVista.seccion("Mis obras"), BorderLayout.NORTH);
+        listaObras.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        listaObras.setFixedCellHeight(52);
+        listaObras.getAccessibleContext().setAccessibleName("Mis obras");
+        listaObras.setCellRenderer((lista, obra, i, sel, foco) -> {
+            JPanel fila = new JPanel(new BorderLayout());
+            fila.setPreferredSize(new Dimension(10, 52));
+            fila.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+            fila.setBackground(sel ? lista.getSelectionBackground() : lista.getBackground());
+            Etiqueta tit = new Etiqueta("#" + obra.getIdSolicitud() + " " + obra.getTitulo(), Etiqueta.Estilo.NEGRITA);
+            Etiqueta est = new Etiqueta(InsigniaEstado.texto(obra.getEstado()), Etiqueta.Estilo.PEQUENA);
+            fila.add(tit, BorderLayout.CENTER);
+            fila.add(est, BorderLayout.SOUTH);
+            return fila;
+        });
+        listaObras.addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                mostrarObra(listaObras.getSelectedValue());
+            }
+        });
+        JScrollPane sp = new JScrollPane(listaObras, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        sp.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+        JPanel centro = new JPanel(new BorderLayout());
+        centro.setOpaque(false);
+        centro.add(sp, BorderLayout.CENTER);
+        centro.add(lblVacio, BorderLayout.NORTH);
+        t.add(centro, BorderLayout.CENTER);
+        return t;
+    }
+
+    private JPanel crearDetalle() {
+        detalle.setOpaque(false);
+        JButton agenda = btnAgenda;
+        agenda.setIcon(Iconos.calendario(16, Tema::texto));
+        agenda.addActionListener(e -> navegador.irA("agenda"));
+        filaMeta.setOpaque(false);
+        JPanel textos = new JPanel();
+        textos.setOpaque(false);
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+        Etiqueta codigo = Etiqueta.codigo("V-11 · Panel de Seguimiento y Avance de Obra");
+        for (JComponent c : new JComponent[] {codigo, lblTitulo, filaMeta}) {
+            c.setAlignmentX(Component.LEFT_ALIGNMENT);
+            textos.add(c);
+        }
+        JPanel cab = new JPanel(new BorderLayout());
+        cab.setOpaque(false);
+        cab.add(textos, BorderLayout.CENTER);
+
+        JPanel cuerpo = new JPanel();
+        cuerpo.setOpaque(false);
+        cuerpo.setLayout(new BoxLayout(cuerpo, BoxLayout.Y_AXIS));
+        for (JComponent c : new JComponent[] {crearEstado(), crearFicha()}) {
+            c.setAlignmentX(Component.LEFT_ALIGNMENT);
+            cuerpo.add(c);
+            cuerpo.add(AyudaVista.espacio(14));
+        }
+        JPanel envoltorio = new AyudaVista.PanelDesplazable(new BorderLayout());
+        envoltorio.add(cuerpo, BorderLayout.NORTH);
+        JScrollPane sp = new JScrollPane(envoltorio, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        sp.setBorder(null);
+        sp.setOpaque(false);
+        sp.getViewport().setOpaque(false);
+        sp.getVerticalScrollBar().setUnitIncrement(16);
+        detalle.add(cab, BorderLayout.NORTH);
+        detalle.add(sp, BorderLayout.CENTER);
+
+        JPanel contenedor = new JPanel(new BorderLayout());
+        contenedor.setOpaque(false);
+        contenedor.add(detalle, BorderLayout.CENTER);
+        return contenedor;
+    }
+
+    private Tarjeta crearEstado() {
+        Tarjeta t = new Tarjeta(new BorderLayout(0, 12));
+        t.add(AyudaVista.seccion("Estado de la obra"), BorderLayout.NORTH);
+        t.add(pasos, BorderLayout.CENTER);
+        JPanel pie = new JPanel(new BorderLayout(0, 10));
+        pie.setOpaque(false);
+        JPanel textos = new JPanel();
+        textos.setOpaque(false);
+        textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
+        textos.add(lblActual);
+        textos.add(lblSinAccion);
+        pie.add(textos, BorderLayout.CENTER);
+        JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        botones.setOpaque(false);
+        botones.add(btnCancelar);
+        botones.add(btnPausar);
+        botones.add(btnAvanzar);
+        pie.add(botones, BorderLayout.SOUTH);
+        t.add(pie, BorderLayout.SOUTH);
+        btnPausar.addActionListener(e -> cambiarEstado(destinoPausa));
+        btnAvanzar.addActionListener(e -> cambiarEstado(destinoAvance));
+        btnCancelar.addActionListener(e -> cancelarObra());
+        return t;
+    }
+
+    private Tarjeta crearFicha() {
+        Tarjeta t = new Tarjeta(new BorderLayout(0, 12));
+        t.add(AyudaVista.seccion("Ficha de la avería"), BorderLayout.NORTH);
+        lblDescripcion.setRows(3);
+        lblDescripcion.setLineWrap(true);
+        lblDescripcion.setWrapStyleWord(true);
+        lblDescripcion.setEditable(false);
+        lblDescripcion.setOpaque(false);
+        lblDescripcion.setBorder(null);
+        lblDescripcion.setFont(lblDescripcion.getFont().deriveFont(java.awt.Font.ITALIC));
+        lblDescripcion.getAccessibleContext().setAccessibleName("Descripción de la avería");
+        JPanel rejilla = new JPanel(new GridLayout(2, 3, 16, 12));
+        rejilla.setOpaque(false);
+        rejilla.add(campoFicha("Categoría", valCategoria));
+        rejilla.add(campoFicha("Vivienda", valVivienda));
+        rejilla.add(campoFicha("Franja", valFranja));
+        rejilla.add(campoFicha("Presupuesto", valPresupuesto));
+        rejilla.add(campoFicha("Neto técnico", valNeto));
+        rejilla.add(new JLabel());
+        JPanel centro = new JPanel(new BorderLayout(0, 12));
+        centro.setOpaque(false);
+        centro.add(rejilla, BorderLayout.NORTH);
+        centro.add(lblDescripcion, BorderLayout.CENTER);
+        t.add(centro, BorderLayout.CENTER);
+        return t;
+    }
+
+    private static JPanel campoFicha(String titulo, Etiqueta valor) {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        Etiqueta t = Etiqueta.tenue(titulo);
+        t.setAlignmentX(Component.LEFT_ALIGNMENT);
+        valor.setAlignmentX(Component.LEFT_ALIGNMENT);
+        p.add(t);
+        p.add(valor);
+        return p;
+    }
+
+    // ---- Datos ----
+
+    @Override
+    public void alMostrarse(Object parametro) {
+        idPendiente = parametro instanceof Integer id ? id : (actual == null ? -1 : actual.getIdSolicitud());
+        recargar();
+    }
+
+    private void recargar() {
+        TareaAsync.ejecutar(this, "Cargando obras...", () -> {
+            Resultado<List<SolicitudAveria>> obras = controlador.misObrasActivas();
+            if (obras.esFallo()) {
+                return Resultado.<Carga>error(obras.mensaje());
+            }
+            Map<Integer, String> cats = new HashMap<>();
+            Resultado<List<CategoriaServicio>> rc = controlador.listarCategorias();
+            if (rc.ok()) {
+                rc.valor().forEach(c -> cats.put(c.getIdCategoria(), c.getNombreCategoria()));
+            }
+            Map<Integer, Presupuesto> pres = new HashMap<>();
+            Map<Integer, Cita> cit = new HashMap<>();
+            Resultado<List<Presupuesto>> rp = controlador.misPresupuestos();
+            if (rp.ok()) {
+                for (Presupuesto p : rp.valor()) {
+                    if (p.getEstado() == EstadoPresupuesto.ACEPTADO) {
+                        pres.put(p.getIdSolicitud(), p);
+                    }
+                }
+            }
+            // Solo se conoce la franja de las citas de hoy: la agenda se consulta por dia.
+            Resultado<List<Cita>> ra = controlador.miAgenda(LocalDate.now());
+            if (ra.ok()) {
+                for (Cita c : ra.valor()) {
+                    pres.values().stream().filter(p -> p.getIdPresupuesto() == c.getIdPresupuesto()).findFirst()
+                        .ifPresent(p -> cit.put(p.getIdSolicitud(), c));
+                }
+            }
+            return Resultado.ok(new Carga(obras.valor(), cats, pres, cit));
+        }, r -> {
+            if (r.esFallo()) {
+                Dialogos.error(this, r.mensaje());
+                return;
+            }
+            categorias = r.valor().categorias();
+            presupuestos = r.valor().presupuestos();
+            citas = r.valor().citas();
+            int seleccionar = 0;
+            modeloObras.clear();
+            for (int i = 0; i < r.valor().obras().size(); i++) {
+                SolicitudAveria o = r.valor().obras().get(i);
+                modeloObras.addElement(o);
+                if (o.getIdSolicitud() == idPendiente) {
+                    seleccionar = i;
+                }
+            }
+            lblVacio.setVisible(modeloObras.isEmpty());
+            if (modeloObras.isEmpty()) {
+                mostrarObra(null);
+            } else {
+                listaObras.setSelectedIndex(seleccionar);
+                mostrarObra(listaObras.getSelectedValue());
+            }
+        });
+    }
+
+    private void mostrarObra(SolicitudAveria obra) {
+        boolean cambia = actual == null || obra == null || actual.getIdSolicitud() != obra.getIdSolicitud();
+        actual = obra;
+        detalle.setVisible(obra != null);
+        chat.setVisible(true);
+        if (obra == null) {
+            chat.reiniciar(null);
+            return;
+        }
+        lblTitulo.setText(AyudaVista.html("Intervención #" + obra.getIdSolicitud() + " — " + obra.getTitulo(), 460));
+        filaMeta.removeAll();
+        filaMeta.add(new InsigniaUrgencia(obra.getUrgencia()));
+        filaMeta.add(Etiqueta.tenue("Vivienda #" + obra.getIdVivienda() + " · Cliente #" + obra.getIdCliente()));
+        filaMeta.add(btnAgenda);
+        filaMeta.revalidate();
+        filaMeta.repaint();
+        pasos.setEstado(obra.getEstado());
+        lblActual.setText("<html>Actual: <b>" + InsigniaEstado.texto(obra.getEstado())
+            + "</b> · Transiciones secuenciales.</html>");
+
+        valCategoria.setText(categorias.getOrDefault(obra.getIdCategoria(), "-"));
+        valVivienda.setText("Vivienda #" + obra.getIdVivienda());
+        Cita cita = citas.get(obra.getIdSolicitud());
+        valFranja.setText(cita == null ? "-" : cita.getHoraInicio().format(FORMATO_HORA) + " - "
+            + cita.getHoraFin().format(FORMATO_HORA));
+        Presupuesto p = presupuestos.get(obra.getIdSolicitud());
+        valPresupuesto.setText(p == null ? "-" : AyudaVista.euros(p.getImporteTotal()));
+        BigDecimal neto = p == null ? null : p.getImporteTotal().subtract(p.getComisionPlataforma());
+        valNeto.setText(neto == null ? "-" : AyudaVista.euros(neto));
+        lblDescripcion.setText("«" + obra.getDescripcion() + "»");
+        lblDescripcion.setCaretPosition(0);
+
+        configurarAcciones(obra.getEstado());
+        if (cambia) {
+            chat.reiniciar(obra);
+        }
+    }
+
+    private void configurarAcciones(EstadoSolicitud estado) {
+        destinoAvance = null;
+        destinoPausa = null;
+        btnAvanzar.setVisible(false);
+        btnPausar.setVisible(false);
+        btnCancelar.setVisible(CANCELABLES.contains(estado));
+        lblSinAccion.setText(" ");
+        TareaAsync.ejecutarSilencioso(() -> controlador.siguientesEstadosValidos(estado), r -> {
+            if (actual == null || actual.getEstado() != estado) {
+                return;
+            }
+            List<EstadoSolicitud> validos = r.ok() ? r.valor() : List.of();
+            for (EstadoSolicitud e : AVANCE) {
+                if (validos.contains(e) && estado != EstadoSolicitud.PENDIENTE_REPUESTO) {
+                    destinoAvance = e;
+                    break;
+                }
+            }
+            if (validos.contains(EstadoSolicitud.PENDIENTE_REPUESTO)) {
+                destinoPausa = EstadoSolicitud.PENDIENTE_REPUESTO;
+                btnPausar.setText("Pausar por repuesto");
+            } else if (estado == EstadoSolicitud.PENDIENTE_REPUESTO && validos.contains(EstadoSolicitud.EN_PROCESO)) {
+                destinoPausa = EstadoSolicitud.EN_PROCESO;
+                btnPausar.setText("Reanudar obra");
+            }
+            btnPausar.setVisible(destinoPausa != null);
+            btnAvanzar.setVisible(destinoAvance != null);
+            if (destinoAvance != null) {
+                btnAvanzar.setText("Avanzar a " + destinoAvance.name());
+            }
+            if (destinoAvance == null && destinoPausa == null) {
+                lblSinAccion.setText(estado == EstadoSolicitud.FINALIZADO
+                    ? "Obra finalizada: el pago lo registra el cliente."
+                    : "No hay más transiciones disponibles para ti en este estado.");
+            }
+            btnAvanzar.getParent().revalidate();
+        });
+    }
+
+    // ---- Acciones ----
+
+    private void cambiarEstado(EstadoSolicitud nuevo) {
+        if (actual == null || nuevo == null) {
+            return;
+        }
+        int id = actual.getIdSolicitud();
+        if (!Dialogos.confirmar(this, "Cambiar estado",
+            "¿Cambiar el estado de la obra #" + id + " a " + InsigniaEstado.texto(nuevo) + "?")) {
+            return;
+        }
+        TareaAsync.ejecutar(this, "Actualizando estado...", () -> controlador.avanzarEstado(id, nuevo), r -> {
+            if (r.ok()) {
+                idPendiente = id;
+                recargar();
+            } else {
+                Dialogos.error(this, r.mensaje());
+            }
+        });
+    }
+
+    private void cancelarObra() {
+        if (actual == null) {
+            return;
+        }
+        int id = actual.getIdSolicitud();
+        JTextArea motivo = new JTextArea(4, 32);
+        motivo.setLineWrap(true);
+        motivo.setWrapStyleWord(true);
+        motivo.getAccessibleContext().setAccessibleName("Motivo de la cancelación");
+        JCheckBox justificada = new JCheckBox("Cancelación justificada (fuerza mayor)");
+        JPanel panel = new JPanel(new BorderLayout(0, 8));
+        panel.add(new JLabel("<html><body style='width:320px'>Indica el motivo. Si marcas la cancelación como "
+            + "justificada, no cuenta para la congelación preventiva, pero un administrador puede revisarla."
+            + "</body></html>"), BorderLayout.NORTH);
+        panel.add(new JScrollPane(motivo), BorderLayout.CENTER);
+        panel.add(justificada, BorderLayout.SOUTH);
+        String[] opciones = {"Cancelar obra", "Volver"};
+        int r = JOptionPane.showOptionDialog(this, panel, "Cancelar obra #" + id, JOptionPane.DEFAULT_OPTION,
+            JOptionPane.PLAIN_MESSAGE, Iconos.aviso(32, Tema::naranja), opciones, opciones[1]);
+        if (r != 0) {
+            return;
+        }
+        String texto = motivo.getText().trim();
+        if (texto.isEmpty()) {
+            Dialogos.aviso(this, "El motivo de la cancelación es obligatorio.");
+            return;
+        }
+        boolean esJustificada = justificada.isSelected();
+        TareaAsync.ejecutar(this, "Cancelando obra...", () -> controlador.cancelarComoProfesional(id, texto,
+            esJustificada), res -> {
+                if (res.ok()) {
+                    Dialogos.exito(this, "La obra se ha cancelado. El cliente recibirá un aviso.");
+                    idPendiente = -1;
+                    recargar();
+                } else {
+                    Dialogos.error(this, res.mensaje());
+                }
+            });
+    }
+
+    // ---- Componentes ----
+
+    /** Los cinco pasos de la obra: circulos unidos por una linea. Hecho = check, actual = numero resaltado. */
+    private static final class PasosObra extends JPanel {
+        private EstadoSolicitud estado = EstadoSolicitud.CITA_CONFIRMADA;
+
+        PasosObra() {
+            setOpaque(false);
+            setPreferredSize(new Dimension(400, 84));
+            getAccessibleContext().setAccessibleName("Pasos de la obra");
+        }
+
+        void setEstado(EstadoSolicitud estado) {
+            this.estado = estado;
+            repaint();
+        }
+
+        private int indice() {
+            if (estado == EstadoSolicitud.PENDIENTE_REPUESTO) {
+                return PASOS.indexOf(EstadoSolicitud.EN_PROCESO);
+            }
+            return PASOS.indexOf(estado);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+            int actualIdx = indice();
+            int n = PASOS.size();
+            int diametro = 28;
+            int margen = 44;
+            int paso = (getWidth() - 2 * margen) / (n - 1);
+            int y = 4;
+            Color azul = Tema.azul();
+            Color gris = Tema.borde();
+            for (int i = 0; i < n - 1; i++) {
+                g.setColor(i < actualIdx ? azul : gris);
+                g.fillRect(margen + i * paso + diametro / 2, y + diametro / 2 - 1, paso - diametro, 2);
+            }
+            java.awt.Font base = getFont();
+            for (int i = 0; i < n; i++) {
+                int cx = margen + i * paso;
+                int x = cx - diametro / 2;
+                boolean hecho = i < actualIdx || estado == EstadoSolicitud.PAGADO;
+                boolean esActual = i == actualIdx && !hecho;
+                Color relleno = hecho ? azul : null;
+                if (esActual && estado == EstadoSolicitud.PENDIENTE_REPUESTO) {
+                    relleno = null;
+                }
+                g.setColor(relleno != null ? relleno : Tema.superficie());
+                g.fillOval(x, y, diametro, diametro);
+                g.setStroke(new java.awt.BasicStroke(esActual ? 2f : 1.5f));
+                g.setColor(hecho || esActual ? (estado == EstadoSolicitud.PENDIENTE_REPUESTO && esActual
+                    ? Tema.naranja() : azul) : gris);
+                g.drawOval(x, y, diametro, diametro);
+                g.setFont(base.deriveFont(java.awt.Font.BOLD, 12f));
+                FontMetrics fm = g.getFontMetrics();
+                if (hecho) {
+                    g.setColor(Color.WHITE);
+                    g.setStroke(new java.awt.BasicStroke(2.2f, java.awt.BasicStroke.CAP_ROUND,
+                        java.awt.BasicStroke.JOIN_ROUND));
+                    g.drawLine(cx - 6, y + 15, cx - 2, y + 19);
+                    g.drawLine(cx - 2, y + 19, cx + 6, y + 9);
+                } else {
+                    g.setColor(esActual ? (estado == EstadoSolicitud.PENDIENTE_REPUESTO ? Tema.naranja() : azul)
+                        : Tema.textoTenue());
+                    String t = String.valueOf(i + 1);
+                    g.drawString(t, cx - fm.stringWidth(t) / 2, y + (diametro + fm.getAscent() - fm.getDescent()) / 2);
+                }
+                g.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, esActual ? java.awt.Font.BOLD : java.awt.Font.PLAIN,
+                    10));
+                fm = g.getFontMetrics();
+                g.setColor(esActual ? Tema.texto() : Tema.textoTenue());
+                String[] lineas = PASOS.get(i).name().split("_");
+                for (int l = 0; l < lineas.length; l++) {
+                    g.drawString(lineas[l], cx - fm.stringWidth(lineas[l]) / 2, y + diametro + 16 + l * 13);
+                }
+            }
+            g.dispose();
+        }
+    }
+
+    /** Burbuja de chat con fondo redondeado. */
+    private static final class Burbuja extends JPanel {
+        private final boolean delUsuario;
+        private final JLabel texto = new JLabel();
+
+        Burbuja(String mensaje, boolean delUsuario) {
+            super(new BorderLayout());
+            this.delUsuario = delUsuario;
+            setOpaque(false);
+            setBorder(BorderFactory.createEmptyBorder(8, 12, 8, 12));
+            setTexto(mensaje);
+            add(texto, BorderLayout.CENTER);
+        }
+
+        void setTexto(String mensaje) {
+            texto.setText(AyudaVista.html(mensaje, 200));
+            revalidate();
+            repaint();
+        }
+
+        @Override
+        public void updateUI() {
+            super.updateUI();
+            if (texto != null) {
+                texto.setForeground(delUsuario ? Color.WHITE : Tema.texto());
+            }
+        }
+
+        @Override
+        protected void paintComponent(Graphics g0) {
+            Graphics2D g = (Graphics2D) g0.create();
+            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            texto.setForeground(delUsuario ? Color.WHITE : Tema.texto());
+            g.setColor(delUsuario ? Tema.AZUL : Tema.fondo());
+            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 14, 14));
+            if (!delUsuario) {
+                g.setColor(Tema.borde());
+                g.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 2, getHeight() - 2, 14, 14));
+            }
+            g.dispose();
+        }
+    }
+
+    /** Chat de soporte tecnico (RF-22). Solo envia lo escrito al controlador. */
+    private final class ChatServiBot extends Tarjeta {
+        private final JPanel mensajes = new JPanel();
+        private final JScrollPane scroll;
+        private final JTextField campo = new JTextField();
+        private final JButton enviar = new JButton(Iconos.flecha(16, Iconos.fijo(Color.WHITE)));
+        private final JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 4));
+
+        ChatServiBot() {
+            super(new BorderLayout(0, 10));
+            setPreferredSize(new Dimension(300, 10));
+            JPanel cab = new JPanel(new BorderLayout(10, 0));
+            cab.setOpaque(false);
+            cab.add(new JLabel(Iconos.chat(26, Tema::azul)), BorderLayout.WEST);
+            JPanel t = new JPanel();
+            t.setOpaque(false);
+            t.setLayout(new BoxLayout(t, BoxLayout.Y_AXIS));
+            t.add(new Etiqueta("ServiBot", Etiqueta.Estilo.NEGRITA));
+            Etiqueta sub = new Etiqueta("Soporte técnico · en línea", Etiqueta.Estilo.PEQUENA);
+            sub.setForeground(Tema.verde());
+            t.add(sub);
+            cab.add(t, BorderLayout.CENTER);
+            add(cab, BorderLayout.NORTH);
+
+            mensajes.setOpaque(false);
+            mensajes.setLayout(new BoxLayout(mensajes, BoxLayout.Y_AXIS));
+            JPanel envol = new JPanel(new BorderLayout());
+            envol.setOpaque(false);
+            envol.add(mensajes, BorderLayout.NORTH);
+            scroll = new JScrollPane(envol);
+            scroll.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+            scroll.getViewport().setOpaque(false);
+            scroll.setOpaque(false);
+            scroll.getVerticalScrollBar().setUnitIncrement(16);
+            add(scroll, BorderLayout.CENTER);
+
+            chips.setOpaque(false);
+            for (String q : new String[] {"¿Qué normativa aplica?", "Secuencia de diagnóstico", "Falta un repuesto"}) {
+                JButton chip = new JButton(q);
+                chip.putClientProperty("JButton.buttonType", "roundRect");
+                chip.addActionListener(e -> preguntar(q));
+                chips.add(chip);
+            }
+            JPanel entrada = new JPanel(new BorderLayout(6, 0));
+            entrada.setOpaque(false);
+            campo.putClientProperty("JTextField.placeholderText", "Escribe tu consulta...");
+            campo.getAccessibleContext().setAccessibleName("Consulta a ServiBot");
+            campo.addActionListener(e -> enviarEscrito());
+            AyudaVista.destacar(enviar);
+            enviar.getAccessibleContext().setAccessibleName("Enviar consulta");
+            enviar.addActionListener(e -> enviarEscrito());
+            entrada.add(campo, BorderLayout.CENTER);
+            entrada.add(enviar, BorderLayout.EAST);
+            JPanel sur = new JPanel(new BorderLayout(0, 6));
+            sur.setOpaque(false);
+            sur.add(chips, BorderLayout.NORTH);
+            sur.add(entrada, BorderLayout.SOUTH);
+            add(sur, BorderLayout.SOUTH);
+        }
+
+        void reiniciar(SolicitudAveria obra) {
+            mensajes.removeAll();
+            String saludo = obra == null ? "Hola, soy ServiBot. Estoy aquí para ayudarte con dudas técnicas."
+                : "Hola, soy ServiBot. Estoy aquí para ayudarte con dudas técnicas durante la intervención #"
+                    + obra.getIdSolicitud() + ".";
+            anadir(saludo, false);
+        }
+
+        private Burbuja anadir(String texto, boolean delUsuario) {
+            Burbuja b = new Burbuja(texto, delUsuario);
+            JPanel fila = new JPanel(new FlowLayout(delUsuario ? FlowLayout.RIGHT : FlowLayout.LEFT, 8, 4));
+            fila.setOpaque(false);
+            fila.add(b);
+            mensajes.add(fila);
+            mensajes.revalidate();
+            mensajes.repaint();
+            javax.swing.SwingUtilities.invokeLater(() -> scroll.getVerticalScrollBar()
+                .setValue(scroll.getVerticalScrollBar().getMaximum()));
+            return b;
+        }
+
+        private void enviarEscrito() {
+            String q = campo.getText().trim();
+            if (!q.isEmpty()) {
+                campo.setText("");
+                preguntar(q);
+            }
+        }
+
+        private void preguntar(String pregunta) {
+            anadir(pregunta, true);
+            Burbuja respuesta = anadir("Escribiendo...", false);
+            campo.setEnabled(false);
+            enviar.setEnabled(false);
+            TareaAsync.ejecutarSilencioso(() -> controlador.consultarServiBot(pregunta), r -> {
+                campo.setEnabled(true);
+                enviar.setEnabled(true);
+                if (r.ok() && r.valor() != null && !r.valor().isBlank()) {
+                    respuesta.setTexto(r.valor());
+                } else {
+                    respuesta.setTexto("ServiBot no está disponible ahora mismo. Puedes seguir trabajando; "
+                        + "tus datos no se han perdido.");
+                }
+                campo.requestFocusInWindow();
+            });
+        }
+    }
+}
