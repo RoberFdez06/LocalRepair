@@ -1,0 +1,15 @@
+# Copia este archivo a config.properties (ignorado por git) y ajusta los valores.
+# Cada clave se puede sustituir por una variable de entorno: db.url -> DB_URL
+
+db.url=jdbc:mysql://localhost:3306/localrepair_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Europe/Madrid
+db.user=localrepair
+db.password=localrepair_dev
+
+# IA aplazada: modo manual. Valores futuros: mock, http
+ai.provider=none
+ai.baseUrl=
+ai.apiKey=
+ai.timeoutSeconds=5
+
+uploads.dir=uploads
+uploads.maxMb=10

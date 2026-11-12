@@ -1,0 +1,20 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: localrepair-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root_dev}
+      MYSQL_DATABASE: localrepair_db
+      MYSQL_USER: ${MYSQL_USER:-localrepair}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-localrepair_dev}
+      TZ: Europe/Madrid
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - localrepair_data:/var/lib/mysql
+      - ../db/schema:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  localrepair_data:
