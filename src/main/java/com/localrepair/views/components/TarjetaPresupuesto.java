@@ -61,7 +61,7 @@ public class TarjetaPresupuesto extends Tarjeta {
         cabecera.add(izquierda, BorderLayout.CENTER);
 
         cabeceraDerecha.setOpaque(false);
-        cabeceraDerecha.setLayout(new BoxLayout(cabeceraDerecha, BoxLayout.Y_AXIS));
+        cabeceraDerecha.setLayout(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 0, 0));
         if (mejorPrecio) {
             Pastilla mejor = new Pastilla() {
                 {
@@ -113,7 +113,7 @@ public class TarjetaPresupuesto extends Tarjeta {
                 verDetalle.run();
             }
         });
-        btnAceptar.putClientProperty("JButton.buttonType", "default");
+        Botones.primario(btnAceptar);
         btnAceptar.addActionListener(e -> {
             if (aceptar != null) {
                 aceptar.run();

@@ -97,7 +97,7 @@ public class VistaLogin extends PanelNavegable {
         columna.add(alineado(filaOpciones));
         columna.add(Box.createVerticalStrut(14));
 
-        btnEntrar.putClientProperty("JButton.buttonType", "default");
+        com.localrepair.views.components.Botones.primario(btnEntrar);
         btnEntrar.setHorizontalTextPosition(JButton.LEADING);
         btnEntrar.setIconTextGap(8);
         btnEntrar.setPreferredSize(new Dimension(360, 42));
