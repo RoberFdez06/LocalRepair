@@ -4,6 +4,7 @@ target/
 
 # secretos y configuracion local
 src/main/resources/config/config.properties
+config/config.properties
 .env
 
 # datos generados
@@ -23,3 +24,4 @@ uploads/*/*
 CLAUDE.md
 .claude/
 docs/PLAN_IMPLEMENTACION.md
+docs/SUPERVISION.md
