@@ -25,14 +25,14 @@ public class NotificacionService {
         this.notificacionDAO = notificacionDAO;
     }
 
-    // Uso interno de otros servicios: no exige rol porque el emisor es el sistema.
-    public void notificar(int idUsuario, String titulo, String mensaje) {
+    // Uso interno de otros servicios (package-private): no exige rol porque el emisor es el sistema.
+    void notificar(int idUsuario, String titulo, String mensaje) {
         notificacionDAO.insertar(crear(idUsuario, titulo, mensaje));
         LOG.info("Notificación simulada (email/SMS) para el usuario id " + idUsuario + ": " + titulo);
     }
 
     // Misma notificación dentro de la transacción del servicio que la llama.
-    public void notificar(int idUsuario, String titulo, String mensaje, Connection conn) {
+    void notificar(int idUsuario, String titulo, String mensaje, Connection conn) {
         notificacionDAO.insertar(crear(idUsuario, titulo, mensaje), conn);
         LOG.info("Notificación simulada (email/SMS) para el usuario id " + idUsuario + ": " + titulo);
     }
