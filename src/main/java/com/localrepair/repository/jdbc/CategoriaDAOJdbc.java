@@ -15,12 +15,15 @@ import com.localrepair.config.Database;
 import com.localrepair.config.LoggerConfig;
 import com.localrepair.exceptions.DuplicateKeyException;
 import com.localrepair.exceptions.LocalRepairException;
+import com.localrepair.exceptions.ReferencedEntityException;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.repository.CategoriaDAO;
 
 public class CategoriaDAOJdbc implements CategoriaDAO {
 
     private static final Logger LOG = LoggerConfig.getLogger(CategoriaDAOJdbc.class);
+
+    private static final int ERROR_FK_REFERENCIADA = 1451;
 
     private static final String COLUMNAS =
         "id_categoria, nombre_categoria, descripcion, porcentaje_comision, requiere_licencia";
@@ -72,8 +75,12 @@ public class CategoriaDAOJdbc implements CategoriaDAO {
             ps.setInt(1, idCategoria);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            // Si tiene solicitudes la FK es RESTRICT y MySQL lo rechaza.
-            throw error("No se pudo eliminar la categoría. Puede que tenga solicitudes asociadas.", e);
+            // Si tiene solicitudes la FK es RESTRICT y MySQL lo rechaza con el código 1451.
+            if (e.getErrorCode() == ERROR_FK_REFERENCIADA) {
+                LOG.log(Level.INFO, "Categoría id " + idCategoria + " con solicitudes: no se elimina");
+                throw new ReferencedEntityException("La categoría tiene solicitudes asociadas.", e);
+            }
+            throw error("No se pudo eliminar la categoría.", e);
         }
     }
 

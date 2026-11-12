@@ -31,6 +31,13 @@ public interface ProfesionalDAO {
 
     boolean actualizarEstadoCuenta(int idProfesional, EstadoCuenta estado, Connection conn);
 
+    // RN-04: pasa a CONGELADO_REVISION solo si la cuenta sigue ACTIVO (UPDATE condicionado).
+    // Devuelve las filas cambiadas: 0 si otro proceso ya la había congelado o el estado era otro.
+    int congelarSiActiva(int idProfesional, Connection conn);
+
+    // Resta 1 al contador sin bajar de 0 (cancelación que el administrador da por justificada).
+    boolean decrementarCancelaciones(int idProfesional, Connection conn);
+
     boolean incrementarCancelaciones(int idProfesional);
 
     boolean incrementarCancelaciones(int idProfesional, Connection conn);

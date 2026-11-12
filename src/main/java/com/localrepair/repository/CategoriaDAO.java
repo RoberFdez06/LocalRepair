@@ -11,6 +11,7 @@ public interface CategoriaDAO {
 
     boolean actualizar(CategoriaServicio categoria);
 
+    // Lanza ReferencedEntityException si la categoría tiene solicitudes (FK).
     boolean eliminar(int idCategoria);
 
     Optional<CategoriaServicio> buscarPorId(int idCategoria);

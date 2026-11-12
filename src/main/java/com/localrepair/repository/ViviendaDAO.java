@@ -11,6 +11,7 @@ public interface ViviendaDAO {
 
     boolean actualizar(Vivienda vivienda);
 
+    // Lanza ReferencedEntityException si la vivienda tiene solicitudes (FK).
     boolean eliminar(int idVivienda);
 
     Optional<Vivienda> buscarPorId(int idVivienda);

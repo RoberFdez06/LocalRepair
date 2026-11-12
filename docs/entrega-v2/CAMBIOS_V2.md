@@ -1,0 +1,61 @@
+# Cambios respecto al documento v1.0 (borrador para el documento v2)
+
+Este archivo recoge todo lo que cambia o se decide al implementar el v1. Roberto compone con esto el documento v2 final.
+
+## 1. Decisiones sobre incoherencias del v1
+
+| Nº | Incoherencia en el v1 | Decisión | Dónde afecta |
+|---|---|---|---|
+| 1 | Estado final de la obra: `COBRADO` (RF-17) o `PAGADO` (CU-16 y BD) | Se usa **`PAGADO`**. RF-17 se corrige. | Enum `EstadoSolicitud`, BD |
+| 2 | Estado de cuenta: `BLOQUEADO` (BD) o `BLOQUEADO_DEFINITIVO` (CU-23) | Se usa **`BLOQUEADO`**. CU-23 FA-02 se corrige. | Enum `EstadoCuenta`, BD |
+| 3 | Faltan tablas para RF-30, RF-31 y RF-33 | Se añaden `notificaciones`, `mensajes` y `tokens_recuperacion`. | BD |
+| 4 | No se distingue cancelación justificada (RF-18) de injustificada (RN-04) | Tabla nueva `cancelaciones` con `justificada`, `motivo`, `horas_antelacion`, `porcentaje_retencion` e `importe_retenido`. | BD, `CancelacionService` |
+| 5 | `comision_plataforma` descrita como porcentaje pero calculada como importe | Se guarda como **importe en euros** (RN-03). | BD, modelo `Presupuesto` |
+| 6 | `auditoria_ia` sin latencia | Se añade `latencia_ms`. | BD |
+| 7 | RN-05 a RN-11 se citan pero no se definen | Se definen abajo (sección 2). | Servicios |
+| 8 | Numeración repetida de RNF-08/09 y de RF | No se renumera en el código. Se corrige en el v2 final. | Documento |
+
+## 2. Reglas de negocio definidas en la implementación
+
+- **RN-05** (ya citada en CU-14): un presupuesto caduca a las 72 h y pasa a `CADUCADO`. Si una solicitud `PRESUPUESTADA` se queda sin ningún presupuesto `EMITIDO` ni `ACEPTADO`, vuelve a `SOLICITUD_ABIERTA` y se avisa al cliente (lo hace la tarea programada cada 15 min y también al abrir el comparador).
+- **RN-07 Cancelación (política decidida por Roberto: retención escalonada)**. Sobre el importe total del presupuesto aceptado:
+  - Cliente cancela con más de 48 h de antelación: sin retención.
+  - Entre 24 h y 48 h: se retiene el 10 %.
+  - Con menos de 24 h: se retiene el 30 %.
+  - **Retención parcial en el pago**: si el cliente ya había pagado, el pago pasa a `REEMBOLSADO` y se guarda en `pagos.importe_reembolsado` lo devuelto (importe bruto menos `cancelaciones.importe_retenido`). Sin retención, el reembolso es total.
+  - Reprogramar con más de 24 h: gratis. Con menos de 24 h: se trata como cancelación.
+  - Profesional cancela: no hay retención al cliente (reembolso total). Si es **injustificada** suma al contador de RN-04; si es **justificada** (RF-18) no suma.
+- **RF-18 Cancelación justificada (decisión de Roberto: revisión del administrador)**: el profesional indica un motivo obligatorio y si la cancelación es justificada; se guarda tal cual. El administrador puede revisarla después desde el expediente y cambiarla a justificada o injustificada con un motivo (queda en `auditoria_admin`). Si pasa a injustificada se vuelve a evaluar RN-04; si es de los últimos 7 días se ajusta también `cancelaciones_semana`. Pasar a justificada no reactiva la cuenta sola: si estaba congelada, el administrador la reactiva.
+- **RN-04**: 3 valoraciones consecutivas < 2.0, o 2 cancelaciones injustificadas del profesional en 7 días, congelan la cuenta. La congelación automática es un `UPDATE` condicionado a `estado_cuenta = 'ACTIVO'`: solo una evaluación escribe el expediente y las notificaciones.
+- **CU-23 E-01 (cuenta congelada)**: un profesional en `CONGELADO_REVISION` solo puede terminar las obras ya empezadas (`EN_CAMINO`, `EN_PROCESO`, `PENDIENTE_REPUESTO`); no puede pasar una obra de `CITA_CONFIRMADA` a `EN_CAMINO`, ni explorar el marketplace, ni emitir presupuestos, ni recibir reservas. Un profesional `BLOQUEADO` no mueve ninguna obra.
+- **Cierre de la obra (`PAGADO`)**: lo confirma el cliente dando su conformidad, o se libera solo (decisión de Roberto) cuando la obra lleva más de 7 días en `FINALIZADO` con el pago `RETENIDO` y sin disputa: el pago pasa a `LIBERADO`, la obra a `PAGADO` y se avisa al cliente y al profesional. Si no hay pago registrado, la obra se queda en `FINALIZADO`.
+- **Disputas (CU-24)**: se pueden abrir desde `CITA_CONFIRMADA`, `EN_CAMINO`, `EN_PROCESO`, `PENDIENTE_REPUESTO` y `FINALIZADO`. `EN_DISPUTA` solo sale por mediación del administrador: a `PAGADO` (pago liberado al profesional) o a `CANCELADO_CLIENTE` (reembolso total al cliente).
+- **Reserva de cita (CU-07)**: dentro de la jornada de 08:00 a 20:00 y con una duración de 1 a 8 horas.
+
+## 3. Cambios técnicos respecto al diseño v1
+
+- Importes y horas con `BigDecimal` en lugar de `double` (precisión en dinero).
+- Tablas nuevas: `cancelaciones`, `notificaciones`, `mensajes`, `tokens_recuperacion`, `auditoria_admin` (motivo de acciones del admin, CU-21 y CU-23) y `adjuntos_solicitud` (fotos de la avería, RF-05 y RF-32).
+- Columnas nuevas: `acreditaciones_profesional.motivo_revision`, `id_admin_revisor`, `fecha_revision`; `presupuestos.descripcion`; `solicitudes_averia.fecha_actualizacion`; `auditoria_ia.latencia_ms`; `pagos.importe_reembolsado`.
+- BCrypt con la librería `at.favre.lib:bcrypt`. Como BCrypt solo admite 72 bytes, la contraseña tiene un máximo de 71 bytes UTF-8 (mínimo 8 caracteres).
+- Sin HikariCP: conexión JDBC simple con `DriverManager` (el diseño mencionaba `DataSource`).
+- Build con Maven (el v1 no lo especificaba).
+- Las notificaciones por email y SMS (RF-30) están **simuladas**: se guardan como notificación interna y se anota el envío en el log principal (`logs/localrepair.log`), sin datos personales.
+- El correo de recuperación de contraseña (RF-33, CU-03) también está simulado: el código se escribe en `logs/correo_simulado.txt`, nunca en el log principal.
+- Sin pasarela de pagos: solo registro y estado del pago (ya fuera de alcance en el v1).
+- **Zona de cobertura (RF-12, RF-13)**: el marketplace filtra por defecto por los 3 primeros dígitos del código postal base del profesional (si no se indica otro código postal). El **radio en km no se calcula** porque no hay coordenadas (GPS y geolocalización quedan fuera de alcance en el v1); se guarda en el perfil para una versión futura. Cada avería indica si el profesional está acreditado en su categoría; si no lo está se muestra con candado (V-08).
+- **Suspensión de cuentas (RF-28)**: además de `usuarios.activo = FALSE`, el id se marca en memoria y el control de roles cierra la sesión abierta de ese usuario en la siguiente acción ("Tu cuenta ha sido suspendida.").
+- **Revisión de acreditaciones (CU-21)**: el `UPDATE` solo cambia la acreditación si sigue `PENDIENTE`, para que dos administradores no se pisen.
+- **Transacciones**: todas las abren y cierran los servicios con la misma ayuda (`TransaccionUtil`); si una conexión se cierra sin commit, se hace rollback.
+
+## 4. Aplazado o reducido (no se omite en silencio)
+
+| Elemento | Estado | Motivo |
+|---|---|---|
+| Servicios de IA: triaje (RF-19, CU-17), redacción de presupuestos (RF-21, CU-19), ServiBot (RF-22, CU-20) | **Aplazado el modelo de IA**. Decisión de Roberto en la Fase 0: no hacer nada de IA por ahora. Sí existe el servicio `AsistenteService` (rol, validación y auditoría) sobre la interfaz `AsistenteIA`, que hoy tiene una implementación en modo manual: todo sigue funcionando sin IA. | Prioridad |
+| Cliente HTTP real, anonimizador y mock de IA (RNF-02, RNF-04, RNF-14) | **Aplazado** (mismo motivo). Los ganchos permiten enchufarlo después. | Prioridad |
+| Matching de profesionales (RF-20, CU-18) | Pendiente de decidir si entra como fórmula en Java. | |
+| Auditoría de IA (RF-27, CU-25 parte IA) | `AsistenteService` guarda cada llamada correcta con su latencia en `auditoria_ia`. Como aún no hay anonimizador, no se guarda el texto del usuario, solo un resumen (tipo de consulta y longitud). Si la IA no responde no se guarda nada; con el modo manual actual el registro sale vacío. | Falta anonimizador |
+| Notificaciones por email/SMS reales | Simuladas (notificación interna + log). | Fuera de alcance práctico |
+
+El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al cierre se actualiza esta tabla con el estado real.

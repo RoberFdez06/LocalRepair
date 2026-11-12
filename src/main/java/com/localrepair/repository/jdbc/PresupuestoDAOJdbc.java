@@ -138,9 +138,18 @@ public class PresupuestoDAOJdbc implements PresupuestoDAO {
 
     @Override
     public boolean existeActivoDeProfesional(int idSolicitud, int idProfesional) {
+        try (Connection conn = Database.getConnection()) {
+            return existeActivoDeProfesional(idSolicitud, idProfesional, conn);
+        } catch (SQLException e) {
+            throw error("No se pudo comprobar el presupuesto.", e);
+        }
+    }
+
+    @Override
+    public boolean existeActivoDeProfesional(int idSolicitud, int idProfesional, Connection conn) {
         String sql = "SELECT 1 FROM presupuestos WHERE id_solicitud = ? AND id_profesional = ? "
             + "AND estado_presupuesto = 'EMITIDO'";
-        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idSolicitud);
             ps.setInt(2, idProfesional);
             try (ResultSet rs = ps.executeQuery()) {
@@ -148,6 +157,21 @@ public class PresupuestoDAOJdbc implements PresupuestoDAO {
             }
         } catch (SQLException e) {
             throw error("No se pudo comprobar el presupuesto.", e);
+        }
+    }
+
+    @Override
+    public int contarVigentesPorSolicitud(int idSolicitud, Connection conn) {
+        String sql = "SELECT COUNT(*) FROM presupuestos WHERE id_solicitud = ? "
+            + "AND estado_presupuesto IN ('EMITIDO', 'ACEPTADO')";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idSolicitud);
+            try (ResultSet rs = ps.executeQuery()) {
+                rs.next();
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            throw error("No se pudo contar los presupuestos de la solicitud.", e);
         }
     }
 

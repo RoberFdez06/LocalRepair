@@ -76,4 +76,13 @@ public final class Validador {
             throw new InvalidValueRangeException("El importe total supera el máximo permitido.");
         }
     }
+
+    // Texto obligatorio y con un máximo de caracteres (por ejemplo, el motivo de una cancelación).
+    public static void exigirTexto(String campo, String valor, int maximo) {
+        exigirNoVacio(campo, valor);
+        if (valor.trim().length() > maximo) {
+            throw new ValidationException("El campo \"" + campo + "\" admite como máximo " + maximo + " caracteres.",
+                List.of(campo));
+        }
+    }
 }

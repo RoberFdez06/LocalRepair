@@ -8,6 +8,7 @@ import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -22,6 +23,9 @@ import com.localrepair.repository.CancelacionDAO;
 public class CancelacionDAOJdbc implements CancelacionDAO {
 
     private static final Logger LOG = LoggerConfig.getLogger(CancelacionDAOJdbc.class);
+
+    private static final String COLUMNAS = "id_cancelacion, id_solicitud, id_usuario, rol_cancela, justificada, "
+        + "motivo, horas_antelacion, porcentaje_retencion, importe_retenido, fecha_cancelacion";
 
     public CancelacionDAOJdbc() {
     }
@@ -76,10 +80,52 @@ public class CancelacionDAOJdbc implements CancelacionDAO {
     }
 
     @Override
+    public Optional<Cancelacion> buscarPorId(int idCancelacion) {
+        String sql = "SELECT " + COLUMNAS + " FROM cancelaciones WHERE id_cancelacion = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idCancelacion);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();
+            }
+        } catch (SQLException e) {
+            throw error("No se pudo buscar la cancelación.", e);
+        }
+    }
+
+    @Override
+    public List<Cancelacion> listarPorProfesional(int idProfesional, int limite) {
+        String sql = "SELECT " + COLUMNAS + " FROM cancelaciones WHERE id_usuario = ? "
+            + "AND rol_cancela = 'PROFESIONAL' ORDER BY fecha_cancelacion DESC LIMIT ?";
+        List<Cancelacion> cancelaciones = new ArrayList<>();
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idProfesional);
+            ps.setInt(2, limite);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    cancelaciones.add(mapear(rs));
+                }
+            }
+            return cancelaciones;
+        } catch (SQLException e) {
+            throw error("No se pudo listar las cancelaciones del profesional.", e);
+        }
+    }
+
+    @Override
+    public boolean actualizarJustificada(int idCancelacion, boolean justificada, Connection conn) {
+        String sql = "UPDATE cancelaciones SET justificada = ? WHERE id_cancelacion = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBoolean(1, justificada);
+            ps.setInt(2, idCancelacion);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw error("No se pudo actualizar la cancelación.", e);
+        }
+    }
+
+    @Override
     public List<Cancelacion> listarPorSolicitud(int idSolicitud) {
-        String sql = "SELECT id_cancelacion, id_solicitud, id_usuario, rol_cancela, justificada, motivo, "
-            + "horas_antelacion, porcentaje_retencion, importe_retenido, fecha_cancelacion "
-            + "FROM cancelaciones WHERE id_solicitud = ? ORDER BY fecha_cancelacion";
+        String sql = "SELECT " + COLUMNAS + " FROM cancelaciones WHERE id_solicitud = ? ORDER BY fecha_cancelacion";
         List<Cancelacion> cancelaciones = new ArrayList<>();
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idSolicitud);

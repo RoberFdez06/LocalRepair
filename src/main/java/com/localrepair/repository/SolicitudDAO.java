@@ -1,6 +1,7 @@
 package com.localrepair.repository;
 
 import java.sql.Connection;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,16 @@ public interface SolicitudDAO {
 
     // Marketplace: SOLICITUD_ABIERTA y PRESUPUESTADA, con los filtros que no sean null. Máximo 200.
     List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO filtro);
+
+    // Igual, marcando en cada fila si ese profesional está acreditado (VALIDADO) en la categoría
+    // o si la categoría no exige licencia.
+    List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO filtro, int idProfesional);
+
+    // RN-05: solicitudes PRESUPUESTADA que ya no tienen ningún presupuesto EMITIDO ni ACEPTADO.
+    List<SolicitudAveria> listarPresupuestadasSinPresupuestoVigente();
+
+    // Obras FINALIZADO cuyo último cambio de estado es anterior a la fecha (liberación automática del pago).
+    List<SolicitudAveria> listarFinalizadasAntesDe(LocalDateTime limite);
 
     // Obras del profesional (las que tienen un presupuesto ACEPTADO suyo) en los estados indicados.
     // Si estados es null o vacío usa CITA_CONFIRMADA, EN_CAMINO, EN_PROCESO, PENDIENTE_REPUESTO y FINALIZADO.

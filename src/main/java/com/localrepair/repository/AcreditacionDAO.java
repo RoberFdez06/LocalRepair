@@ -20,7 +20,8 @@ public interface AcreditacionDAO {
 
     Optional<AcreditacionProfesional> buscarPorProfesionalYCategoria(int idProfesional, int idCategoria);
 
-    // Guarda estado, motivo, admin revisor y fecha de revisión (NOW()).
+    // Guarda estado, motivo, admin revisor y fecha de revisión (NOW()). Solo cambia la fila si sigue
+    // PENDIENTE: devuelve false si ya estaba revisada (o no existe).
     boolean actualizarEstado(int idAcreditacion, EstadoValidacion estado, String motivo, int idAdmin);
 
     // Igual que la anterior pero dentro de la transacción del servicio.

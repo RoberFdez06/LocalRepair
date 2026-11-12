@@ -2,8 +2,10 @@ package com.localrepair.security;
 
 import com.localrepair.config.LoggerConfig;
 import com.localrepair.models.Usuario;
+import java.util.Set;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 
 // Guarda en memoria el usuario que ha iniciado sesión (RNF-05).
@@ -12,6 +14,9 @@ public final class SessionManager {
     private static final Logger LOG = LoggerConfig.getLogger(SessionManager.class);
     private static final long INACTIVIDAD_MS = 30L * 60L * 1000L;
     private static final SessionManager INSTANCIA = new SessionManager();
+    // Ids de usuarios suspendidos por el administrador mientras la aplicación está abierta.
+    // Rbac lo consulta en cada llamada sin ir a la BD (la suspensión ya queda guardada en usuarios.activo).
+    private static final Set<Integer> SUSPENDIDOS = ConcurrentHashMap.newKeySet();
 
     private Usuario usuarioActual;
     private long ultimaActividad;
@@ -51,6 +56,18 @@ public final class SessionManager {
     // Las vistas y los servicios lo llaman en cada acción para reiniciar la cuenta atrás.
     public synchronized void registrarActividad() {
         ultimaActividad = System.currentTimeMillis();
+    }
+
+    public void marcarSuspendido(int idUsuario) {
+        SUSPENDIDOS.add(idUsuario);
+    }
+
+    public void quitarSuspendido(int idUsuario) {
+        SUSPENDIDOS.remove(idUsuario);
+    }
+
+    public boolean estaSuspendido(int idUsuario) {
+        return SUSPENDIDOS.contains(idUsuario);
     }
 
     // La aplicación indica qué hacer cuando la sesión caduca (por ejemplo, volver al login).

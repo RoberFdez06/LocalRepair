@@ -1,5 +1,6 @@
 package com.localrepair.repository;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.util.List;
 import java.util.Optional;
@@ -16,6 +17,9 @@ public interface PagoDAO {
     boolean actualizarEstado(int idPago, EstadoPago estado);
 
     boolean actualizarEstado(int idPago, EstadoPago estado, Connection conn);
+
+    // Pasa el pago a REEMBOLSADO guardando cuánto se devuelve al cliente.
+    boolean reembolsar(int idPago, BigDecimal importeReembolsado, Connection conn);
 
     Optional<Pago> buscarPorPresupuesto(int idPresupuesto);
 

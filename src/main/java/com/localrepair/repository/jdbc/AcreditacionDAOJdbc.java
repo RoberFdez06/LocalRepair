@@ -134,7 +134,8 @@ public class AcreditacionDAOJdbc implements AcreditacionDAO {
     public boolean actualizarEstado(int idAcreditacion, EstadoValidacion estado, String motivo, int idAdmin,
                                     Connection conn) {
         String sql = "UPDATE acreditaciones_profesional SET estado_validacion = ?, motivo_revision = ?, "
-            + "id_admin_revisor = ?, fecha_revision = NOW() WHERE id_acreditacion = ?";
+            + "id_admin_revisor = ?, fecha_revision = NOW() "
+            + "WHERE id_acreditacion = ? AND estado_validacion = 'PENDIENTE'";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, estado.name());
             ps.setString(2, motivo);

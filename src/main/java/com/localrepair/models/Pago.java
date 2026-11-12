@@ -11,7 +11,16 @@ public class Pago {
     private BigDecimal comisionRetenida;
     private BigDecimal importeNetoProfesional;
     private EstadoPago estado = EstadoPago.RETENIDO;
+    private BigDecimal importeReembolsado = BigDecimal.ZERO;
     private LocalDateTime fechaPago;
+
+    public BigDecimal getImporteReembolsado() {
+        return importeReembolsado;
+    }
+
+    public void setImporteReembolsado(BigDecimal importeReembolsado) {
+        this.importeReembolsado = importeReembolsado;
+    }
 
     public int getIdPago() {
         return idPago;

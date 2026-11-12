@@ -28,6 +28,12 @@ public interface PresupuestoDAO {
     // true si el profesional ya tiene un presupuesto EMITIDO para esa solicitud.
     boolean existeActivoDeProfesional(int idSolicitud, int idProfesional);
 
+    // Igual, con la conexión de la transacción del servicio.
+    boolean existeActivoDeProfesional(int idSolicitud, int idProfesional, Connection conn);
+
+    // Presupuestos de la solicitud en EMITIDO o ACEPTADO (los que siguen "vivos").
+    int contarVigentesPorSolicitud(int idSolicitud, Connection conn);
+
     List<Presupuesto> listarPorProfesional(int idProfesional);
 
     Optional<Presupuesto> buscarAceptadoPorSolicitud(int idSolicitud);

@@ -149,6 +149,30 @@ public class ProfesionalDAOJdbc implements ProfesionalDAO {
     }
 
     @Override
+    public int congelarSiActiva(int idProfesional, Connection conn) {
+        String sql = "UPDATE profesionales SET estado_cuenta = 'CONGELADO_REVISION' "
+            + "WHERE id_profesional = ? AND estado_cuenta = 'ACTIVO'";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idProfesional);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            throw error("No se pudo congelar la cuenta.", e);
+        }
+    }
+
+    @Override
+    public boolean decrementarCancelaciones(int idProfesional, Connection conn) {
+        String sql = "UPDATE profesionales SET cancelaciones_semana = GREATEST(cancelaciones_semana - 1, 0) "
+            + "WHERE id_profesional = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idProfesional);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw error("No se pudo actualizar el contador de cancelaciones.", e);
+        }
+    }
+
+    @Override
     public boolean incrementarCancelaciones(int idProfesional) {
         try (Connection conn = Database.getConnection()) {
             return incrementarCancelaciones(idProfesional, conn);

@@ -131,14 +131,32 @@ public class SolicitudDAOJdbc implements SolicitudDAO {
 
     @Override
     public List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO filtro) {
+        return listarMarketplace(filtro, null);
+    }
+
+    @Override
+    public List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO filtro, int idProfesional) {
+        return listarMarketplace(filtro, idProfesional);
+    }
+
+    // idProfesional null = no se calcula la acreditación (todas las filas salen con acreditado = true).
+    private List<ResumenMarketplaceDTO> listarMarketplace(FiltroMarketplaceDTO filtro, Integer idProfesional) {
         // Un solo JOIN con categoría y vivienda. Los filtros que no son null se añaden al WHERE.
+        List<Object> parametros = new ArrayList<>();
+        String columnaAcreditado = "TRUE AS acreditado ";
+        if (idProfesional != null) {
+            columnaAcreditado = "(c.requiere_licencia = FALSE OR EXISTS (SELECT 1 FROM acreditaciones_profesional a "
+                + "WHERE a.id_profesional = ? AND a.id_categoria = s.id_categoria "
+                + "AND a.estado_validacion = 'VALIDADO')) AS acreditado ";
+            parametros.add(idProfesional);
+        }
         StringBuilder sql = new StringBuilder(
-            "SELECT s.id_solicitud, s.titulo, c.nombre_categoria, s.urgencia, v.poblacion, s.fecha_creacion "
+            "SELECT s.id_solicitud, s.titulo, c.nombre_categoria, s.urgencia, v.poblacion, s.fecha_creacion, "
+            + columnaAcreditado
             + "FROM solicitudes_averia s "
             + "JOIN categorias_servicio c ON c.id_categoria = s.id_categoria "
             + "JOIN viviendas v ON v.id_vivienda = s.id_vivienda "
             + "WHERE s.estado_solicitud IN ('SOLICITUD_ABIERTA', 'PRESUPUESTADA') ");
-        List<Object> parametros = new ArrayList<>();
         if (filtro != null) {
             if (filtro.idCategoria() != null) {
                 sql.append("AND s.id_categoria = ? ");
@@ -170,12 +188,49 @@ public class SolicitudDAOJdbc implements SolicitudDAO {
                 while (rs.next()) {
                     resultado.add(new ResumenMarketplaceDTO(rs.getInt("id_solicitud"), rs.getString("titulo"),
                         rs.getString("nombre_categoria"), NivelUrgencia.valueOf(rs.getString("urgencia")),
-                        rs.getString("poblacion"), rs.getObject("fecha_creacion", LocalDateTime.class)));
+                        rs.getString("poblacion"), rs.getObject("fecha_creacion", LocalDateTime.class),
+                        rs.getBoolean("acreditado")));
                 }
             }
             return resultado;
         } catch (SQLException e) {
             throw error("No se pudo cargar el marketplace.", e);
+        }
+    }
+
+    @Override
+    public List<SolicitudAveria> listarPresupuestadasSinPresupuestoVigente() {
+        String sql = "SELECT " + COLUMNAS + " FROM solicitudes_averia s "
+            + "WHERE s.estado_solicitud = 'PRESUPUESTADA' AND NOT EXISTS (SELECT 1 FROM presupuestos p "
+            + "WHERE p.id_solicitud = s.id_solicitud AND p.estado_presupuesto IN ('EMITIDO', 'ACEPTADO'))";
+        List<SolicitudAveria> solicitudes = new ArrayList<>();
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                solicitudes.add(mapear(rs));
+            }
+            return solicitudes;
+        } catch (SQLException e) {
+            throw error("No se pudo listar las solicitudes sin presupuestos vigentes.", e);
+        }
+    }
+
+    @Override
+    public List<SolicitudAveria> listarFinalizadasAntesDe(LocalDateTime limite) {
+        String sql = "SELECT " + COLUMNAS + " FROM solicitudes_averia s WHERE s.estado_solicitud = 'FINALIZADO' "
+            + "AND COALESCE(s.fecha_actualizacion, s.fecha_creacion) < ?";
+        List<SolicitudAveria> solicitudes = new ArrayList<>();
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setObject(1, limite);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    solicitudes.add(mapear(rs));
+                }
+            }
+            return solicitudes;
+        } catch (SQLException e) {
+            throw error("No se pudo listar las obras finalizadas.", e);
         }
     }
 

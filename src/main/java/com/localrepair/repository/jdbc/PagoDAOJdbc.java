@@ -1,5 +1,6 @@
 package com.localrepair.repository.jdbc;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -26,7 +27,7 @@ public class PagoDAOJdbc implements PagoDAO {
 
     private static final String COLUMNAS =
         "id_pago, id_presupuesto, importe_bruto, comision_retenida, importe_neto_profesional, estado_pago, "
-        + "fecha_pago";
+        + "importe_reembolsado, fecha_pago";
 
     public PagoDAOJdbc() {
     }
@@ -83,6 +84,18 @@ public class PagoDAOJdbc implements PagoDAO {
     }
 
     @Override
+    public boolean reembolsar(int idPago, BigDecimal importeReembolsado, Connection conn) {
+        String sql = "UPDATE pagos SET estado_pago = 'REEMBOLSADO', importe_reembolsado = ? WHERE id_pago = ?";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBigDecimal(1, importeReembolsado);
+            ps.setInt(2, idPago);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw error("No se pudo registrar el reembolso del pago.", e);
+        }
+    }
+
+    @Override
     public Optional<Pago> buscarPorPresupuesto(int idPresupuesto) {
         try (Connection conn = Database.getConnection()) {
             return buscarPorPresupuesto(idPresupuesto, conn);
@@ -129,6 +142,7 @@ public class PagoDAOJdbc implements PagoDAO {
         p.setComisionRetenida(rs.getBigDecimal("comision_retenida"));
         p.setImporteNetoProfesional(rs.getBigDecimal("importe_neto_profesional"));
         p.setEstado(EstadoPago.valueOf(rs.getString("estado_pago")));
+        p.setImporteReembolsado(rs.getBigDecimal("importe_reembolsado"));
         p.setFechaPago(rs.getObject("fecha_pago", LocalDateTime.class));
         return p;
     }

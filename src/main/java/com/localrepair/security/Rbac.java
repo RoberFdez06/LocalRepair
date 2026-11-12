@@ -22,6 +22,11 @@ public final class Rbac {
             LOG.warning("Acceso denegado: no hay sesión iniciada");
             throw new AccessDeniedException("Debes iniciar sesión para realizar esta acción.");
         }
+        if (sesion.estaSuspendido(usuario.getIdUsuario())) {
+            LOG.warning("Acceso denegado: usuario id " + usuario.getIdUsuario() + " suspendido; se cierra la sesión");
+            sesion.cerrarSesion();
+            throw new AccessDeniedException("Tu cuenta ha sido suspendida.");
+        }
         if (!Arrays.asList(permitidos).contains(usuario.getRol())) {
             LOG.warning("Acceso denegado: usuario id " + usuario.getIdUsuario() + " con rol " + usuario.getRol());
             throw new AccessDeniedException("No tienes permisos para realizar esta acción.");

@@ -15,12 +15,15 @@ import com.localrepair.config.Database;
 import com.localrepair.config.LoggerConfig;
 import com.localrepair.exceptions.DuplicateKeyException;
 import com.localrepair.exceptions.LocalRepairException;
+import com.localrepair.exceptions.ReferencedEntityException;
 import com.localrepair.models.Vivienda;
 import com.localrepair.repository.ViviendaDAO;
 
 public class ViviendaDAOJdbc implements ViviendaDAO {
 
     private static final Logger LOG = LoggerConfig.getLogger(ViviendaDAOJdbc.class);
+
+    private static final int ERROR_FK_REFERENCIADA = 1451;
 
     private static final String COLUMNAS =
         "id_vivienda, id_cliente, alias, direccion, codigo_postal, poblacion, notas_acceso";
@@ -75,8 +78,12 @@ public class ViviendaDAOJdbc implements ViviendaDAO {
             ps.setInt(1, idVivienda);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            // Si tiene solicitudes la FK es RESTRICT y MySQL lo rechaza.
-            throw error("No se pudo eliminar la vivienda. Puede que tenga solicitudes asociadas.", e);
+            // Si tiene solicitudes la FK es RESTRICT y MySQL lo rechaza con el código 1451.
+            if (e.getErrorCode() == ERROR_FK_REFERENCIADA) {
+                LOG.log(Level.INFO, "Vivienda id " + idVivienda + " con solicitudes: no se elimina");
+                throw new ReferencedEntityException("La vivienda tiene solicitudes asociadas.", e);
+            }
+            throw error("No se pudo eliminar la vivienda.", e);
         }
     }
 
