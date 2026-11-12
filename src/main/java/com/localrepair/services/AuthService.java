@@ -1,0 +1,217 @@
+package com.localrepair.services;
+
+import at.favre.lib.crypto.bcrypt.BCrypt;
+import com.localrepair.config.LoggerConfig;
+import com.localrepair.dto.RegistroUsuarioDTO;
+import com.localrepair.enums.EstadoCuenta;
+import com.localrepair.enums.RolUsuario;
+import com.localrepair.exceptions.AccessDeniedException;
+import com.localrepair.exceptions.DuplicateKeyException;
+import com.localrepair.exceptions.EntityNotFoundException;
+import com.localrepair.exceptions.LocalRepairException;
+import com.localrepair.exceptions.ValidationException;
+import com.localrepair.models.Cliente;
+import com.localrepair.models.Profesional;
+import com.localrepair.models.Usuario;
+import com.localrepair.repository.ClienteDAO;
+import com.localrepair.repository.ProfesionalDAO;
+import com.localrepair.repository.UsuarioDAO;
+import com.localrepair.repository.jdbc.ClienteDAOJdbc;
+import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
+import com.localrepair.repository.jdbc.UsuarioDAOJdbc;
+import com.localrepair.security.Rbac;
+import com.localrepair.security.SessionManager;
+import com.localrepair.util.Validador;
+import java.nio.charset.StandardCharsets;
+import java.sql.Connection;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+
+// Registro, inicio y cierre de sesión (RF-01, RF-02, CU-01, CU-02). Contraseñas siempre con BCrypt (RNF-01).
+public class AuthService {
+    private static final Logger LOG = LoggerConfig.getLogger(AuthService.class);
+
+    static final int PASSWORD_MIN = 8;
+    // BCrypt solo usa los primeros 72 bytes y la librería rechaza contraseñas más largas.
+    static final int PASSWORD_MAX_BYTES = 71;
+    static final int COSTE_BCRYPT = 12;
+    private static final String MSG_LOGIN = "Correo o contraseña incorrectos.";
+    private static final String MSG_DUPLICADO = "Ya existe una cuenta con ese correo. Prueba a recuperar la contraseña.";
+
+    private final UsuarioDAO usuarioDAO;
+    private final ClienteDAO clienteDAO;
+    private final ProfesionalDAO profesionalDAO;
+
+    public AuthService() {
+        this(new UsuarioDAOJdbc(), new ClienteDAOJdbc(), new ProfesionalDAOJdbc());
+    }
+
+    public AuthService(UsuarioDAO usuarioDAO, ClienteDAO clienteDAO, ProfesionalDAO profesionalDAO) {
+        this.usuarioDAO = usuarioDAO;
+        this.clienteDAO = clienteDAO;
+        this.profesionalDAO = profesionalDAO;
+    }
+
+    // Público: aún no hay sesión. El rol ADMINISTRADOR no se puede crear desde aquí.
+    public Usuario registrar(RegistroUsuarioDTO dto) {
+        if (dto == null) {
+            throw new ValidationException("Faltan los datos del registro.");
+        }
+        Validador.exigirNoVacio("nombre", dto.nombre());
+        Validador.exigirNoVacio("apellidos", dto.apellidos());
+        Validador.exigirNoVacio("correo electrónico", dto.email());
+        if (!Validador.esEmailValido(dto.email())) {
+            throw new ValidationException("El correo electrónico no tiene un formato válido.");
+        }
+        validarPassword(dto.password());
+        if (dto.rol() != RolUsuario.CLIENTE && dto.rol() != RolUsuario.PROFESIONAL) {
+            throw new ValidationException("Solo se puede registrar un cliente o un profesional.");
+        }
+        if (dto.rol() == RolUsuario.CLIENTE) {
+            Validador.exigirNoVacio("teléfono", dto.telefono());
+            if (!Validador.esTelefonoValido(dto.telefono())) {
+                throw new ValidationException("El teléfono solo puede tener números (9 a 15 dígitos).");
+            }
+        } else {
+            Validador.exigirTarifaValida(dto.tarifaHoraBase());
+            if (dto.radioCoberturaKm() == null || dto.radioCoberturaKm() <= 0) {
+                throw new ValidationException("El radio de cobertura debe ser mayor que cero.");
+            }
+            Validador.exigirNoVacio("código postal base", dto.codigoPostalBase());
+        }
+
+        String email = dto.email().trim().toLowerCase();
+        if (usuarioDAO.existeEmail(email)) {
+            throw new DuplicateKeyException(MSG_DUPLICADO);
+        }
+
+        Usuario usuario;
+        if (dto.rol() == RolUsuario.CLIENTE) {
+            Cliente cliente = new Cliente();
+            cliente.setTelefono(dto.telefono().replace(" ", "").trim());
+            cliente.setDireccionPrincipal(dto.direccionPrincipal());
+            usuario = cliente;
+        } else {
+            Profesional p = new Profesional();
+            p.setTarifaHoraBase(dto.tarifaHoraBase());
+            p.setRadioCoberturaKm(dto.radioCoberturaKm());
+            p.setCodigoPostalBase(dto.codigoPostalBase().trim());
+            usuario = p;
+        }
+        usuario.setNombre(dto.nombre().trim());
+        usuario.setApellidos(dto.apellidos().trim());
+        usuario.setEmail(email);
+        usuario.setPasswordHash(BCrypt.withDefaults().hashToString(COSTE_BCRYPT, dto.password().toCharArray()));
+        usuario.setRol(dto.rol());
+        usuario.setActivo(true);
+
+        // Usuario y cliente/profesional se guardan juntos o no se guarda nada.
+        Connection conn = TransaccionUtil.abrir();
+        try {
+            usuarioDAO.insertar(usuario, conn);
+            if (usuario instanceof Cliente c) {
+                clienteDAO.insertar(c, conn);
+            } else {
+                profesionalDAO.insertar((Profesional) usuario, conn);
+            }
+            TransaccionUtil.commit(conn);
+        } catch (DuplicateKeyException e) {
+            TransaccionUtil.rollback(conn);
+            throw new DuplicateKeyException(MSG_DUPLICADO, e);
+        } catch (LocalRepairException e) {
+            TransaccionUtil.rollback(conn);
+            throw e;
+        } catch (RuntimeException e) {
+            TransaccionUtil.rollback(conn);
+            LOG.log(Level.SEVERE, "Error al registrar usuario: " + e.getClass().getSimpleName());
+            throw new LocalRepairException("No se pudo completar el registro.", e);
+        } finally {
+            TransaccionUtil.cerrar(conn);
+        }
+        LOG.info("Usuario registrado: id " + usuario.getIdUsuario() + ", rol " + usuario.getRol());
+        return usuario;
+    }
+
+    // Público. Mismo mensaje si el correo no existe o la contraseña falla, para no dar pistas.
+    public Usuario login(String email, String password) {
+        if (email == null || email.isBlank() || password == null || password.isEmpty()) {
+            throw new ValidationException("Introduce el correo y la contraseña.");
+        }
+        Usuario usuario = usuarioDAO.buscarPorEmail(email.trim().toLowerCase()).orElse(null);
+        if (usuario == null) {
+            LOG.warning("Login fallido: correo no registrado");
+            throw new AccessDeniedException(MSG_LOGIN);
+        }
+        // Una contraseña más larga que el límite nunca pudo registrarse: se trata como incorrecta.
+        if (excedeLimite(password)) {
+            LOG.warning("Login fallido: contraseña demasiado larga, usuario id " + usuario.getIdUsuario());
+            throw new AccessDeniedException(MSG_LOGIN);
+        }
+        boolean correcta = BCrypt.verifyer().verify(password.toCharArray(), usuario.getPasswordHash()).verified;
+        if (!correcta) {
+            LOG.warning("Login fallido: contraseña incorrecta, usuario id " + usuario.getIdUsuario());
+            throw new AccessDeniedException(MSG_LOGIN);
+        }
+        if (!usuario.isActivo()) {
+            LOG.warning("Login rechazado: usuario id " + usuario.getIdUsuario() + " inactivo");
+            throw new AccessDeniedException("Tu cuenta está desactivada. Contacta con el administrador.");
+        }
+
+        Usuario completo = cargarCompleto(usuario);
+        if (completo instanceof Profesional p && p.getEstadoCuenta() == EstadoCuenta.BLOQUEADO) {
+            LOG.warning("Login rechazado: profesional id " + p.getIdUsuario() + " bloqueado");
+            throw new AccessDeniedException("Tu cuenta está bloqueada. Contacta con el administrador.");
+        }
+        // Un profesional CONGELADO_REVISION puede entrar; los servicios limitan lo que puede hacer.
+        // La cuenta está activa en la BD, así que ya no puede seguir marcada como suspendida en memoria.
+        SessionManager.getInstance().quitarSuspendido(completo.getIdUsuario());
+        SessionManager.getInstance().iniciarSesion(completo);
+        return completo;
+    }
+
+    public void logout() {
+        SessionManager.getInstance().cerrarSesion();
+    }
+
+    public void cambiarPassword(String actual, String nueva) {
+        Usuario sesion = Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL, RolUsuario.ADMINISTRADOR);
+        if (actual == null || actual.isEmpty()) {
+            throw new ValidationException("Introduce la contraseña actual.");
+        }
+        validarPassword(nueva);
+        Usuario usuario = usuarioDAO.buscarPorId(sesion.getIdUsuario())
+            .orElseThrow(() -> new EntityNotFoundException("El usuario ya no existe."));
+        if (excedeLimite(actual)
+            || !BCrypt.verifyer().verify(actual.toCharArray(), usuario.getPasswordHash()).verified) {
+            LOG.warning("Cambio de contraseña rechazado: actual incorrecta, usuario id " + usuario.getIdUsuario());
+            throw new AccessDeniedException("La contraseña actual no es correcta.");
+        }
+        String hash = BCrypt.withDefaults().hashToString(COSTE_BCRYPT, nueva.toCharArray());
+        usuarioDAO.actualizarPassword(usuario.getIdUsuario(), hash);
+        LOG.info("Contraseña cambiada: usuario id " + usuario.getIdUsuario());
+    }
+
+    static void validarPassword(String password) {
+        if (password == null || password.length() < PASSWORD_MIN) {
+            throw new ValidationException("La contraseña debe tener al menos " + PASSWORD_MIN + " caracteres.");
+        }
+        if (excedeLimite(password)) {
+            throw new ValidationException("La contraseña es demasiado larga (máximo " + PASSWORD_MAX_BYTES
+                + " bytes; las letras con tilde y los símbolos ocupan más de uno).");
+        }
+    }
+
+    // true si el texto ocupa más bytes UTF-8 de los que BCrypt admite.
+    static boolean excedeLimite(String texto) {
+        return texto.getBytes(StandardCharsets.UTF_8).length > PASSWORD_MAX_BYTES;
+    }
+
+    private Usuario cargarCompleto(Usuario usuario) {
+        return switch (usuario.getRol()) {
+            case CLIENTE -> clienteDAO.buscarPorId(usuario.getIdUsuario()).map(c -> (Usuario) c).orElse(usuario);
+            case PROFESIONAL -> profesionalDAO.buscarPorId(usuario.getIdUsuario()).map(p -> (Usuario) p)
+                .orElse(usuario);
+            default -> usuario;
+        };
+    }
+}
