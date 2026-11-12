@@ -1,0 +1,204 @@
+package com.localrepair.controllers;
+
+import com.localrepair.dto.FiltroMarketplaceDTO;
+import com.localrepair.dto.FranjaDTO;
+import com.localrepair.dto.PresupuestoDTO;
+import com.localrepair.dto.ResumenMarketplaceDTO;
+import com.localrepair.enums.EstadoSolicitud;
+import com.localrepair.enums.RolUsuario;
+import com.localrepair.exceptions.AIServiceUnavailableException;
+import com.localrepair.models.AcreditacionProfesional;
+import com.localrepair.models.AdjuntoSolicitud;
+import com.localrepair.models.Cancelacion;
+import com.localrepair.models.CategoriaServicio;
+import com.localrepair.models.Cita;
+import com.localrepair.models.Presupuesto;
+import com.localrepair.models.SolicitudAveria;
+import com.localrepair.models.Usuario;
+import com.localrepair.models.Valoracion;
+import com.localrepair.security.Rbac;
+import com.localrepair.services.AcreditacionService;
+import com.localrepair.services.AgendaService;
+import com.localrepair.services.AsistenteService;
+import com.localrepair.services.CancelacionService;
+import com.localrepair.services.CategoriaService;
+import com.localrepair.services.EstadoObraService;
+import com.localrepair.services.PresupuestoService;
+import com.localrepair.services.SolicitudService;
+import com.localrepair.services.UsuarioService;
+import com.localrepair.services.ValoracionService;
+import com.localrepair.services.ai.AsistenteIA;
+import java.math.BigDecimal;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+
+public class ProfesionalController {
+    private static final String MENSAJE_MODO_MANUAL =
+        "El asistente no está disponible ahora. Puedes continuar en modo manual; no se ha perdido nada de lo escrito.";
+
+    private final UsuarioService usuarioService;
+    private final AcreditacionService acreditacionService;
+    private final CategoriaService categoriaService;
+    private final SolicitudService solicitudService;
+    private final PresupuestoService presupuestoService;
+    private final AgendaService agendaService;
+    private final EstadoObraService estadoObraService;
+    private final CancelacionService cancelacionService;
+    private final ValoracionService valoracionService;
+    private final AsistenteService asistenteService;
+
+    public ProfesionalController(UsuarioService usuarioService, AcreditacionService acreditacionService,
+                                 CategoriaService categoriaService, SolicitudService solicitudService,
+                                 PresupuestoService presupuestoService, AgendaService agendaService,
+                                 EstadoObraService estadoObraService, CancelacionService cancelacionService,
+                                 ValoracionService valoracionService, AsistenteService asistenteService) {
+        this.usuarioService = usuarioService;
+        this.acreditacionService = acreditacionService;
+        this.categoriaService = categoriaService;
+        this.solicitudService = solicitudService;
+        this.presupuestoService = presupuestoService;
+        this.agendaService = agendaService;
+        this.estadoObraService = estadoObraService;
+        this.cancelacionService = cancelacionService;
+        this.valoracionService = valoracionService;
+        this.asistenteService = asistenteService;
+    }
+
+    // Constructor anterior: envuelve el asistente en un AsistenteService (que audita las llamadas).
+    public ProfesionalController(UsuarioService usuarioService, AcreditacionService acreditacionService,
+                                 CategoriaService categoriaService, SolicitudService solicitudService,
+                                 PresupuestoService presupuestoService, AgendaService agendaService,
+                                 EstadoObraService estadoObraService, CancelacionService cancelacionService,
+                                 ValoracionService valoracionService, AsistenteIA asistente) {
+        this(usuarioService, acreditacionService, categoriaService, solicitudService, presupuestoService,
+            agendaService, estadoObraService, cancelacionService, valoracionService, new AsistenteService(asistente));
+    }
+
+    // Perfil profesional
+
+    public Resultado<Usuario> obtenerPerfilProfesional() {
+        return Resultado.ejecutar(usuarioService::obtenerPerfil);
+    }
+
+    public Resultado<Usuario> actualizarPerfilProfesional(String nombre, String apellidos, BigDecimal tarifaHoraBase,
+                                                          Integer radioCoberturaKm, String codigoPostalBase) {
+        return Resultado.ejecutar(() -> usuarioService.actualizarPerfil(nombre, apellidos, null, null,
+            tarifaHoraBase, radioCoberturaKm, codigoPostalBase));
+    }
+
+    // Acreditaciones
+
+    public Resultado<AcreditacionProfesional> solicitarAcreditacion(int idCategoria, String numeroLicencia,
+                                                                    Path documento) {
+        return Resultado.ejecutar(() -> acreditacionService.solicitarAcreditacion(idCategoria, numeroLicencia,
+            documento));
+    }
+
+    public Resultado<List<AcreditacionProfesional>> misAcreditaciones() {
+        return Resultado.ejecutar(acreditacionService::misAcreditaciones);
+    }
+
+    public Resultado<List<CategoriaServicio>> listarCategorias() {
+        return Resultado.ejecutar(categoriaService::listar);
+    }
+
+    // Marketplace
+
+    public Resultado<List<ResumenMarketplaceDTO>> listarMarketplace(FiltroMarketplaceDTO filtro) {
+        return Resultado.ejecutar(() -> solicitudService.listarMarketplace(filtro));
+    }
+
+    public Resultado<SolicitudAveria> obtenerSolicitud(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.obtener(idSolicitud));
+    }
+
+    public Resultado<List<AdjuntoSolicitud>> adjuntosDe(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.adjuntosDe(idSolicitud));
+    }
+
+    // Presupuestos
+
+    public Resultado<Presupuesto> calcularVistaPrevia(BigDecimal horas, BigDecimal tarifa, BigDecimal materiales,
+                                                      int idCategoria) {
+        return Resultado.ejecutar(() -> presupuestoService.calcularVistaPrevia(horas, tarifa, materiales,
+            idCategoria));
+    }
+
+    public Resultado<Presupuesto> emitirPresupuesto(PresupuestoDTO dto) {
+        return Resultado.ejecutar(() -> presupuestoService.emitirPresupuesto(dto));
+    }
+
+    // Si el asistente falla, el error invita al modo manual y la vista conserva las notas.
+    public Resultado<String> redactarConAsistente(String notas) {
+        return Resultado.ejecutar(() -> {
+            try {
+                return presupuestoService.redactarConAsistente(notas);
+            } catch (AIServiceUnavailableException e) {
+                throw new AIServiceUnavailableException(MENSAJE_MODO_MANUAL);
+            }
+        });
+    }
+
+    public Resultado<List<Presupuesto>> misPresupuestos() {
+        return Resultado.ejecutar(presupuestoService::misPresupuestos);
+    }
+
+    // Agenda
+
+    public Resultado<List<Cita>> miAgenda(LocalDate fecha) {
+        return Resultado.ejecutar(() -> agendaService.miAgenda(fecha));
+    }
+
+    public Resultado<List<FranjaDTO>> franjasLibres(int idProfesional, LocalDate fecha) {
+        return Resultado.ejecutar(() -> agendaService.franjasLibres(idProfesional, fecha));
+    }
+
+    // Obras
+
+    public Resultado<List<SolicitudAveria>> misObrasActivas() {
+        return Resultado.ejecutar(estadoObraService::misObrasActivas);
+    }
+
+    public Resultado<List<EstadoSolicitud>> siguientesEstadosValidos(EstadoSolicitud actual) {
+        return Resultado.ejecutar(() -> estadoObraService.siguientesEstadosValidos(actual));
+    }
+
+    public Resultado<SolicitudAveria> avanzarEstado(int idSolicitud, EstadoSolicitud nuevo) {
+        return Resultado.ejecutar(() -> estadoObraService.avanzarEstado(idSolicitud, nuevo));
+    }
+
+    // Cancelación y reprogramación
+
+    public Resultado<Cancelacion> cancelarComoProfesional(int idSolicitud, String motivo, boolean justificada) {
+        return Resultado.ejecutar(() -> cancelacionService.cancelarComoProfesional(idSolicitud, motivo,
+            justificada));
+    }
+
+    public Resultado<Cita> reprogramar(int idSolicitud, LocalDate nuevaFecha, LocalTime nuevoInicio,
+                                       LocalTime nuevoFin) {
+        return Resultado.ejecutar(() -> cancelacionService.reprogramarCita(idSolicitud, nuevaFecha, nuevoInicio,
+            nuevoFin));
+    }
+
+    // Valoraciones recibidas por el profesional de la sesión
+
+    public Resultado<List<Valoracion>> misValoracionesRecibidas() {
+        return Resultado.ejecutar(() -> {
+            Usuario u = Rbac.exigirRol(RolUsuario.PROFESIONAL);
+            return valoracionService.valoracionesDeProfesional(u.getIdUsuario());
+        });
+    }
+
+    // ServiBot (RF-22, CU-20). AsistenteService comprueba el rol, valida la pregunta y guarda la auditoría.
+    public Resultado<String> consultarServiBot(String pregunta) {
+        return Resultado.ejecutar(() -> {
+            try {
+                return asistenteService.consultarServiBot(pregunta);
+            } catch (AIServiceUnavailableException e) {
+                throw new AIServiceUnavailableException(MENSAJE_MODO_MANUAL);
+            }
+        });
+    }
+}

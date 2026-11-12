@@ -1,0 +1,164 @@
+package com.localrepair.controllers;
+
+import com.localrepair.dto.FranjaDTO;
+import com.localrepair.dto.HistorialViviendaDTO;
+import com.localrepair.dto.PresupuestoConProfesionalDTO;
+import com.localrepair.dto.TriajeResultadoDTO;
+import com.localrepair.models.AdjuntoSolicitud;
+import com.localrepair.models.Cancelacion;
+import com.localrepair.models.CategoriaServicio;
+import com.localrepair.models.Cita;
+import com.localrepair.models.Pago;
+import com.localrepair.models.SolicitudAveria;
+import com.localrepair.models.Valoracion;
+import com.localrepair.models.Vivienda;
+import com.localrepair.services.AgendaService;
+import com.localrepair.services.CancelacionService;
+import com.localrepair.services.CategoriaService;
+import com.localrepair.services.PagoService;
+import com.localrepair.services.PresupuestoService;
+import com.localrepair.services.SolicitudService;
+import com.localrepair.services.ValoracionService;
+import com.localrepair.services.ViviendaService;
+import java.nio.file.Path;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.List;
+import java.util.Optional;
+
+public class ClienteController {
+    private final ViviendaService viviendaService;
+    private final SolicitudService solicitudService;
+    private final CategoriaService categoriaService;
+    private final PresupuestoService presupuestoService;
+    private final AgendaService agendaService;
+    private final PagoService pagoService;
+    private final ValoracionService valoracionService;
+    private final CancelacionService cancelacionService;
+
+    public ClienteController(ViviendaService viviendaService, SolicitudService solicitudService,
+                             CategoriaService categoriaService, PresupuestoService presupuestoService,
+                             AgendaService agendaService, PagoService pagoService,
+                             ValoracionService valoracionService, CancelacionService cancelacionService) {
+        this.viviendaService = viviendaService;
+        this.solicitudService = solicitudService;
+        this.categoriaService = categoriaService;
+        this.presupuestoService = presupuestoService;
+        this.agendaService = agendaService;
+        this.pagoService = pagoService;
+        this.valoracionService = valoracionService;
+        this.cancelacionService = cancelacionService;
+    }
+
+    // Viviendas
+
+    public Resultado<List<Vivienda>> listarViviendas() {
+        return Resultado.ejecutar(viviendaService::listarMisViviendas);
+    }
+
+    public Resultado<Vivienda> crearVivienda(String alias, String direccion, String codigoPostal, String poblacion,
+                                             String notasAcceso) {
+        return Resultado.ejecutar(() -> viviendaService.crear(alias, direccion, codigoPostal, poblacion, notasAcceso));
+    }
+
+    public Resultado<Vivienda> editarVivienda(int idVivienda, String alias, String direccion, String codigoPostal,
+                                              String poblacion, String notasAcceso) {
+        return Resultado.ejecutar(() -> viviendaService.editar(idVivienda, alias, direccion, codigoPostal,
+            poblacion, notasAcceso));
+    }
+
+    public Resultado<Void> eliminarVivienda(int idVivienda) {
+        return Resultado.ejecutarVoid(() -> viviendaService.eliminar(idVivienda));
+    }
+
+    // Solicitudes
+
+    public Resultado<SolicitudAveria> registrarSolicitud(SolicitudAveria solicitud, List<Path> adjuntos) {
+        return Resultado.ejecutar(() -> solicitudService.registrarSolicitud(solicitud, adjuntos));
+    }
+
+    // Si el valor es null, el asistente no está disponible y la vista sigue en modo manual.
+    public Resultado<TriajeResultadoDTO> sugerirTriaje(String descripcion) {
+        return Resultado.ejecutar(() -> solicitudService.sugerirTriaje(descripcion));
+    }
+
+    public Resultado<List<SolicitudAveria>> misSolicitudes() {
+        return Resultado.ejecutar(solicitudService::misSolicitudes);
+    }
+
+    public Resultado<SolicitudAveria> obtenerSolicitud(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.obtener(idSolicitud));
+    }
+
+    public Resultado<List<AdjuntoSolicitud>> adjuntosDe(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.adjuntosDe(idSolicitud));
+    }
+
+    public Resultado<List<HistorialViviendaDTO>> libroTecnico(int idVivienda) {
+        return Resultado.ejecutar(() -> solicitudService.libroTecnico(idVivienda));
+    }
+
+    public Resultado<List<CategoriaServicio>> listarCategorias() {
+        return Resultado.ejecutar(categoriaService::listar);
+    }
+
+    // Comparador de presupuestos
+
+    public Resultado<List<PresupuestoConProfesionalDTO>> compararPresupuestos(int idSolicitud) {
+        return Resultado.ejecutar(() -> presupuestoService.compararPresupuestos(idSolicitud));
+    }
+
+    // Reserva de cita
+
+    public Resultado<List<FranjaDTO>> franjasLibres(int idProfesional, LocalDate fecha) {
+        return Resultado.ejecutar(() -> agendaService.franjasLibres(idProfesional, fecha));
+    }
+
+    public Resultado<Cita> reservarCita(int idPresupuesto, LocalDate fecha, LocalTime inicio, LocalTime fin) {
+        return Resultado.ejecutar(() -> agendaService.reservarCita(idPresupuesto, fecha, inicio, fin));
+    }
+
+    public Resultado<List<Cita>> misCitas() {
+        return Resultado.ejecutar(agendaService::misCitas);
+    }
+
+    // Pago
+
+    public Resultado<Pago> registrarPago(int idPresupuesto) {
+        return Resultado.ejecutar(() -> pagoService.registrarPago(idPresupuesto));
+    }
+
+    public Resultado<Void> confirmarConformidad(int idSolicitud) {
+        return Resultado.ejecutarVoid(() -> pagoService.confirmarConformidad(idSolicitud));
+    }
+
+    public Resultado<Void> abrirDisputa(int idSolicitud, String motivo) {
+        return Resultado.ejecutarVoid(() -> pagoService.abrirDisputa(idSolicitud, motivo));
+    }
+
+    public Resultado<Optional<Pago>> obtenerPago(int idPresupuesto) {
+        return Resultado.ejecutar(() -> pagoService.obtenerPago(idPresupuesto));
+    }
+
+    // Valoraciones
+
+    public Resultado<Valoracion> valorar(int idSolicitud, int puntuacion, String comentario) {
+        return Resultado.ejecutar(() -> valoracionService.valorar(idSolicitud, puntuacion, comentario));
+    }
+
+    public Resultado<List<Valoracion>> misValoraciones() {
+        return Resultado.ejecutar(valoracionService::misValoraciones);
+    }
+
+    // Cancelación y reprogramación
+
+    public Resultado<Cancelacion> cancelar(int idSolicitud, String motivo) {
+        return Resultado.ejecutar(() -> cancelacionService.cancelarComoCliente(idSolicitud, motivo));
+    }
+
+    public Resultado<Cita> reprogramar(int idSolicitud, LocalDate nuevaFecha, LocalTime nuevoInicio,
+                                       LocalTime nuevoFin) {
+        return Resultado.ejecutar(() -> cancelacionService.reprogramarCita(idSolicitud, nuevaFecha, nuevoInicio,
+            nuevoFin));
+    }
+}
