@@ -14,7 +14,8 @@ services:
       - "3306:3306"
     volumes:
       - localrepair_data:/var/lib/mysql
-      - ../db/schema:/docker-entrypoint-initdb.d:ro
+      - ../db/schema/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ../db/seeds/01_categorias.sql:/docker-entrypoint-initdb.d/02_categorias.sql:ro
 
 volumes:
   localrepair_data:
