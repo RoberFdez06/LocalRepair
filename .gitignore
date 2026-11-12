@@ -1,0 +1,25 @@
+# build
+target/
+*.class
+
+# secretos y configuracion local
+src/main/resources/config/config.properties
+.env
+
+# datos generados
+logs/*
+!logs/.gitkeep
+uploads/*
+!uploads/*/
+uploads/*/*
+!uploads/*/.gitkeep
+
+# IDE
+.idea/
+*.iml
+.vscode/settings.json
+
+# herramientas de trabajo (no se publican)
+CLAUDE.md
+.claude/
+docs/PLAN_IMPLEMENTACION.md

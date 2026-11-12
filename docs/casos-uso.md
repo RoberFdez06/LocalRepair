@@ -1,6 +1,6 @@
-# Catálogo y Especificación de Casos de Uso - ChapuApp
+# Catálogo y Especificación de Casos de Uso - LocalRepair
 
-**Proyecto:** ChapuApp  
+**Proyecto:** LocalRepair  
 **Autor:** Roberto Fernández Mañero  
 **Versión:** v1.0 (05/10/2026)
 

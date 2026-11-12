@@ -1,6 +1,6 @@
-# Documento de Análisis y Diseño de Software - ChapuApp
+# Documento de Análisis y Diseño de Software - LocalRepair
 
-**Proyecto:** ChapuApp  
+**Proyecto:** LocalRepair  
 **Autor:** Roberto Fernández Mañero  
 **Versión del documento:** v1.0 (05/10/2026)  
 
@@ -8,7 +8,7 @@
 
 ## 1. Identificación del Proyecto
 
-ChapuApp es una plataforma integral de gestión de servicios de campo (*Field Service Management*) que conecta a personas que necesitan arreglos en el hogar con profesionales cualificados de su zona geográfica. 
+LocalRepair es una plataforma integral de gestión de servicios de campo (*Field Service Management*) que conecta a personas que necesitan arreglos en el hogar con profesionales cualificados de su zona geográfica. 
 
 En la plataforma, los clientes pueden publicar averías, comparar presupuestos de distintos técnicos, reservar citas y consultar el historial de reparaciones de sus inmuebles (Libro Técnico de la Vivienda). Los profesionales encuentran trabajos cercanos dentro de su zona de cobertura, emiten presupuestos desglosados, organizan su agenda diaria sin solapamientos y gestionan la secuencia de estados de cada servicio. El sistema cuenta con el respaldo de un motor de Inteligencia Artificial que automatiza el triaje de incidencias, recomienda profesionales por cercanía y reputación, asiste en la redacción de propuestas comerciales y ofrece soporte técnico interactivo (ServiBot).
 

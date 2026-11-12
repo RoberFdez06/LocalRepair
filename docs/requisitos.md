@@ -1,6 +1,6 @@
-# Especificación de Requisitos del Sistema - ChapuApp
+# Especificación de Requisitos del Sistema - LocalRepair
 
-**Proyecto:** ChapuApp  
+**Proyecto:** LocalRepair  
 **Autor:** Roberto Fernández Mañero  
 **Versión del documento:** v1.0 (05/10/2026)
 
@@ -9,7 +9,7 @@
 ## 1. Introducción y Alcance
 
 ### 1.1. Propósito del Documento
-Este documento define de forma detallada y rigurosa el conjunto de requisitos funcionales, requisitos no funcionales, restricciones tecnológicas y reglas de negocio que componen el sistema **ChapuApp**. Funciona como referencia técnica para el desarrollo, la arquitectura del software y la validación mediante pruebas automatizadas.
+Este documento define de forma detallada y rigurosa el conjunto de requisitos funcionales, requisitos no funcionales, restricciones tecnológicas y reglas de negocio que componen el sistema **LocalRepair**. Funciona como referencia técnica para el desarrollo, la arquitectura del software y la validación mediante pruebas automatizadas.
 
 ### 1.2. Alcance del Sistema
 

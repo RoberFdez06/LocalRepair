@@ -1,6 +1,6 @@
-# ChapuApp - Plataforma de Gestión de Servicios de Campo y Reparaciones del Hogar
+# LocalRepair - Plataforma de Gestión de Servicios de Campo y Reparaciones del Hogar
 
-ChapuApp es una plataforma integral de gestión de servicios de campo (*Field Service Management*) que conecta a clientes que requieren reparaciones u obras en el hogar con profesionales cualificados de su zona geográfica. 
+LocalRepair es una plataforma integral de gestión de servicios de campo (*Field Service Management*) que conecta a clientes que requieren reparaciones u obras en el hogar con profesionales cualificados de su zona geográfica. 
 
 La solución combina un comparador de presupuestos, gestión de agenda interactiva sin solapamientos, expediente e historial técnico digital por propiedad (Libro Técnico de la Vivienda) y un motor de asistencia con Inteligencia Artificial que automatiza el triaje de incidencias, la recomendación de técnicos por cercanía y reputación, y la asistencia en la redacción de propuestas comerciales.
 
@@ -203,16 +203,16 @@ src/main/java/com/localrepair/
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/usuario/chapuapp.git
-   cd chapuapp
+   git clone https://github.com/usuario/localrepair.git
+   cd localrepair
    ```
 
 2. **Desplegar la Base de Datos con Docker:**
    ```bash
    docker run -d \
-     --name chapuapp-db \
+     --name localrepair-db \
      -e MYSQL_ROOT_PASSWORD=root \
-     -e MYSQL_DATABASE=chapuapp_db \
+     -e MYSQL_DATABASE=localrepair_db \
      -p 3306:3306 \
      mysql:8.0
    ```
@@ -222,7 +222,7 @@ src/main/java/com/localrepair/
 
 4. **Configurar la conexión:**
    Asegurar las credenciales de base de datos en el archivo de propiedades o clase de configuración `DatabaseConfig.java`:
-   * `url`: `jdbc:mysql://localhost:3306/chapuapp_db`
+   * `url`: `jdbc:mysql://localhost:3306/localrepair_db`
    * `user`: `root`
    * `password`: `root`
 
