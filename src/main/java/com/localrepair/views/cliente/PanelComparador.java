@@ -2,7 +2,9 @@ package com.localrepair.views.cliente;
 
 import com.localrepair.controllers.Resultado;
 import com.localrepair.dto.PresupuestoConProfesionalDTO;
+import com.localrepair.dto.RecomendacionDTO;
 import com.localrepair.enums.EstadoPresupuesto;
+import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
@@ -13,6 +15,7 @@ import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
 import com.localrepair.views.components.InsigniaUrgencia;
+import com.localrepair.views.components.Tarjeta;
 import com.localrepair.views.components.TarjetaPresupuesto;
 import com.localrepair.views.components.TareaAsync;
 import java.awt.BorderLayout;
@@ -20,6 +23,7 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 import javax.swing.BoxLayout;
@@ -35,6 +39,8 @@ public class PanelComparador extends PanelPagina {
     private final Etiqueta lblSeccion = Etiqueta.seccion("PRESUPUESTOS RECIBIDOS");
     private final JPanel rejilla = new JPanel(new GridLayout(0, 2, 16, 16));
     private final JPanel vacio = new JPanel();
+    private final Etiqueta lblRecomendados = Etiqueta.seccion("TÉCNICOS RECOMENDADOS PARA TU AVERÍA");
+    private final JPanel panelRecomendados = new JPanel(new GridLayout(1, 0, 16, 0));
     private SolicitudAveria solicitud;
     private String nombreCategoria = "";
 
@@ -61,6 +67,13 @@ public class PanelComparador extends PanelPagina {
         filaEstado.setOpaque(false);
         filaEstado.setMaximumSize(new Dimension(Integer.MAX_VALUE, 32));
         agregar(filaEstado);
+        espacio(16);
+        lblRecomendados.setVisible(false);
+        agregar(lblRecomendados);
+        espacio(8);
+        panelRecomendados.setOpaque(false);
+        panelRecomendados.setVisible(false);
+        agregar(panelRecomendados);
         espacio(16);
         agregar(lblSeccion);
         espacio(8);
@@ -145,6 +158,48 @@ public class PanelComparador extends PanelPagina {
         rejilla.setVisible(!lista.isEmpty());
         contenido.revalidate();
         contenido.repaint();
+        cargarRecomendados(s);
+    }
+
+    /** RF-20: los 3 técnicos mejor puntuados. Solo se muestran mientras la solicitud sigue sin cita. */
+    private void cargarRecomendados(SolicitudAveria s) {
+        lblRecomendados.setVisible(false);
+        panelRecomendados.setVisible(false);
+        panelRecomendados.removeAll();
+        boolean sinCita = s.getEstado() == EstadoSolicitud.SOLICITUD_ABIERTA
+            || s.getEstado() == EstadoSolicitud.PRESUPUESTADA;
+        if (!sinCita) {
+            return;
+        }
+        TareaAsync.ejecutarSilencioso(() -> ctx.cliente().recomendarProfesionales(s.getIdSolicitud()), r -> {
+            if (r.esFallo() || r.valor().isEmpty() || solicitud != s) {
+                return;
+            }
+            for (RecomendacionDTO rec : r.valor()) {
+                panelRecomendados.add(crearTarjetaRecomendado(rec));
+            }
+            lblRecomendados.setVisible(true);
+            panelRecomendados.setVisible(true);
+            contenido.revalidate();
+            contenido.repaint();
+        });
+    }
+
+    private JPanel crearTarjetaRecomendado(RecomendacionDTO rec) {
+        Tarjeta t = new Tarjeta(new BorderLayout(0, 6));
+        JPanel datos = new JPanel();
+        datos.setOpaque(false);
+        datos.setLayout(new BoxLayout(datos, BoxLayout.Y_AXIS));
+        datos.add(new Etiqueta(rec.nombreProfesional(), Etiqueta.Estilo.NEGRITA));
+        String media = rec.puntuacionMedia() == null || rec.puntuacionMedia().signum() == 0
+            ? "Sin valoraciones" : "Valoración media " + rec.puntuacionMedia().setScale(1, RoundingMode.HALF_UP) + " de 5";
+        datos.add(Etiqueta.tenue(media));
+        datos.add(Etiqueta.tenue("Distancia aproximada: " + Math.round(rec.distanciaKm()) + " km"));
+        datos.add(Etiqueta.tenue("Puntuación: " + rec.puntuacionCalculada() + " de 100"));
+        t.add(datos, BorderLayout.CENTER);
+        t.add(new Etiqueta("<html>" + Formato.escapar(rec.motivo()) + "</html>", Etiqueta.Estilo.PEQUENA),
+            BorderLayout.SOUTH);
+        return t;
     }
 
     private JPanel crearTarjeta(PresupuestoConProfesionalDTO dto, BigDecimal mejor, boolean yaAceptado) {
