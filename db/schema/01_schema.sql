@@ -104,7 +104,9 @@ CREATE TABLE solicitudes_averia (
     CONSTRAINT fk_solicitudes_categoria FOREIGN KEY (id_categoria)
         REFERENCES categorias_servicio(id_categoria) ON DELETE RESTRICT,
     INDEX idx_solicitudes_estado (estado_solicitud),
-    INDEX idx_solicitudes_categoria (id_categoria)
+    INDEX idx_solicitudes_categoria (id_categoria),
+    -- O3: filtros del marketplace (estado + categoria + urgencia)
+    INDEX idx_solicitudes_marketplace (estado_solicitud, id_categoria, urgencia)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- 7b. Adjuntos de la solicitud (RF-05, RF-32)
