@@ -52,10 +52,15 @@ Este archivo recoge todo lo que cambia o se decide al implementar el v1. Roberto
 
 | Elemento | Estado | Motivo |
 |---|---|---|
-| Servicios de IA: triaje (RF-19, CU-17), redacción de presupuestos (RF-21, CU-19), ServiBot (RF-22, CU-20) | **Aplazado el modelo de IA**. Decisión de Roberto en la Fase 0: no hacer nada de IA por ahora. Sí existe el servicio `AsistenteService` (rol, validación y auditoría) sobre la interfaz `AsistenteIA`, que hoy tiene una implementación en modo manual: todo sigue funcionando sin IA. | Prioridad |
-| Cliente HTTP real, anonimizador y mock de IA (RNF-02, RNF-04, RNF-14) | **Aplazado** (mismo motivo). Los ganchos permiten enchufarlo después. | Prioridad |
-| Matching de profesionales (RF-20, CU-18) | Pendiente de decidir si entra como fórmula en Java. | |
-| Auditoría de IA (RF-27, CU-25 parte IA) | `AsistenteService` guarda cada llamada correcta con su latencia en `auditoria_ia`. Como aún no hay anonimizador, no se guarda el texto del usuario, solo un resumen (tipo de consulta y longitud). Si la IA no responde no se guarda nada; con el modo manual actual el registro sale vacío. | Falta anonimizador |
+| Exportación a PDF (libro técnico y factura simplificada, RF-09 y RF-11) | **Hecho** con OpenPDF (dependencia nueva, aceptada por Roberto). Solo texto y tabla, sin diseño de marca. | Mejora sobre el v1 |
 | Notificaciones por email/SMS reales | Simuladas (notificación interna + log). | Fuera de alcance práctico |
 
 El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al cierre se actualiza esta tabla con el estado real.
+
+## 5. IA, matching y PDF (actualizado el 16/11/2026)
+
+- **IA (RF-19, RF-21, RF-22, RNF-02, RNF-04, RNF-14)**: ya hay un cliente HTTP real (`AIServiceClient`, Gson, timeout de 5 s, solo HTTPS), un mock para desarrollo (`AIServiceClientMock`), un anonimizador por expresiones regulares (`Anonimizador`) y una factoría que elige el proveedor con `ai.provider` (`mock`, `http` o `none`). Si falla algo se lanza `AIServiceUnavailableException` y el usuario sigue en modo manual.
+- **Límite del anonimizador**: quita email, teléfono, DNI/NIE, direcciones y códigos postales. No quita nombres propios. Por eso la auditoría de IA (RF-27) sigue guardando solo un resumen (tipo de consulta y longitud) y no el texto del usuario. Decisión de Roberto.
+- **Matching (RF-20, CU-18)**: `MatchingService` puntúa cercanía por código postal (40 pts), valoración media (30), disponibilidad en los próximos 3 días (20) y cancelaciones recientes como tasa de éxito (10). Devuelve los 3 mejores. Exige rol CLIENTE y que la solicitud sea suya. Aún no hay pantalla que lo muestre. Queda pendiente.
+- **Caché de categorías (O1)**: `CategoriaService.listar()` guarda la lista en memoria y la invalida al crear, editar o borrar.
+- **Dependencia nueva**: OpenPDF 1.3.43 (`com.github.librepdf:openpdf`) para el PDF.
