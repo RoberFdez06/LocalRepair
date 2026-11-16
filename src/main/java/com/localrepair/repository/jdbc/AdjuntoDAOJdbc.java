@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -76,7 +75,7 @@ public class AdjuntoDAOJdbc implements AdjuntoDAO {
         a.setIdSolicitud(rs.getInt("id_solicitud"));
         a.setRutaArchivo(rs.getString("ruta_archivo"));
         a.setNombreOriginal(rs.getString("nombre_original"));
-        a.setFechaSubida(rs.getObject("fecha_subida", LocalDateTime.class));
+        a.setFechaSubida(JdbcUtils.getLocalDateTime(rs, "fecha_subida"));
         return a;
     }
 

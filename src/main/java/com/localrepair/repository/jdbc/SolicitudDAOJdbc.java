@@ -188,7 +188,7 @@ public class SolicitudDAOJdbc implements SolicitudDAO {
                 while (rs.next()) {
                     resultado.add(new ResumenMarketplaceDTO(rs.getInt("id_solicitud"), rs.getString("titulo"),
                         rs.getString("nombre_categoria"), NivelUrgencia.valueOf(rs.getString("urgencia")),
-                        rs.getString("poblacion"), rs.getObject("fecha_creacion", LocalDateTime.class),
+                        rs.getString("poblacion"), JdbcUtils.getLocalDateTime(rs, "fecha_creacion"),
                         rs.getBoolean("acreditado")));
                 }
             }
@@ -222,7 +222,7 @@ public class SolicitudDAOJdbc implements SolicitudDAO {
             + "AND COALESCE(s.fecha_actualizacion, s.fecha_creacion) < ?";
         List<SolicitudAveria> solicitudes = new ArrayList<>();
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setObject(1, limite);
+            JdbcUtils.setNullableTimestamp(ps, 1, limite);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     solicitudes.add(mapear(rs));
@@ -303,7 +303,7 @@ public class SolicitudDAOJdbc implements SolicitudDAO {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     historial.add(new HistorialViviendaDTO(mapear(rs), rs.getString("nombre_profesional"),
-                        rs.getBigDecimal("importe_total"), rs.getBigDecimal("coste_materiales"),
+                        JdbcUtils.getBigDecimal(rs, "importe_total"), JdbcUtils.getBigDecimal(rs, "coste_materiales"),
                         rs.getString("descripcion_presupuesto")));
                 }
             }
@@ -323,8 +323,8 @@ public class SolicitudDAOJdbc implements SolicitudDAO {
         s.setDescripcion(rs.getString("descripcion"));
         s.setUrgencia(NivelUrgencia.valueOf(rs.getString("urgencia")));
         s.setEstado(EstadoSolicitud.valueOf(rs.getString("estado_solicitud")));
-        s.setFechaCreacion(rs.getObject("fecha_creacion", LocalDateTime.class));
-        s.setFechaActualizacion(rs.getObject("fecha_actualizacion", LocalDateTime.class));
+        s.setFechaCreacion(JdbcUtils.getLocalDateTime(rs, "fecha_creacion"));
+        s.setFechaActualizacion(JdbcUtils.getLocalDateTime(rs, "fecha_actualizacion"));
         return s;
     }
 

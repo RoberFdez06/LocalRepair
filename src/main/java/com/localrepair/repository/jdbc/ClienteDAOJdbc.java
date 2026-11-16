@@ -4,7 +4,6 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -103,7 +102,7 @@ public class ClienteDAOJdbc implements ClienteDAO {
         c.setEmail(rs.getString("email"));
         c.setPasswordHash(rs.getString("password_hash"));
         c.setRol(RolUsuario.valueOf(rs.getString("rol")));
-        c.setFechaRegistro(rs.getObject("fecha_registro", LocalDateTime.class));
+        c.setFechaRegistro(JdbcUtils.getLocalDateTime(rs, "fecha_registro"));
         c.setActivo(rs.getBoolean("activo"));
         c.setTelefono(rs.getString("telefono"));
         c.setDireccionPrincipal(rs.getString("direccion_principal"));

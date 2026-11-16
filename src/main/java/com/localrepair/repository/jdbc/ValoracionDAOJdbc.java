@@ -7,7 +7,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -159,7 +158,7 @@ public class ValoracionDAOJdbc implements ValoracionDAO {
         v.setIdProfesional(rs.getInt("id_profesional"));
         v.setPuntuacion(rs.getInt("puntuacion"));
         v.setComentario(rs.getString("comentario"));
-        v.setFechaValoracion(rs.getObject("fecha_valoracion", LocalDateTime.class));
+        v.setFechaValoracion(JdbcUtils.getLocalDateTime(rs, "fecha_valoracion"));
         return v;
     }
 

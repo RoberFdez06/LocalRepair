@@ -90,7 +90,7 @@ public class AuditoriaAdminDAOJdbc implements AuditoriaAdminDAO {
             ps.setInt(1, idUsuarioAfectado);
             ps.setString(2, accion);
             try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? Optional.ofNullable(rs.getObject("ultima", LocalDateTime.class)) : Optional.empty();
+                return rs.next() ? Optional.ofNullable(JdbcUtils.getLocalDateTime(rs, "ultima")) : Optional.empty();
             }
         } catch (SQLException e) {
             throw error("No se pudo consultar la auditoría.", e);
@@ -100,11 +100,11 @@ public class AuditoriaAdminDAOJdbc implements AuditoriaAdminDAO {
     private AuditoriaAdmin mapear(ResultSet rs) throws SQLException {
         AuditoriaAdmin a = new AuditoriaAdmin();
         a.setIdAuditoriaAdmin(rs.getInt("id_auditoria_admin"));
-        a.setIdAdmin(rs.getObject("id_admin", Integer.class));
-        a.setIdUsuarioAfectado(rs.getObject("id_usuario_afectado", Integer.class));
+        a.setIdAdmin(JdbcUtils.getInteger(rs, "id_admin"));
+        a.setIdUsuarioAfectado(JdbcUtils.getInteger(rs, "id_usuario_afectado"));
         a.setAccion(rs.getString("accion"));
         a.setMotivo(rs.getString("motivo"));
-        a.setFechaRegistro(rs.getObject("fecha_registro", LocalDateTime.class));
+        a.setFechaRegistro(JdbcUtils.getLocalDateTime(rs, "fecha_registro"));
         return a;
     }
 

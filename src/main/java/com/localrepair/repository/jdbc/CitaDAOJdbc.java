@@ -40,9 +40,9 @@ public class CitaDAOJdbc implements CitaDAO {
             + "AND estado_cita <> 'CANCELADA' AND hora_inicio < ? AND hora_fin > ? FOR UPDATE";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idProfesional);
-            ps.setObject(2, fecha);
-            ps.setObject(3, fin);
-            ps.setObject(4, inicio);
+            JdbcUtils.setNullableDate(ps, 2, fecha);
+            JdbcUtils.setNullableTime(ps, 3, fin);
+            JdbcUtils.setNullableTime(ps, 4, inicio);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
@@ -58,10 +58,10 @@ public class CitaDAOJdbc implements CitaDAO {
             + "AND estado_cita <> 'CANCELADA' AND id_cita <> ? AND hora_inicio < ? AND hora_fin > ? FOR UPDATE";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idProfesional);
-            ps.setObject(2, fecha);
+            JdbcUtils.setNullableDate(ps, 2, fecha);
             ps.setInt(3, idCitaExcluida);
-            ps.setObject(4, fin);
-            ps.setObject(5, inicio);
+            JdbcUtils.setNullableTime(ps, 4, fin);
+            JdbcUtils.setNullableTime(ps, 5, inicio);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next();
             }
@@ -78,9 +78,9 @@ public class CitaDAOJdbc implements CitaDAO {
             ps.setInt(1, cita.getIdPresupuesto());
             ps.setInt(2, cita.getIdProfesional());
             ps.setInt(3, cita.getIdCliente());
-            ps.setObject(4, cita.getFechaIntervencion());
-            ps.setObject(5, cita.getHoraInicio());
-            ps.setObject(6, cita.getHoraFin());
+            JdbcUtils.setNullableDate(ps, 4, cita.getFechaIntervencion());
+            JdbcUtils.setNullableTime(ps, 5, cita.getHoraInicio());
+            JdbcUtils.setNullableTime(ps, 6, cita.getHoraFin());
             ps.setString(7, cita.getEstado().name());
             ps.executeUpdate();
             try (ResultSet claves = ps.getGeneratedKeys()) {
@@ -141,8 +141,8 @@ public class CitaDAOJdbc implements CitaDAO {
         List<Cita> citas = new ArrayList<>();
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idProfesional);
-            ps.setObject(2, desde);
-            ps.setObject(3, hasta);
+            JdbcUtils.setNullableDate(ps, 2, desde);
+            JdbcUtils.setNullableDate(ps, 3, hasta);
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     citas.add(mapear(rs));
@@ -198,9 +198,9 @@ public class CitaDAOJdbc implements CitaDAO {
                                        Connection conn) {
         String sql = "UPDATE citas SET fecha_intervencion = ?, hora_inicio = ?, hora_fin = ? WHERE id_cita = ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setObject(1, fecha);
-            ps.setObject(2, inicio);
-            ps.setObject(3, fin);
+            JdbcUtils.setNullableDate(ps, 1, fecha);
+            JdbcUtils.setNullableTime(ps, 2, inicio);
+            JdbcUtils.setNullableTime(ps, 3, fin);
             ps.setInt(4, idCita);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -214,9 +214,9 @@ public class CitaDAOJdbc implements CitaDAO {
         c.setIdPresupuesto(rs.getInt("id_presupuesto"));
         c.setIdProfesional(rs.getInt("id_profesional"));
         c.setIdCliente(rs.getInt("id_cliente"));
-        c.setFechaIntervencion(rs.getObject("fecha_intervencion", LocalDate.class));
-        c.setHoraInicio(rs.getObject("hora_inicio", LocalTime.class));
-        c.setHoraFin(rs.getObject("hora_fin", LocalTime.class));
+        c.setFechaIntervencion(JdbcUtils.getLocalDate(rs, "fecha_intervencion"));
+        c.setHoraInicio(JdbcUtils.getLocalTime(rs, "hora_inicio"));
+        c.setHoraFin(JdbcUtils.getLocalTime(rs, "hora_fin"));
         c.setEstado(EstadoCita.valueOf(rs.getString("estado_cita")));
         return c;
     }

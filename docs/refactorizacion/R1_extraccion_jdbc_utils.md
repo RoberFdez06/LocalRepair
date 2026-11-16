@@ -36,3 +36,10 @@ JdbcUtils.setNullableTimestamp(ps, 10, presupuesto.getFechaCaducidad());
 - **Principio DRY (*Don't Repeat Yourself*):** Se centraliza el tratamiento de nulos y tipos JDBC en un único punto mantenible.
 - **Robustez:** Evita errores sutiles de falsos ceros en claves foráneas o enteros opcionales.
 - **Compatibilidad:** Asegura un mapeo uniforme y desacoplado del dialecto JDBC subyacente.
+
+## 5. Alcance final
+La refactorización se aplicó a los 18 DAOs que tenían algo migrable. ViviendaDAOJdbc y DashboardDAOJdbc no tenían conversiones de este tipo. Se dejaron sin migrar, a propósito:
+- `rs.getBigDecimal(1)` por índice en DashboardDAOJdbc y ValoracionDAOJdbc, porque JdbcUtils lee por nombre de columna.
+- `ps.setObject` con parámetros de tipos mixtos en el filtro del marketplace (SolicitudDAOJdbc), donde no se puede elegir un setter concreto.
+- `rs.getInt` sobre columnas NOT NULL con campo `int` primitivo, donde no hay nulos que proteger.
+Las lecturas y escrituras de fechas y horas pasan a usar `Timestamp`, `Date` y `Time` del driver. Con MySQL y columnas TIMESTAMP, DATE y TIME el resultado es el mismo.

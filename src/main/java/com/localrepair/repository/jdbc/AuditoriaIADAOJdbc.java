@@ -6,7 +6,6 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -107,8 +106,8 @@ public class AuditoriaIADAOJdbc implements AuditoriaIADAO {
         a.setPromptAnonimizado(rs.getString("prompt_anonimizado"));
         a.setRespuestaIa(rs.getString("respuesta_ia"));
         a.setAceptadoPorUsuario(rs.getBoolean("aceptado_por_usuario"));
-        a.setLatenciaMs(rs.getObject("latencia_ms", Integer.class));
-        a.setFechaRegistro(rs.getObject("fecha_registro", LocalDateTime.class));
+        a.setLatenciaMs(JdbcUtils.getInteger(rs, "latencia_ms"));
+        a.setFechaRegistro(JdbcUtils.getLocalDateTime(rs, "fecha_registro"));
         return a;
     }
 

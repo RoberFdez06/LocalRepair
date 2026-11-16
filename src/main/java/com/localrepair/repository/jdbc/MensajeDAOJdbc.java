@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -83,7 +82,7 @@ public class MensajeDAOJdbc implements MensajeDAO {
         m.setIdReceptor(rs.getInt("id_receptor"));
         m.setContenido(rs.getString("contenido"));
         m.setLeido(rs.getBoolean("leido"));
-        m.setFechaEnvio(rs.getObject("fecha_envio", LocalDateTime.class));
+        m.setFechaEnvio(JdbcUtils.getLocalDateTime(rs, "fecha_envio"));
         return m;
     }
 

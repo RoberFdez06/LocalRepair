@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -170,10 +169,10 @@ public class AcreditacionDAOJdbc implements AcreditacionDAO {
         a.setNumeroLicencia(rs.getString("numero_licencia"));
         a.setDocumentoUrl(rs.getString("documento_url"));
         a.setEstadoValidacion(EstadoValidacion.valueOf(rs.getString("estado_validacion")));
-        a.setFechaSolicitud(rs.getObject("fecha_solicitud", LocalDateTime.class));
+        a.setFechaSolicitud(JdbcUtils.getLocalDateTime(rs, "fecha_solicitud"));
         a.setMotivoRevision(rs.getString("motivo_revision"));
-        a.setIdAdminRevisor(rs.getObject("id_admin_revisor", Integer.class));
-        a.setFechaRevision(rs.getObject("fecha_revision", LocalDateTime.class));
+        a.setIdAdminRevisor(JdbcUtils.getInteger(rs, "id_admin_revisor"));
+        a.setFechaRevision(JdbcUtils.getLocalDateTime(rs, "fecha_revision"));
         return a;
     }
 

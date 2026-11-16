@@ -6,7 +6,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -138,12 +137,12 @@ public class PagoDAOJdbc implements PagoDAO {
         Pago p = new Pago();
         p.setIdPago(rs.getInt("id_pago"));
         p.setIdPresupuesto(rs.getInt("id_presupuesto"));
-        p.setImporteBruto(rs.getBigDecimal("importe_bruto"));
-        p.setComisionRetenida(rs.getBigDecimal("comision_retenida"));
-        p.setImporteNetoProfesional(rs.getBigDecimal("importe_neto_profesional"));
+        p.setImporteBruto(JdbcUtils.getBigDecimal(rs, "importe_bruto"));
+        p.setComisionRetenida(JdbcUtils.getBigDecimal(rs, "comision_retenida"));
+        p.setImporteNetoProfesional(JdbcUtils.getBigDecimal(rs, "importe_neto_profesional"));
         p.setEstado(EstadoPago.valueOf(rs.getString("estado_pago")));
-        p.setImporteReembolsado(rs.getBigDecimal("importe_reembolsado"));
-        p.setFechaPago(rs.getObject("fecha_pago", LocalDateTime.class));
+        p.setImporteReembolsado(JdbcUtils.getBigDecimal(rs, "importe_reembolsado"));
+        p.setFechaPago(JdbcUtils.getLocalDateTime(rs, "fecha_pago"));
         return p;
     }
 

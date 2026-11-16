@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -188,7 +187,7 @@ public class UsuarioDAOJdbc implements UsuarioDAO {
         u.setEmail(rs.getString("email"));
         u.setPasswordHash(rs.getString("password_hash"));
         u.setRol(RolUsuario.valueOf(rs.getString("rol")));
-        u.setFechaRegistro(rs.getObject("fecha_registro", LocalDateTime.class));
+        u.setFechaRegistro(JdbcUtils.getLocalDateTime(rs, "fecha_registro"));
         u.setActivo(rs.getBoolean("activo"));
         return u;
     }

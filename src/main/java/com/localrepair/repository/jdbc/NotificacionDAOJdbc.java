@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -113,7 +112,7 @@ public class NotificacionDAOJdbc implements NotificacionDAO {
         n.setTitulo(rs.getString("titulo"));
         n.setMensaje(rs.getString("mensaje"));
         n.setLeida(rs.getBoolean("leida"));
-        n.setFechaCreacion(rs.getObject("fecha_creacion", LocalDateTime.class));
+        n.setFechaCreacion(JdbcUtils.getLocalDateTime(rs, "fecha_creacion"));
         return n;
     }
 

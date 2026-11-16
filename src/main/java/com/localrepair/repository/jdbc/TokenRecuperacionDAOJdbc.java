@@ -5,7 +5,6 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -32,7 +31,7 @@ public class TokenRecuperacionDAOJdbc implements TokenRecuperacionDAO {
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setInt(1, token.getIdUsuario());
             ps.setString(2, token.getTokenHash());
-            ps.setObject(3, token.getFechaExpiracion());
+            JdbcUtils.setNullableTimestamp(ps, 3, token.getFechaExpiracion());
             ps.executeUpdate();
             try (ResultSet claves = ps.getGeneratedKeys()) {
                 claves.next();
@@ -79,9 +78,9 @@ public class TokenRecuperacionDAOJdbc implements TokenRecuperacionDAO {
         t.setIdToken(rs.getInt("id_token"));
         t.setIdUsuario(rs.getInt("id_usuario"));
         t.setTokenHash(rs.getString("token_hash"));
-        t.setFechaExpiracion(rs.getObject("fecha_expiracion", LocalDateTime.class));
+        t.setFechaExpiracion(JdbcUtils.getLocalDateTime(rs, "fecha_expiracion"));
         t.setUsado(rs.getBoolean("usado"));
-        t.setFechaCreacion(rs.getObject("fecha_creacion", LocalDateTime.class));
+        t.setFechaCreacion(JdbcUtils.getLocalDateTime(rs, "fecha_creacion"));
         return t;
     }
 

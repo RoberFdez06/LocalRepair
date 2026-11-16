@@ -69,7 +69,7 @@ public class CancelacionDAOJdbc implements CancelacionDAO {
             + "AND justificada = FALSE AND fecha_cancelacion >= ?";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idProfesional);
-            ps.setObject(2, desde);
+            JdbcUtils.setNullableTimestamp(ps, 2, desde);
             try (ResultSet rs = ps.executeQuery()) {
                 rs.next();
                 return rs.getInt(1);
@@ -148,10 +148,10 @@ public class CancelacionDAOJdbc implements CancelacionDAO {
         c.setRolCancela(RolUsuario.valueOf(rs.getString("rol_cancela")));
         c.setJustificada(rs.getBoolean("justificada"));
         c.setMotivo(rs.getString("motivo"));
-        c.setHorasAntelacion(rs.getBigDecimal("horas_antelacion"));
-        c.setPorcentajeRetencion(rs.getBigDecimal("porcentaje_retencion"));
-        c.setImporteRetenido(rs.getBigDecimal("importe_retenido"));
-        c.setFechaCancelacion(rs.getObject("fecha_cancelacion", LocalDateTime.class));
+        c.setHorasAntelacion(JdbcUtils.getBigDecimal(rs, "horas_antelacion"));
+        c.setPorcentajeRetencion(JdbcUtils.getBigDecimal(rs, "porcentaje_retencion"));
+        c.setImporteRetenido(JdbcUtils.getBigDecimal(rs, "importe_retenido"));
+        c.setFechaCancelacion(JdbcUtils.getLocalDateTime(rs, "fecha_cancelacion"));
         return c;
     }
 

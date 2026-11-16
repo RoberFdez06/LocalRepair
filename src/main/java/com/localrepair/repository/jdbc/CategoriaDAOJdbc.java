@@ -131,7 +131,7 @@ public class CategoriaDAOJdbc implements CategoriaDAO {
         c.setIdCategoria(rs.getInt("id_categoria"));
         c.setNombreCategoria(rs.getString("nombre_categoria"));
         c.setDescripcion(rs.getString("descripcion"));
-        c.setPorcentajeComision(rs.getBigDecimal("porcentaje_comision"));
+        c.setPorcentajeComision(JdbcUtils.getBigDecimal(rs, "porcentaje_comision"));
         c.setRequiereLicencia(rs.getBoolean("requiere_licencia"));
         return c;
     }
