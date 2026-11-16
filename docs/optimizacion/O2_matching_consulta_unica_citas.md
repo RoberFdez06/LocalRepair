@@ -31,7 +31,7 @@ El «Asistente de IA en el IDE» propuso:
 2. Implementarlo en `CitaDAOJdbc` con **una sola consulta** `COUNT(*) ... WHERE id_profesional IN (?, ?, ...) GROUP BY id_profesional`, generando solo los marcadores `?` y pasando todos los valores con `PreparedStatement` (nunca concatenando valores).
 3. En `MatchingService`, llamar a ese método una vez antes del bucle y leer del mapa con `getOrDefault(id, 0)`.
 
-También sugirió añadir un pool de conexiones (HikariCP) para abaratar todas las consultas. **Se descarta** en esta intervención: es una dependencia nueva que no está en el stack aprobado (CLAUDE.md, sección 4) y habría que preguntarlo antes; además no arregla el N+1, solo lo hace más barato.
+También sugirió añadir un pool de conexiones (HikariCP) para abaratar todas las consultas. **Se descarta** en esta intervención: es una dependencia nueva que no está en el stack aprobado (restricciones del proyecto, apartado de stack) y habría que preguntarlo antes; además no arregla el N+1, solo lo hace más barato.
 
 ## 4. Cambios aplicados
 `CitaDAO` (interfaz): nuevo método. Se declara `default` con la versión sencilla (recorre los profesionales uno a uno) para que los dobles de prueba que ya implementan la interfaz sigan compilando sin cambios; `CitaDAOJdbc` lo sustituye por la consulta única.
