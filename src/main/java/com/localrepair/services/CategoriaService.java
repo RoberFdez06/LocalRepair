@@ -21,6 +21,7 @@ public class CategoriaService {
     private static final Logger LOG = LoggerConfig.getLogger(CategoriaService.class);
 
     private final CategoriaDAO categoriaDAO;
+    private volatile List<CategoriaServicio> cacheCategorias;
 
     public CategoriaService() {
         this(new CategoriaDAOJdbc());
@@ -30,9 +31,21 @@ public class CategoriaService {
         this.categoriaDAO = categoriaDAO;
     }
 
+    // O1: Caché en memoria con doble comprobación para evitar consultas repetidas a MySQL.
     public List<CategoriaServicio> listar() {
         Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL, RolUsuario.ADMINISTRADOR);
-        return categoriaDAO.listar();
+        if (cacheCategorias == null) {
+            synchronized (this) {
+                if (cacheCategorias == null) {
+                    cacheCategorias = List.copyOf(categoriaDAO.listar());
+                }
+            }
+        }
+        return cacheCategorias;
+    }
+
+    public synchronized void invalidarCache() {
+        cacheCategorias = null;
     }
 
     public CategoriaServicio crear(String nombre, String descripcion, BigDecimal porcentajeComision,
@@ -44,6 +57,7 @@ public class CategoriaService {
             throw new DuplicateKeyException("Ya existe una categoría con ese nombre.");
         }
         categoriaDAO.insertar(c);
+        invalidarCache();
         LOG.info("Categoría creada: id " + c.getIdCategoria() + " por admin id " + admin.getIdUsuario());
         return c;
     }
@@ -59,6 +73,7 @@ public class CategoriaService {
             throw new DuplicateKeyException("Ya existe una categoría con ese nombre.");
         }
         categoriaDAO.actualizar(c);
+        invalidarCache();
         LOG.info("Categoría actualizada: id " + idCategoria + " por admin id " + admin.getIdUsuario());
         return c;
     }
@@ -69,6 +84,7 @@ public class CategoriaService {
             .orElseThrow(() -> new EntityNotFoundException("La categoría ya no existe."));
         try {
             categoriaDAO.eliminar(idCategoria);
+            invalidarCache();
         } catch (ReferencedEntityException e) {
             // La FK con solicitudes impide borrarla.
             throw new ValidationException("No se puede eliminar una categoría con solicitudes.", e);
