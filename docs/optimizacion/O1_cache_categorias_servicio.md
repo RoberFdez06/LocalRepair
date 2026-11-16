@@ -5,7 +5,7 @@ El listado de categorías (`CategoriaServicio`) es consumido repetidamente por p
 - Filtro del Marketplace del profesional (`PanelMarketplace.java`).
 - Publicación de nuevas averías por el cliente (`PanelNuevaSolicitud.java`).
 - Formulario de emisión de presupuesto (`FormularioPresupuesto.java`).
-- Gestión de gremios en el panel de administración (`PanelCategorias.java`).
+- Gestión de categorías de servicio en el panel de administración.
 
 Antes de la optimización, cada invocación a `categoriaService.listar()` ejecutaba una consulta SQL directa contra MySQL:
 ```sql

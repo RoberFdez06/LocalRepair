@@ -23,7 +23,7 @@ Este archivo recoge todo lo que cambia o se decide al implementar el v1. Roberto
   - Entre 24 h y 48 h: se retiene el 10 %.
   - Con menos de 24 h: se retiene el 30 %.
   - **Retención parcial en el pago**: si el cliente ya había pagado, el pago pasa a `REEMBOLSADO` y se guarda en `pagos.importe_reembolsado` lo devuelto (importe bruto menos `cancelaciones.importe_retenido`). Sin retención, el reembolso es total.
-  - Reprogramar con más de 24 h: gratis. Con menos de 24 h: se trata como cancelación.
+  - Reprogramar con más de 24 h: gratis. Con menos de 24 h no se puede reprogramar: el servicio lanza ValidationException y el cliente tiene que cancelar con la retención que toque.
   - Profesional cancela: no hay retención al cliente (reembolso total). Si es **injustificada** suma al contador de RN-04; si es **justificada** (RF-18) no suma.
 - **RF-18 Cancelación justificada (decisión de Roberto: revisión del administrador)**: el profesional indica un motivo obligatorio y si la cancelación es justificada; se guarda tal cual. El administrador puede revisarla después desde el expediente y cambiarla a justificada o injustificada con un motivo (queda en `auditoria_admin`). Si pasa a injustificada se vuelve a evaluar RN-04; si es de los últimos 7 días se ajusta también `cancelaciones_semana`. Pasar a justificada no reactiva la cuenta sola: si estaba congelada, el administrador la reactiva.
 - **RN-04**: 3 valoraciones consecutivas < 2.0, o 2 cancelaciones injustificadas del profesional en 7 días, congelan la cuenta. La congelación automática es un `UPDATE` condicionado a `estado_cuenta = 'ACTIVO'`: solo una evaluación escribe el expediente y las notificaciones.
@@ -64,3 +64,6 @@ El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al 
 - **Matching (RF-20, CU-18)**: `MatchingService` puntúa cercanía por código postal (40 pts), valoración media (30), disponibilidad en los próximos 3 días (20) y cancelaciones recientes como tasa de éxito (10). Devuelve los 3 mejores. Exige rol CLIENTE y que la solicitud sea suya. Se muestra en el comparador de presupuestos (V-05) como "Técnicos recomendados" mientras la solicitud no tiene cita.
 - **Caché de categorías (O1)**: `CategoriaService.listar()` guarda la lista en memoria y la invalida al crear, editar o borrar.
 - **Dependencia nueva**: OpenPDF 1.3.43 (`com.github.librepdf:openpdf`) para el PDF.
+- **Servicios sin pantalla (comprobado el 16/11/2026)**: existen en servicios y controladores pero ninguna vista los usa: gestión de categorías por el administrador (CU-22, RF-29), mensajería entre cliente y profesional (RF-31), reprogramar cita, cambiar contraseña con sesión iniciada y editar el perfil del cliente. Quedan como P2.
+- **Tasa de aceptación de la IA (RF-27)**: `auditoria_ia.aceptado_por_usuario` guarda siempre el valor por defecto. Nadie llama a `AuditoriaIADAO.actualizarAceptado`, así que la métrica aún no refleja decisiones reales. Queda como P2.
+- **Triaje y redacción con IA**: tras corregir el cableado, `SolicitudService` y `PresupuestoService` usan el proveedor de `ai.provider` igual que ServiBot.
