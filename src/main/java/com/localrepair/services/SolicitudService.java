@@ -42,7 +42,7 @@ import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.repository.jdbc.ViviendaDAOJdbc;
 import com.localrepair.security.Rbac;
 import com.localrepair.services.ai.AsistenteIA;
-import com.localrepair.services.ai.AsistenteIAManual;
+import com.localrepair.services.ai.AIServiceFactory;
 import com.localrepair.util.FileManager;
 import com.localrepair.util.Validador;
 
@@ -64,7 +64,7 @@ public class SolicitudService {
 
     public SolicitudService() {
         this(new SolicitudDAOJdbc(), new ViviendaDAOJdbc(), new CategoriaDAOJdbc(), new AdjuntoDAOJdbc(),
-            new ProfesionalDAOJdbc(), new PresupuestoDAOJdbc(), new NotificacionService(), new AsistenteIAManual());
+            new ProfesionalDAOJdbc(), new PresupuestoDAOJdbc(), new NotificacionService(), AIServiceFactory.crearSegunConfig());
     }
 
     public SolicitudService(SolicitudDAO solicitudDAO, ViviendaDAO viviendaDAO, CategoriaDAO categoriaDAO,

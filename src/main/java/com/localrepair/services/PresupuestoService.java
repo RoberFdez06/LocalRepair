@@ -34,7 +34,7 @@ import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.security.Rbac;
 import com.localrepair.services.ai.AsistenteIA;
-import com.localrepair.services.ai.AsistenteIAManual;
+import com.localrepair.services.ai.AIServiceFactory;
 import com.localrepair.util.Validador;
 
 // Presupuestos (CU-14, RF-14, RF-06, RF-24). Aplica RN-01 (acreditación), RN-03 (importes) y RN-05 (72 h).
@@ -52,7 +52,7 @@ public class PresupuestoService {
 
     public PresupuestoService() {
         this(new PresupuestoDAOJdbc(), new ProfesionalDAOJdbc(), new CategoriaDAOJdbc(), new SolicitudDAOJdbc(),
-            new NotificacionService(), new AsistenteIAManual());
+            new NotificacionService(), AIServiceFactory.crearSegunConfig());
     }
 
     public PresupuestoService(PresupuestoDAO presupuestoDAO, ProfesionalDAO profesionalDAO, CategoriaDAO categoriaDAO,
