@@ -4,6 +4,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -25,12 +26,15 @@ final class TransaccionUtil {
     // Conexiones cuyo commit ya se hizo. Si al cerrar una conexión no está aquí, se deshace lo pendiente.
     private static final Set<Connection> CONFIRMADAS = ConcurrentHashMap.newKeySet();
 
+    // De dónde salen las conexiones. Las pruebas unitarias lo cambian por una conexión falsa (sin MySQL).
+    static Supplier<Connection> proveedorConexion = Database::getConnection;
+
     private TransaccionUtil() {
     }
 
     // Abre una conexión con autoCommit desactivado.
     static Connection abrir() {
-        Connection c = Database.getConnection();
+        Connection c = proveedorConexion.get();
         try {
             c.setAutoCommit(false);
             return c;
