@@ -378,7 +378,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
 
     // ---- Componentes propios del marco ----
 
-    /** Opcion del menu lateral: icono, texto y codigo V-xx a la derecha. */
+    /** Opcion del menu lateral: icono y texto. */
     private static final class ItemMenu extends JButton {
         private final String texto;
         private final Icon icono;
@@ -417,7 +417,6 @@ public class VentanaPrincipal extends JFrame implements Navegador {
                 g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 10, 10));
             }
             Color texto = seleccionado ? Color.WHITE : Tema.texto();
-            Color tenue = seleccionado ? new Color(255, 255, 255, 190) : Tema.textoTenue();
             int y = (getHeight() - icono.getIconHeight()) / 2;
             if (seleccionado) {
                 pintarIconoBlanco(g, 12, y);
@@ -428,11 +427,6 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             FontMetrics fm = g.getFontMetrics();
             g.setColor(texto);
             g.drawString(this.texto, 40, (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
-            g.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 10));
-            fm = g.getFontMetrics();
-            g.setColor(tenue);
-            g.drawString(codigo, getWidth() - 10 - fm.stringWidth(codigo),
-                (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
             g.dispose();
         }
 
