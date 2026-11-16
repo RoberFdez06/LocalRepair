@@ -38,7 +38,7 @@ JdbcUtils.setNullableTimestamp(ps, 10, presupuesto.getFechaCaducidad());
 - **Compatibilidad:** Asegura un mapeo uniforme y desacoplado del dialecto JDBC subyacente.
 
 ## 5. Alcance final
-La refactorización se aplicó a los 18 DAOs que tenían algo migrable. ViviendaDAOJdbc y DashboardDAOJdbc no tenían conversiones de este tipo. Se dejaron sin migrar, a propósito:
+La refactorización se aplicó a los 17 DAOs que tenían algo migrable. ViviendaDAOJdbc y DashboardDAOJdbc no tenían conversiones de este tipo. Se dejaron sin migrar, a propósito:
 - `rs.getBigDecimal(1)` por índice en DashboardDAOJdbc y ValoracionDAOJdbc, porque JdbcUtils lee por nombre de columna.
 - `ps.setObject` con parámetros de tipos mixtos en el filtro del marketplace (SolicitudDAOJdbc), donde no se puede elegir un setter concreto.
 - `rs.getInt` sobre columnas NOT NULL con campo `int` primitivo, donde no hay nulos que proteger.
