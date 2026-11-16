@@ -113,6 +113,8 @@ El sistema sigue una **Arquitectura en Capas Desacopladas (MVC + DAO)**, garanti
 | **Base de Datos** | MySQL 8.0 (InnoDB) | Soporte estricto de transacciones ACID, integridad referencial y bloqueos a nivel de fila. |
 | **Conexión a BD** | JDBC Nativo (`java.sql`) | Consultas preparadas directas contra inyección SQL sin sobrecarga de ORMs pesados. |
 | **Cliente REST / JSON** | Java `HttpClient` + Gson | Comunicación HTTP/2 asíncrona/síncrona con servicios externos de IA y formateo JSON. |
+| **Exportación a PDF** | OpenPDF | Expediente de la vivienda y factura simplificada del libro técnico. |
+| **Construcción** | Maven | Dependencias, compilación, pruebas y ejecución con `mvn exec:java`. |
 | **Pruebas Unitarias** | JUnit 5 | Cobertura de pruebas en la capa de servicios y verificación de reglas de negocio. |
 | **Control de Versiones** | Git + GitHub | Gestión de ramas, trazabilidad de código y colaboración. |
 | **Entorno Local** | Docker + Portainer | Despliegue en contenedor aislado de la base de datos MySQL 8.0. |
@@ -156,37 +158,31 @@ El esquema relacional está compuesto por 12 tablas interconectadas en MySQL sob
 
 ```
 src/main/java/com/localrepair/
-├── config/                  # Configuración de conexiones y variables globales
-├── controllers/             # Controladores de interfaz y mediadores de eventos
-│   ├── AdminController.java
-│   ├── AgendaController.java
-│   ├── PresupuestoController.java
-│   └── SolicitudController.java
-├── exceptions/              # Excepciones de dominio personalizadas
-│   ├── AccessDeniedException.java
-│   ├── AccountFrozenException.java
-│   ├── AgendaConflictException.java
-│   └── UnaccreditedProfessionalException.java
-├── models/                  # Entidades del modelo de dominio (POJOs)
-│   ├── Cita.java
-│   ├── Cliente.java
-│   ├── Presupuesto.java
-│   ├── Profesional.java
-│   ├── SolicitudAveria.java
-│   └── Usuario.java
-├── repository/              # Patrón DAO e interfaces de persistencia
-│   ├── CitaDAO.java
-│   ├── CitaDAOJdbc.java
-│   ├── PresupuestoDAO.java
-│   └── PresupuestoDAOJdbc.java
-├── services/                # Lógica de negocio y reglas de dominio
-│   ├── AIServiceClient.java
-│   ├── AgendaService.java
-│   ├── PenalizacionService.java
-│   └── PresupuestoService.java
-└── views/                   # Componentes de interfaz Java Swing + FlatLaf
-    ├── VistaAgendaPanel.java
-    └── VistaPresupuestoForm.java
+├── App.java                 # Arranque: config, conexión, servicios, controladores y ventana de acceso
+├── config/                  # AppConfig (config.properties), Database (JDBC), LoggerConfig
+├── controllers/             # Puente vista-servicio: AuthController, ClienteController, ProfesionalController, AdminController
+├── dto/                     # Objetos de transferencia entre capas (PresupuestoDTO, RecomendacionDTO, ...)
+├── enums/                   # Estados, roles y niveles de urgencia
+├── exceptions/              # Excepciones de dominio (UnaccreditedProfessionalException, AgendaConflictException, ...)
+├── models/                  # Entidades POJO (Usuario, Cliente, Profesional, SolicitudAveria, Presupuesto, Cita, ...)
+├── repository/              # Interfaces DAO
+│   └── jdbc/                # Implementaciones JDBC con PreparedStatement y JdbcUtils
+├── security/                # SessionManager (sesión y expiración) y Rbac (control de roles)
+├── services/                # Reglas de negocio RN-01 a RN-05, máquina de estados, matching, PDF
+│   └── ai/                  # Cliente de IA (HTTP y mock), Anonimizador, fábrica de proveedor
+├── util/                    # Validador, FileManager y DatosDemo (--seed)
+└── views/                   # Swing + FlatLaf
+    ├── auth/                # Login, registro y recuperar contraseña
+    ├── cliente/             # Viviendas, solicitudes, comparador, agenda, pago, libro técnico
+    ├── profesional/         # Marketplace, presupuesto, agenda, obra activa, ServiBot
+    ├── admin/               # Acreditaciones, cuentas, categorías, disputas, dashboard
+    └── components/          # Tema, tarjetas, insignias, diálogos, iconos vectoriales
+db/
+├── schema/01_schema.sql     # Esquema MySQL (se carga solo al crear el contenedor)
+├── seeds/01_categorias.sql  # Categorías de servicio y comisiones
+└── backup/                  # backup.sh y backup.bat
+docker/docker-compose.yml    # MySQL 8.0
+docs/                        # Análisis y diseño, wireframes, cambios del v2, registro de IA, refactorizaciones y optimizaciones
 ```
 
 ---
@@ -194,58 +190,83 @@ src/main/java/com/localrepair/
 ## Requisitos e Instalación Local
 
 ### Requisitos Previos
-* **Java Development Kit (JDK):** Versión 17 LTS o superior.
-* **Base de Datos:** MySQL Server 8.0 o MariaDB 10.5+.
-* **Gestor de Dependencias/Entorno:** VS Code con Extension Pack for Java o IDE equivalente.
-* **Docker y Docker Compose (Opcional):** Para despliegue automatizado de la base de datos.
+* **JDK 17** o superior.
+* **Maven 3.9** o superior.
+* **Docker y Docker Compose** para la base de datos MySQL 8.0.
 
 ### Pasos de Configuración
 
 1. **Clonar el repositorio:**
    ```bash
-   git clone https://github.com/usuario/localrepair.git
+   git clone https://github.com/RoberFdez06/localrepair.git
    cd localrepair
    ```
 
-2. **Desplegar la Base de Datos con Docker:**
+2. **Levantar MySQL con Docker.** La primera vez crea las tablas y carga las categorías solas:
    ```bash
-   docker run -d \
-     --name localrepair-db \
-     -e MYSQL_ROOT_PASSWORD=root \
-     -e MYSQL_DATABASE=localrepair_db \
-     -p 3306:3306 \
-     mysql:8.0
+   docker compose -f docker/docker-compose.yml up -d
+   ```
+   Las contraseñas de desarrollo por defecto se pueden cambiar con las variables de entorno `MYSQL_ROOT_PASSWORD` y `MYSQL_PASSWORD`.
+
+3. **Crear la configuración local.** Copia el ejemplo a `config/config.properties` en la raíz del proyecto (este archivo está ignorado por git) y ajusta los valores:
+   ```bash
+   mkdir config
+   cp src/main/resources/config/config.properties.example config/config.properties
+   ```
+   * `db.url`, `db.user` y `db.password`: conexión a MySQL. Deben coincidir con las del contenedor.
+   * `ai.provider`: `mock` (respuestas de prueba sin clave), `http` (API externa con `ai.baseUrl` y `ai.apiKey`, solo HTTPS) o `none` (siempre modo manual).
+   * `ai.timeoutSeconds`: tiempo máximo de espera a la IA. Por defecto 5 s. Si se supera, se sigue en modo manual.
+   * Cada clave se puede sustituir por una variable de entorno, por ejemplo `DB_PASSWORD` o `AI_APIKEY`.
+
+4. **Cargar los datos de demostración (opcional):**
+   ```bash
+   mvn -q exec:java -Dexec.args="--seed"
    ```
 
-3. **Cargar el Esquema SQL:**
-   Ejecutar las sentencias del script DDL ubicado en `docs/schema.sql` para crear las 12 tablas con sus correspondientes restricciones de clave foránea e índices.
-
-4. **Configurar la conexión:**
-   Asegurar las credenciales de base de datos en el archivo de propiedades o clase de configuración `DatabaseConfig.java`:
-   * `url`: `jdbc:mysql://localhost:3306/localrepair_db`
-   * `user`: `root`
-   * `password`: `root`
-
-5. **Compilar y Ejecutar:**
+5. **Compilar y ejecutar:**
    ```bash
-   javac -d bin -sourcepath src/main/java src/main/java/com/localrepair/Main.java
-   java -cp bin com.localrepair.Main
+   mvn -q compile
+   mvn -q exec:java
    ```
+
+### Cuentas de demostración
+Tras cargar los datos con `--seed`, todas usan la contraseña `Demo1234!`:
+
+| Rol | Correo |
+| :--- | :--- |
+| Cliente | `cliente@localrepair.es` |
+| Profesional | `profesional@localrepair.es` |
+| Administrador | `admin@localrepair.es` |
+
+La contraseña es solo para desarrollo y se guarda con hash BCrypt.
+
+### Copia de seguridad
+`db/backup/backup.sh` (Linux y macOS) y `db/backup/backup.bat` (Windows) vuelcan la base de datos a un archivo `.sql` que se puede restaurar con el cliente de MySQL.
 
 ---
 
 ## Pruebas y Calidad
 
-El proyecto exige una cobertura mínima del **80% de líneas e instrucciones ejecutables** en la capa de servicios (`services`).
-
-Para ejecutar la suite completa de pruebas unitarias con JUnit 5:
+Para ejecutar las pruebas unitarias con JUnit 5:
 ```bash
 mvn test
 ```
 
 ### Flujos Críticos Probados:
 * Comprobación matemática de comisiones e importes totales (`RN-03`).
-* Verificación transaccional de bloqueos en agenda ante concurrencia (`RN-02`).
+* Detección de solapamientos en la agenda (`RN-02`).
 * Validación de acreditaciones de profesionales previo al envío de propuestas (`RN-01`).
-* Ejecución del motor de penalizaciones automáticas y congelación de cuentas (`RN-04`).
-* Comprobación del mecanismo de degradación elegante (*fallback*) por timeout en la API de IA.
+* Motor de penalizaciones automáticas y congelación de cuentas (`RN-04`).
+* Máquina de estados de la obra, control de acceso por rol, validaciones, anonimizador y matching.
+
+La batería completa de pruebas y la cobertura del 80 % en `services` quedan para una fase posterior.
+
+---
+
+## Documentación
+
+* `docs/entrega-v1/`: especificación completa del documento de análisis y diseño v1.
+* `docs/entrega-v2/CAMBIOS_V2.md`: cambios y decisiones respecto al v1.
+* `docs/registro-ia/`: registro de uso de IA en la implementación.
+* `docs/refactorizacion/` y `docs/optimizacion/`: refactorizaciones y optimizaciones con su justificación.
+* `docs/wireframes/`: capturas de las pantallas V-01 a V-14.

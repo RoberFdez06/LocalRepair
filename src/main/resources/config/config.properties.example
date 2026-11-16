@@ -5,7 +5,7 @@ db.url=jdbc:mysql://localhost:3306/localrepair_db?useUnicode=true&characterEncod
 db.user=localrepair
 db.password=localrepair_dev
 
-# IA aplazada: modo manual. Valores futuros: mock, http
+# IA: none (siempre modo manual), mock (respuestas de prueba) o http (API externa por HTTPS)
 ai.provider=none
 ai.baseUrl=
 ai.apiKey=
