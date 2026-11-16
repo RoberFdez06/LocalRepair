@@ -67,7 +67,7 @@ public class VistaLogin extends PanelNavegable {
         JPanel barra = new JPanel(new BorderLayout());
         barra.setOpaque(false);
         barra.setBorder(BorderFactory.createEmptyBorder(16, 20, 0, 20));
-        barra.add(Etiqueta.codigo("V-01 · Iniciar Sesión"), BorderLayout.WEST);
+        barra.add(Etiqueta.codigo("Iniciar sesión"), BorderLayout.WEST);
         barra.add(new BotonModo(), BorderLayout.EAST);
         fondo.add(barra, BorderLayout.NORTH);
 

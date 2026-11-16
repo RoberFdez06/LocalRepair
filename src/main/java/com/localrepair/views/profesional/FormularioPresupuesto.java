@@ -45,7 +45,7 @@ import javax.swing.table.DefaultTableModel;
  * la vista solo manda horas, tarifa y materiales y pinta lo que devuelve.
  */
 public class FormularioPresupuesto extends PanelNavegable {
-    private static final String TEXTO_RN01 = "Acceso denegado: Requiere acreditación validada para esta categoría (RN-01)";
+    private static final String TEXTO_RN01 = "Acceso denegado: Requiere acreditación validada para esta categoría";
     private static final int RETARDO_CALCULO_MS = 350;
     private static final int COLUMNA_PAPELERA = 2;
 
@@ -101,7 +101,7 @@ public class FormularioPresupuesto extends PanelNavegable {
 
         JButton volver = AyudaVista.boton("Volver al marketplace", false);
         volver.addActionListener(e -> navegador.irA("marketplace"));
-        add(AyudaVista.cabecera("V-09 · Generador de Presupuestos", lblTitulo, lblSubtitulo, volver),
+        add(AyudaVista.cabecera(lblTitulo, lblSubtitulo, volver),
             BorderLayout.NORTH);
 
         JPanel izquierda = new JPanel();
@@ -211,7 +211,6 @@ public class FormularioPresupuesto extends PanelNavegable {
         JPanel cab = new JPanel(new BorderLayout());
         cab.setOpaque(false);
         cab.add(AyudaVista.seccion("Resumen económico"), BorderLayout.WEST);
-        cab.add(Etiqueta.codigo("RN-03"), BorderLayout.EAST);
         t.add(cab, BorderLayout.NORTH);
 
         JPanel filas = new JPanel();

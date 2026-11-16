@@ -109,15 +109,15 @@ class ExpedienteCuenta extends Tarjeta {
                 Comparator.nullsFirst(Comparator.naturalOrder())))
             .orElse(null);
         if (ultima == null && pro.getEstadoCuenta() == EstadoCuenta.ACTIVO) {
-            contenido.add(izq(Etiqueta.tenue("Sin incidencias: la cuenta cumple los criterios de RN-04.")));
+            contenido.add(izq(Etiqueta.tenue("Sin incidencias: la cuenta cumple los criterios de congelación automática.")));
             contenido.add(Box.createVerticalStrut(10));
             return;
         }
         String texto;
         if (ultima == null) {
-            texto = "Disparador RN-04: sin expediente registrado.";
+            texto = "Disparador: sin expediente registrado.";
         } else {
-            texto = "Disparador RN-04: " + nombreAccion(ultima.getAccion())
+            texto = "Disparador: " + nombreAccion(ultima.getAccion())
                 + (ultima.getMotivo() == null || ultima.getMotivo().isBlank() ? "" : " · " + ultima.getMotivo());
         }
         Etiqueta lbl = new Etiqueta("<html><div style='width:280px'>" + escapar(texto) + "</div></html>",

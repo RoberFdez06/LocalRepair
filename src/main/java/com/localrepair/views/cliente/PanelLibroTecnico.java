@@ -52,7 +52,7 @@ public class PanelLibroTecnico extends PanelPagina {
     private boolean cargando;
 
     public PanelLibroTecnico(ContextoApp ctx) {
-        super("V-07", "Libro técnico", "Expediente histórico de intervenciones por inmueble.");
+        super("Libro técnico", "Expediente histórico de intervenciones por inmueble.");
         this.ctx = ctx;
         construir();
     }

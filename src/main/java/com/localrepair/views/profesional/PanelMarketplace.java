@@ -100,7 +100,7 @@ public class PanelMarketplace extends PanelNavegable {
         setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
 
         Etiqueta titulo = Etiqueta.titulo("Tablero de averías");
-        add(AyudaVista.cabecera("V-08 · Marketplace de Trabajos", titulo, lblSubtitulo, null), BorderLayout.NORTH);
+        add(AyudaVista.cabecera(titulo, lblSubtitulo, null), BorderLayout.NORTH);
 
         JPanel cuerpo = new JPanel(new BorderLayout(16, 0));
         cuerpo.setOpaque(false);
@@ -322,7 +322,7 @@ public class PanelMarketplace extends PanelNavegable {
             Etiqueta estado = ok
                 ? new Etiqueta("", Iconos.checkCirculo(14, Tema::verde), Etiqueta.Estilo.PEQUENA)
                 : new Etiqueta("No acreditado", Iconos.candado(14, Tema::naranja), Etiqueta.Estilo.PEQUENA);
-            estado.setToolTipText(ok ? "Acreditado" : "No acreditado: no podrás ofertar en esta categoría (RN-01)");
+            estado.setToolTipText(ok ? "Acreditado" : "No acreditado: no podrás ofertar en esta categoría");
             fila.add(estado, BorderLayout.EAST);
             fila.setMaximumSize(new Dimension(Integer.MAX_VALUE, fila.getPreferredSize().height));
             listaCategorias.add(fila);
@@ -429,7 +429,7 @@ public class PanelMarketplace extends PanelNavegable {
                 null);
         } else {
             cajaAcreditacion.poner(Iconos.candado(20, Tema::naranja), "No acreditado en " + r.nombreCategoria(),
-                "Solicita tu acreditación en Mi perfil para poder ofertar (RN-01).");
+                "Solicita tu acreditación en Mi perfil para poder ofertar.");
         }
         filaInsignia.revalidate();
         detalle.revalidate();

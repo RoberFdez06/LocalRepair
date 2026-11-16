@@ -10,11 +10,11 @@ public final class PanelesAdmin {
     }
 
     public static void registrar(VentanaPrincipal ventana, ContextoApp contexto) {
-        ventana.registrarPanel("credenciales", "Credenciales", "V-12", new PanelAcreditaciones(contexto),
+        ventana.registrarPanel("credenciales", "Credenciales", new PanelAcreditaciones(contexto),
             RolUsuario.ADMINISTRADOR, true);
-        ventana.registrarPanel("cuentas", "Cuentas", "V-13", new PanelCuentas(contexto),
+        ventana.registrarPanel("cuentas", "Cuentas", new PanelCuentas(contexto),
             RolUsuario.ADMINISTRADOR, true);
-        ventana.registrarPanel("analitica", "Analítica e IA", "V-14", new PanelDashboard(contexto),
+        ventana.registrarPanel("analitica", "Analítica e IA", new PanelDashboard(contexto),
             RolUsuario.ADMINISTRADOR, true);
     }
 }

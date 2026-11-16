@@ -69,7 +69,7 @@ public class PanelAcreditaciones extends PanelNavegable {
         this.contexto = contexto;
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
-        add(CeldasAdmin.cabecera("V-12 · Panel de Verificación de Credenciales", "Verificación de credenciales",
+        add(CeldasAdmin.cabecera("Verificación de credenciales",
             subtitulo), BorderLayout.NORTH);
 
         configurarTabla();

@@ -47,7 +47,7 @@ public class PanelReservaCita extends PanelPagina {
     private ButtonGroup grupo = new ButtonGroup();
 
     public PanelReservaCita(ContextoApp ctx, Navegador nav) {
-        super("V-06", "Agendar intervención", "Elige día y hora para la visita del técnico.");
+        super("Agendar intervención", "Elige día y hora para la visita del técnico.");
         this.ctx = ctx;
         this.nav = nav;
         construir();
@@ -90,7 +90,7 @@ public class PanelReservaCita extends PanelPagina {
         JPanel cabeceraFranjas = new JPanel(new BorderLayout());
         cabeceraFranjas.setOpaque(false);
         cabeceraFranjas.add(lblFranjas, BorderLayout.WEST);
-        cabeceraFranjas.add(new Etiqueta("Franjas ocupadas bloqueadas (RN-02)", Iconos.candado(14, Tema::textoTenue),
+        cabeceraFranjas.add(new Etiqueta("Franjas ocupadas bloqueadas", Iconos.candado(14, Tema::textoTenue),
             Etiqueta.Estilo.PEQUENA), BorderLayout.EAST);
         cabeceraFranjas.setAlignmentX(LEFT_ALIGNMENT);
         cuerpo.add(cabeceraFranjas);

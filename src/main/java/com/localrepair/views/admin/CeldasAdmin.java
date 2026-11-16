@@ -59,17 +59,14 @@ final class CeldasAdmin {
         }
     }
 
-    /** Cabecera de pagina: codigo V-xx, titulo y subtitulo (que el panel puede cambiar). */
-    static JComponent cabecera(String codigo, String titulo, Etiqueta subtitulo) {
+    /** Cabecera de pagina: titulo y subtitulo (que el panel puede cambiar). */
+    static JComponent cabecera(String titulo, Etiqueta subtitulo) {
         JPanel p = new JPanel();
         p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        Etiqueta lblCodigo = Etiqueta.codigo(codigo);
         Etiqueta lblTitulo = Etiqueta.titulo(titulo);
-        lblCodigo.setAlignmentX(Component.LEFT_ALIGNMENT);
         lblTitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
         subtitulo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        p.add(lblCodigo);
         p.add(lblTitulo);
         p.add(subtitulo);
         p.setBorder(BorderFactory.createEmptyBorder(0, 0, 14, 0));

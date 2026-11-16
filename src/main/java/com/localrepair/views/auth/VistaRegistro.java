@@ -139,9 +139,9 @@ public class VistaRegistro extends PanelNavegable {
         ventajas.setOpaque(false);
         ventajas.setAlignmentX(LEFT_ALIGNMENT);
         ventajas.setMaximumSize(new Dimension(420, 80));
-        ventajas.add(ventaja("RN-01", "Técnicos acreditados"));
-        ventajas.add(ventaja("RN-02", "Agenda sin solapes"));
-        ventajas.add(ventaja("RN-03", "Comisión transparente"));
+        ventajas.add(ventaja("Técnicos acreditados"));
+        ventajas.add(ventaja("Agenda sin solapes"));
+        ventajas.add(ventaja("Comisión transparente"));
         centro.add(ventajas);
         centro.add(Box.createVerticalGlue());
         azul.add(centro, BorderLayout.CENTER);
@@ -150,7 +150,7 @@ public class VistaRegistro extends PanelNavegable {
         return azul;
     }
 
-    private static JComponent ventaja(String codigo, String titulo) {
+    private static JComponent ventaja(String titulo) {
         JPanel p = new JPanel() {
             @Override
             protected void paintComponent(Graphics g0) {
@@ -166,9 +166,6 @@ public class VistaRegistro extends PanelNavegable {
         p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         p.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        JComponent c = textoBlanco(codigo, 10, false, 170);
-        c.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, java.awt.Font.PLAIN, 10));
-        p.add(c);
         p.add(Box.createVerticalStrut(6));
         p.add(textoBlanco("<html>" + titulo + "</html>", 12, true, 255));
         return p;
@@ -189,7 +186,7 @@ public class VistaRegistro extends PanelNavegable {
         JPanel barra = new JPanel(new BorderLayout());
         barra.setOpaque(false);
         barra.setBorder(BorderFactory.createEmptyBorder(16, 24, 0, 24));
-        barra.add(Etiqueta.codigo("V-02 · Registro de Usuario"), BorderLayout.WEST);
+        barra.add(Etiqueta.codigo("Registro de usuario"), BorderLayout.WEST);
         barra.add(new BotonModo(), BorderLayout.EAST);
         derecho.add(barra, BorderLayout.NORTH);
 

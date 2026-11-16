@@ -46,7 +46,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
     private static final Map<String, String> PADRE_EN_MENU = Map.of("agendar", "presupuestos", "emitir", "marketplace");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
-    private record Entrada(String clave, String etiqueta, String codigoV, PanelNavegable panel, RolUsuario rol,
+    private record Entrada(String clave, String etiqueta, PanelNavegable panel, RolUsuario rol,
                            boolean enMenu) {
     }
 
@@ -113,9 +113,9 @@ public class VentanaPrincipal extends JFrame implements Navegador {
      *
      * @param enMenu true si aparece como opcion del menu lateral
      */
-    public void registrarPanel(String clave, String etiqueta, String codigoV, PanelNavegable panel,
+    public void registrarPanel(String clave, String etiqueta, PanelNavegable panel,
                                RolUsuario rol, boolean enMenu) {
-        Entrada anterior = entradas.put(clave, new Entrada(clave, etiqueta, codigoV, panel, rol, enMenu));
+        Entrada anterior = entradas.put(clave, new Entrada(clave, etiqueta, panel, rol, enMenu));
         if (anterior != null) {
             zonaCentral.remove(anterior.panel());
         }
@@ -139,7 +139,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             if (e.rol() != u.getRol() || !e.enMenu()) {
                 continue;
             }
-            ItemMenu item = new ItemMenu(e.etiqueta(), e.codigoV(), iconoDe(e.clave()));
+            ItemMenu item = new ItemMenu(e.etiqueta(), iconoDe(e.clave()));
             item.addActionListener(ev -> irA(e.clave()));
             items.put(e.clave(), item);
             menu.add(item);
@@ -186,7 +186,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
         cartas.show(zonaCentral, clave);
         String enMenu = items.containsKey(clave) ? clave : PADRE_EN_MENU.get(clave);
         items.forEach((k, item) -> item.setSeleccionado(k.equals(enMenu)));
-        lblCodigo.setText(e.codigoV() + " · " + usuario.getRol().name());
+        lblCodigo.setText(usuario.getRol().name());
         e.panel().alMostrarse(parametro);
         refrescarAvisos();
     }
@@ -381,13 +381,11 @@ public class VentanaPrincipal extends JFrame implements Navegador {
     /** Opcion del menu lateral: icono, texto y codigo V-xx a la derecha. */
     private static final class ItemMenu extends JButton {
         private final String texto;
-        private final String codigo;
         private final Icon icono;
         private boolean seleccionado;
 
-        ItemMenu(String texto, String codigo, Icon icono) {
+        ItemMenu(String texto, Icon icono) {
             this.texto = texto;
-            this.codigo = codigo;
             this.icono = icono;
             setContentAreaFilled(false);
             setBorderPainted(false);
@@ -397,7 +395,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             setPreferredSize(new Dimension(206, 38));
             setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
             setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-            getAccessibleContext().setAccessibleName(texto + ", pantalla " + codigo);
+            getAccessibleContext().setAccessibleName(texto);
         }
 
         void setSeleccionado(boolean s) {

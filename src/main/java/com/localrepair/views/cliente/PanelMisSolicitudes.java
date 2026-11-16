@@ -42,7 +42,7 @@ public class PanelMisSolicitudes extends PanelPagina {
     private Set<Integer> valoradas = Set.of();
 
     public PanelMisSolicitudes(ContextoApp ctx, Navegador nav) {
-        super("V-05", "Presupuestos", "Tus solicitudes y los presupuestos recibidos de los técnicos.");
+        super("Presupuestos", "Tus solicitudes y los presupuestos recibidos de los técnicos.");
         this.ctx = ctx;
         this.nav = nav;
         construir();

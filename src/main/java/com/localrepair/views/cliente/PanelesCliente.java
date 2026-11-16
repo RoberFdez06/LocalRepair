@@ -11,11 +11,11 @@ public final class PanelesCliente {
 
     public static void registrar(VentanaPrincipal v, ContextoApp ctx) {
         RolUsuario rol = RolUsuario.CLIENTE;
-        v.registrarPanel("dashboard", "Dashboard", "V-03", new PanelDashboard(ctx, v), rol, true);
-        v.registrarPanel("publicar", "Publicar avería", "V-04", new PanelNuevaSolicitud(ctx, v), rol, true);
-        v.registrarPanel("presupuestos", "Presupuestos", "V-05", new PanelMisSolicitudes(ctx, v), rol, true);
-        v.registrarPanel("comparador", "Comparador", "V-05", new PanelComparador(ctx, v), rol, false);
-        v.registrarPanel("agendar", "Agendar", "V-06", new PanelReservaCita(ctx, v), rol, false);
-        v.registrarPanel("libro", "Libro técnico", "V-07", new PanelLibroTecnico(ctx), rol, true);
+        v.registrarPanel("dashboard", "Dashboard", new PanelDashboard(ctx, v), rol, true);
+        v.registrarPanel("publicar", "Publicar avería", new PanelNuevaSolicitud(ctx, v), rol, true);
+        v.registrarPanel("presupuestos", "Presupuestos", new PanelMisSolicitudes(ctx, v), rol, true);
+        v.registrarPanel("comparador", "Comparador", new PanelComparador(ctx, v), rol, false);
+        v.registrarPanel("agendar", "Agendar", new PanelReservaCita(ctx, v), rol, false);
+        v.registrarPanel("libro", "Libro técnico", new PanelLibroTecnico(ctx), rol, true);
     }
 }

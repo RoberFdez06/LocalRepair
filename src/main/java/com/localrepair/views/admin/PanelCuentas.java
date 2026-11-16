@@ -36,7 +36,7 @@ public class PanelCuentas extends PanelNavegable {
     private static final int LIMITE_EXPEDIENTES = 300;
 
     private final ContextoApp contexto;
-    private final Etiqueta subtitulo = Etiqueta.tenue("Medidas disciplinarias preventivas sobre profesionales (RN-04).");
+    private final Etiqueta subtitulo = Etiqueta.tenue("Medidas disciplinarias preventivas sobre profesionales.");
     private final JTabbedPane pestanas = new JTabbedPane();
     private final TablaFiltrable tabla = new TablaFiltrable("ID", "Usuario", "Valoración", "Cancel.", "Estado");
     private final ExpedienteCuenta expediente;
@@ -59,7 +59,7 @@ public class PanelCuentas extends PanelNavegable {
         this.registro = new PanelRegistroAdmin(contexto);
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
-        add(CeldasAdmin.cabecera("V-13 · Gestión de Cuentas y Congelaciones", "Gestión de cuentas", subtitulo),
+        add(CeldasAdmin.cabecera("Gestión de cuentas", subtitulo),
             BorderLayout.NORTH);
 
         pestanas.addTab("Cuentas", crearVistaCuentas());

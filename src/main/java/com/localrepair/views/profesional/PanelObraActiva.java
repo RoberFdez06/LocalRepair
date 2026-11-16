@@ -154,7 +154,7 @@ public class PanelObraActiva extends PanelNavegable {
         JPanel textos = new JPanel();
         textos.setOpaque(false);
         textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
-        Etiqueta codigo = Etiqueta.codigo("V-11 · Panel de Seguimiento y Avance de Obra");
+        Etiqueta codigo = Etiqueta.codigo("Seguimiento y avance de obra");
         for (JComponent c : new JComponent[] {codigo, lblTitulo, filaMeta}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             textos.add(c);

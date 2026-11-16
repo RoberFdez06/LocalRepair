@@ -45,7 +45,7 @@ public class PanelComparador extends PanelPagina {
     private String nombreCategoria = "";
 
     public PanelComparador(ContextoApp ctx, Navegador nav) {
-        super("V-05", "Comparador de presupuestos", "Elige la propuesta que mejor te encaje.");
+        super("Comparador de presupuestos", "Elige la propuesta que mejor te encaje.");
         this.ctx = ctx;
         this.nav = nav;
         construir();

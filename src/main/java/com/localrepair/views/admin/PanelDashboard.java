@@ -67,7 +67,7 @@ public class PanelDashboard extends PanelNavegable {
         pagina.setLayout(new BoxLayout(pagina, BoxLayout.Y_AXIS));
         pagina.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        JComponent cabecera = CeldasAdmin.cabecera("V-14 · Dashboard Analítico y Auditoría de IA",
+        JComponent cabecera = CeldasAdmin.cabecera(
             "Analítica de negocio", subtitulo);
         pagina.add(izq(cabecera));
 

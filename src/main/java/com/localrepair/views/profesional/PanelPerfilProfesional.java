@@ -70,7 +70,7 @@ public class PanelPerfilProfesional extends PanelNavegable {
         this.controlador = contexto.profesional();
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
-        add(AyudaVista.cabecera("RF-12 · Perfil Profesional", Etiqueta.titulo("Mi perfil"), lblCuenta, null),
+        add(AyudaVista.cabecera(Etiqueta.titulo("Mi perfil"), lblCuenta, null),
             BorderLayout.NORTH);
 
         JPanel fila = new JPanel(new GridLayout(1, 2, 16, 0));

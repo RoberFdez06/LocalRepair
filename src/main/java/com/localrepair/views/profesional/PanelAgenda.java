@@ -87,7 +87,7 @@ public class PanelAgenda extends PanelNavegable {
 
         JPanel arriba = new JPanel(new BorderLayout(0, 14));
         arriba.setOpaque(false);
-        arriba.add(AyudaVista.cabecera("V-10 · Agenda e Itinerario Diario", lblTitulo, Etiqueta.tenue(" "), null),
+        arriba.add(AyudaVista.cabecera(lblTitulo, Etiqueta.tenue(" "), null),
             BorderLayout.NORTH);
         arriba.add(crearNavegacionDias(), BorderLayout.CENTER);
         Tarjeta tarjetaLinea = new Tarjeta(new BorderLayout());
@@ -102,7 +102,7 @@ public class PanelAgenda extends PanelNavegable {
         JPanel envoltorio = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         envoltorio.setOpaque(false);
         envoltorio.add(new CajaAviso(Tema::verde, Iconos.checkCirculo(18, Tema::verde),
-            "Prevención de solapamientos activa (RN-02)", null));
+            "Prevención de solapamientos activa", null));
         add(envoltorio, BorderLayout.SOUTH);
     }
 

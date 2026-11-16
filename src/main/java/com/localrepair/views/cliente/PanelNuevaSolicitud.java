@@ -82,7 +82,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
     private final JButton btnTriaje = new JButton("Verificar con IA", Iconos.chispa(16, () -> Tema.BLANCO));
 
     public PanelNuevaSolicitud(ContextoApp ctx, Navegador nav) {
-        super("V-04", "Publicar avería", "Describe el problema. La IA te ayudará a clasificarlo y fijar la urgencia.");
+        super("Publicar avería", "Describe el problema. La IA te ayudará a clasificarlo y fijar la urgencia.");
         this.ctx = ctx;
         this.nav = nav;
         construir();

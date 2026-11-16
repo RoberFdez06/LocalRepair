@@ -15,22 +15,21 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.Scrollable;
 
-/** Base de las pantallas: cabecera (codigo V-xx, titulo, subtitulo, acciones) y contenido con scroll vertical. */
+/** Base de las pantallas: cabecera (titulo, subtitulo, acciones) y contenido con scroll vertical. */
 abstract class PanelPagina extends PanelNavegable {
     protected final JPanel contenido = new Contenido();
     private final Etiqueta lblTitulo;
     private final Etiqueta lblSubtitulo;
     private final JPanel acciones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
-    protected PanelPagina(String codigoV, String titulo, String subtitulo) {
+    protected PanelPagina(String titulo, String subtitulo) {
         setLayout(new BorderLayout());
         lblTitulo = Etiqueta.titulo(titulo);
         lblSubtitulo = Etiqueta.tenue(subtitulo);
         JPanel textos = new JPanel();
         textos.setOpaque(false);
         textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
-        Etiqueta codigo = Etiqueta.codigo(codigoV + " · " + titulo);
-        for (JComponent c : new JComponent[] {codigo, lblTitulo, lblSubtitulo}) {
+        for (JComponent c : new JComponent[] {lblTitulo, lblSubtitulo}) {
             c.setAlignmentX(LEFT_ALIGNMENT);
             textos.add(c);
         }

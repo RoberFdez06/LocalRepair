@@ -11,15 +11,15 @@ public final class PanelesProfesional {
     }
 
     public static void registrar(VentanaPrincipal ventana, ContextoApp contexto) {
-        ventana.registrarPanel("marketplace", "Marketplace", "V-08",
+        ventana.registrarPanel("marketplace", "Marketplace",
             new PanelMarketplace(contexto, ventana), RolUsuario.PROFESIONAL, true);
-        ventana.registrarPanel("emitir", "Emitir presupuesto", "V-09",
+        ventana.registrarPanel("emitir", "Emitir presupuesto",
             new FormularioPresupuesto(contexto, ventana), RolUsuario.PROFESIONAL, false);
-        ventana.registrarPanel("agenda", "Mi agenda", "V-10",
+        ventana.registrarPanel("agenda", "Mi agenda",
             new PanelAgenda(contexto, ventana), RolUsuario.PROFESIONAL, true);
-        ventana.registrarPanel("obras", "Mis obras", "V-11",
+        ventana.registrarPanel("obras", "Mis obras",
             new PanelObraActiva(contexto, ventana), RolUsuario.PROFESIONAL, true);
-        ventana.registrarPanel("perfil", "Mi perfil", "RF-12",
+        ventana.registrarPanel("perfil", "Mi perfil",
             new PanelPerfilProfesional(contexto, ventana), RolUsuario.PROFESIONAL, true);
     }
 }

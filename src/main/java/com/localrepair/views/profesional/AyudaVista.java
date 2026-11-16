@@ -116,13 +116,12 @@ final class AyudaVista {
         return texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>");
     }
 
-    /** Cabecera de pantalla: codigo V-xx, titulo y subtitulo, con un componente opcional a la derecha. */
-    static JPanel cabecera(String codigo, Etiqueta titulo, Etiqueta subtitulo, Component derecha) {
+    /** Cabecera de pantalla: titulo y subtitulo, con un componente opcional a la derecha. */
+    static JPanel cabecera(Etiqueta titulo, Etiqueta subtitulo, Component derecha) {
         JPanel textos = new JPanel();
         textos.setOpaque(false);
         textos.setLayout(new javax.swing.BoxLayout(textos, javax.swing.BoxLayout.Y_AXIS));
-        Etiqueta cod = Etiqueta.codigo(codigo);
-        for (JComponent c : new JComponent[] {cod, titulo, subtitulo}) {
+        for (JComponent c : new JComponent[] {titulo, subtitulo}) {
             c.setAlignmentX(Component.LEFT_ALIGNMENT);
             textos.add(c);
         }

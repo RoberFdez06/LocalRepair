@@ -48,7 +48,7 @@ public class PanelDashboard extends PanelPagina {
         "Presup.", "Fecha", "");
 
     public PanelDashboard(ContextoApp ctx, Navegador nav) {
-        super("V-03", "Dashboard", "Resumen del estado de las averías de tus viviendas.");
+        super("Dashboard", "Resumen del estado de las averías de tus viviendas.");
         this.ctx = ctx;
         this.nav = nav;
         construir();
