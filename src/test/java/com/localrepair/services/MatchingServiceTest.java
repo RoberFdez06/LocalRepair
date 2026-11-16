@@ -73,6 +73,7 @@ class MatchingServiceTest {
 
     private static class CitaDAOFake implements CitaDAO {
         public List<Cita> listarPorProfesionalEntre(int id, LocalDate d, LocalDate h) { return List.of(); }
+        public java.util.Map<Integer, Integer> contarCitasPorProfesionalEntre(List<Integer> ids, LocalDate d, LocalDate h) { return java.util.Map.of(); }
         public boolean existeSolapamiento(int id, LocalDate f, java.time.LocalTime i, java.time.LocalTime fn, java.sql.Connection c) { return false; }
         public boolean existeSolapamientoExcluyendo(int id, LocalDate f, java.time.LocalTime i, java.time.LocalTime fn, int ex, java.sql.Connection c) { return false; }
         public int guardarConTransaccion(Cita c, java.sql.Connection con) { return 1; }

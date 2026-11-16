@@ -8,7 +8,9 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -151,6 +153,38 @@ public class CitaDAOJdbc implements CitaDAO {
             return citas;
         } catch (SQLException e) {
             throw error("No se pudo cargar la agenda.", e);
+        }
+    }
+
+    @Override
+    public Map<Integer, Integer> contarCitasPorProfesionalEntre(List<Integer> idsProfesional, LocalDate desde,
+                                                               LocalDate hasta) {
+        Map<Integer, Integer> conteo = new HashMap<>();
+        if (idsProfesional == null || idsProfesional.isEmpty()) {
+            return conteo;
+        }
+        // Un "?" por cada profesional; los valores van siempre como parámetros.
+        StringBuilder marcas = new StringBuilder();
+        for (int i = 0; i < idsProfesional.size(); i++) {
+            marcas.append(i == 0 ? "?" : ", ?");
+        }
+        String sql = "SELECT id_profesional, COUNT(*) AS total FROM citas WHERE id_profesional IN (" + marcas + ") "
+            + "AND fecha_intervencion BETWEEN ? AND ? AND estado_cita <> 'CANCELADA' GROUP BY id_profesional";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            int indice = 1;
+            for (Integer id : idsProfesional) {
+                ps.setInt(indice++, id);
+            }
+            JdbcUtils.setNullableDate(ps, indice++, desde);
+            JdbcUtils.setNullableDate(ps, indice, hasta);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    conteo.put(rs.getInt("id_profesional"), rs.getInt("total"));
+                }
+            }
+            return conteo;
+        } catch (SQLException e) {
+            throw error("No se pudo cargar la agenda de los profesionales.", e);
         }
     }
 

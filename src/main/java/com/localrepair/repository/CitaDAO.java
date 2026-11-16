@@ -3,7 +3,9 @@ package com.localrepair.repository;
 import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import com.localrepair.enums.EstadoCita;
@@ -33,6 +35,21 @@ public interface CitaDAO {
 
     // Citas no canceladas del profesional entre dos fechas (ambas incluidas).
     List<Cita> listarPorProfesionalEntre(int idProfesional, LocalDate desde, LocalDate hasta);
+
+    // Cuenta en una sola consulta las citas no canceladas de varios profesionales entre dos fechas.
+    // Devuelve id_profesional -> número de citas; los que no tienen citas no aparecen en el mapa.
+    // La versión por defecto recorre los profesionales uno a uno; CitaDAOJdbc la sustituye por una sola consulta.
+    default Map<Integer, Integer> contarCitasPorProfesionalEntre(List<Integer> idsProfesional, LocalDate desde,
+                                                                 LocalDate hasta) {
+        Map<Integer, Integer> conteo = new HashMap<>();
+        for (Integer id : idsProfesional) {
+            int total = listarPorProfesionalEntre(id, desde, hasta).size();
+            if (total > 0) {
+                conteo.put(id, total);
+            }
+        }
+        return conteo;
+    }
 
     List<Cita> listarPorCliente(int idCliente);
 

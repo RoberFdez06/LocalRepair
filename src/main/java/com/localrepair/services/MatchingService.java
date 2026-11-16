@@ -6,13 +6,13 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 import com.localrepair.dto.RecomendacionDTO;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.EntityNotFoundException;
-import com.localrepair.models.Cita;
 import com.localrepair.models.Profesional;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Usuario;
@@ -71,6 +71,10 @@ public class MatchingService {
         LocalDate hoy = LocalDate.now();
         LocalDate finVentana = hoy.plusDays(3);
 
+        // Una sola consulta con las citas próximas de todos los candidatos (antes era una por profesional).
+        List<Integer> ids = candidatos.stream().map(Profesional::getIdUsuario).toList();
+        Map<Integer, Integer> citasPorProfesional = citaDAO.contarCitasPorProfesionalEntre(ids, hoy, finVentana);
+
         List<PuntuacionCandidato> puntuados = new ArrayList<>();
         for (Profesional pro : candidatos) {
             double puntosCercania = 0.0;
@@ -94,8 +98,8 @@ public class MatchingService {
             BigDecimal media = Optional.ofNullable(pro.getPuntuacionMedia()).orElse(BigDecimal.valueOf(3.0));
             double puntosValoracion = (media.doubleValue() / 5.0) * 30.0;
 
-            List<Cita> citasProximas = citaDAO.listarPorProfesionalEntre(pro.getIdUsuario(), hoy, finVentana);
-            double puntosDisponibilidad = citasProximas.size() <= 2 ? 20.0 : (citasProximas.size() <= 5 ? 10.0 : 0.0);
+            int citasProximas = citasPorProfesional.getOrDefault(pro.getIdUsuario(), 0);
+            double puntosDisponibilidad = citasProximas <= 2 ? 20.0 : (citasProximas <= 5 ? 10.0 : 0.0);
 
             int cancelaciones = pro.getCancelacionesSemana();
             double puntosExito = cancelaciones == 0 ? 10.0 : (cancelaciones == 1 ? 5.0 : 0.0);
