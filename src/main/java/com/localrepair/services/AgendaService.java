@@ -71,6 +71,13 @@ public class AgendaService {
     public Cita reservarCita(int idPresupuesto, LocalDate fecha, LocalTime inicio, LocalTime fin) {
         Usuario cliente = Rbac.exigirRol(RolUsuario.CLIENTE);
         validarFranja(fecha, inicio, fin);
+        Presupuesto previo = comprobarVigenciaPresupuesto(idPresupuesto);
+        Cita cita = ejecutarReservaTransaccional(cliente, previo, idPresupuesto, fecha, inicio, fin);
+        LOG.info("Cita reservada: id " + cita.getIdCita() + ", solicitud " + previo.getIdSolicitud());
+        return cita;
+    }
+
+    private Presupuesto comprobarVigenciaPresupuesto(int idPresupuesto) {
         Presupuesto previo = presupuestoDAO.buscarPorId(idPresupuesto)
             .orElseThrow(() -> new EntityNotFoundException("El presupuesto ya no está disponible."));
         // E-02 (RN-05): se marca como CADUCADO fuera de la transacción de la reserva.
@@ -78,14 +85,18 @@ public class AgendaService {
             presupuestoDAO.actualizarEstado(idPresupuesto, EstadoPresupuesto.CADUCADO);
             throw new ValidationException("El presupuesto ha caducado (72 h)");
         }
+        return previo;
+    }
 
-        Cita cita = new Cita();
-        SolicitudAveria solicitud;
+    private Cita ejecutarReservaTransaccional(Usuario cliente, Presupuesto previo, int idPresupuesto,
+                                             LocalDate fecha, LocalTime inicio, LocalTime fin) {
+        Cita cita;
         Connection c = TransaccionUtil.abrir();
         try {
-            solicitud = solicitudDAO.buscarPorIdParaActualizar(previo.getIdSolicitud(), c)
+            SolicitudAveria solicitud = solicitudDAO.buscarPorIdParaActualizar(previo.getIdSolicitud(), c)
                 .orElseThrow(() -> new EntityNotFoundException("La solicitud ya no está disponible."));
             Rbac.exigirPropietario(cliente, solicitud.getIdCliente());
+
             Presupuesto p = presupuestoDAO.buscarPorIdParaActualizar(idPresupuesto, c)
                 .orElseThrow(() -> new EntityNotFoundException("El presupuesto ya no está disponible."));
             if (p.getEstado() != EstadoPresupuesto.EMITIDO) {
@@ -93,26 +104,26 @@ public class AgendaService {
                     "El presupuesto ya no se puede aceptar (estado " + p.getEstado() + ").");
             }
             exigirProfesionalActivo(p.getIdProfesional());
+
             // RN-02: SELECT ... FOR UPDATE sobre las citas del profesional ese día.
             if (citaDAO.existeSolapamiento(p.getIdProfesional(), fecha, inicio, fin, c)) {
                 throw new AgendaConflictException(MENSAJE_CONFLICTO);
             }
-            solicitud.transicionarEstado(EstadoSolicitud.CITA_CONFIRMADA);
 
+            solicitud.transicionarEstado(EstadoSolicitud.CITA_CONFIRMADA);
             presupuestoDAO.actualizarEstado(p.getIdPresupuesto(), EstadoPresupuesto.ACEPTADO, c);
             presupuestoDAO.rechazarOtros(solicitud.getIdSolicitud(), p.getIdPresupuesto(), c);
-            cita.setIdPresupuesto(p.getIdPresupuesto());
-            cita.setIdProfesional(p.getIdProfesional());
-            cita.setIdCliente(cliente.getIdUsuario());
-            cita.setFechaIntervencion(fecha);
-            cita.setHoraInicio(inicio);
-            cita.setHoraFin(fin);
+
+            cita = construirCita(p, cliente.getIdUsuario(), fecha, inicio, fin);
             citaDAO.guardarConTransaccion(cita, c);
             solicitudDAO.actualizarEstado(solicitud.getIdSolicitud(), solicitud.getEstado(), c);
+
             notificacionService.notificar(p.getIdProfesional(), "PRIORITARIA: nueva cita confirmada",
                 "El cliente ha aceptado tu presupuesto para \"" + solicitud.getTitulo() + "\". Cita el "
                     + fecha + " de " + inicio + " a " + fin + ".", c);
+
             TransaccionUtil.commit(c);
+            return cita;
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);
             if (e instanceof AgendaConflictException) {
@@ -122,7 +133,16 @@ public class AgendaService {
         } finally {
             TransaccionUtil.cerrar(c);
         }
-        LOG.info("Cita reservada: id " + cita.getIdCita() + ", solicitud " + solicitud.getIdSolicitud());
+    }
+
+    private static Cita construirCita(Presupuesto p, int idCliente, LocalDate fecha, LocalTime inicio, LocalTime fin) {
+        Cita cita = new Cita();
+        cita.setIdPresupuesto(p.getIdPresupuesto());
+        cita.setIdProfesional(p.getIdProfesional());
+        cita.setIdCliente(idCliente);
+        cita.setFechaIntervencion(fecha);
+        cita.setHoraInicio(inicio);
+        cita.setHoraFin(fin);
         return cita;
     }
 
