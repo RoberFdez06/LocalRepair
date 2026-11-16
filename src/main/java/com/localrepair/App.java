@@ -17,9 +17,11 @@ import com.localrepair.services.AuthService;
 import com.localrepair.services.CancelacionService;
 import com.localrepair.services.CategoriaService;
 import com.localrepair.services.EstadoObraService;
+import com.localrepair.services.MatchingService;
 import com.localrepair.services.MensajeriaService;
 import com.localrepair.services.NotificacionService;
 import com.localrepair.services.PagoService;
+import com.localrepair.services.PdfService;
 import com.localrepair.services.PenalizacionService;
 import com.localrepair.services.PresupuestoService;
 import com.localrepair.services.RecuperacionService;
@@ -112,11 +114,13 @@ public final class App {
         PenalizacionService penalizacion = new PenalizacionService();
         CancelacionService cancelaciones = new CancelacionService();
         AsistenteService asistente = new AsistenteService();
+        MatchingService matching = new MatchingService();
+        PdfService pdf = new PdfService();
 
         return new ContextoApp(
             new AuthController(auth, recuperacion),
             new ClienteController(viviendas, solicitudes, categorias, presupuestos, agenda, pagos, valoraciones,
-                cancelaciones),
+                cancelaciones, matching, pdf),
             new ProfesionalController(usuarios, acreditaciones, categorias, solicitudes, presupuestos, agenda,
                 estadoObra, cancelaciones, valoraciones, asistente),
             new AdminController(acreditaciones, categorias, admin, penalizacion, pagos, auditoriaIA, valoraciones),

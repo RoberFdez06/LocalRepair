@@ -3,6 +3,7 @@ package com.localrepair.controllers;
 import com.localrepair.dto.FranjaDTO;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.PresupuestoConProfesionalDTO;
+import com.localrepair.dto.RecomendacionDTO;
 import com.localrepair.dto.TriajeResultadoDTO;
 import com.localrepair.models.AdjuntoSolicitud;
 import com.localrepair.models.Cancelacion;
@@ -15,7 +16,9 @@ import com.localrepair.models.Vivienda;
 import com.localrepair.services.AgendaService;
 import com.localrepair.services.CancelacionService;
 import com.localrepair.services.CategoriaService;
+import com.localrepair.services.MatchingService;
 import com.localrepair.services.PagoService;
+import com.localrepair.services.PdfService;
 import com.localrepair.services.PresupuestoService;
 import com.localrepair.services.SolicitudService;
 import com.localrepair.services.ValoracionService;
@@ -35,11 +38,14 @@ public class ClienteController {
     private final PagoService pagoService;
     private final ValoracionService valoracionService;
     private final CancelacionService cancelacionService;
+    private final MatchingService matchingService;
+    private final PdfService pdfService;
 
     public ClienteController(ViviendaService viviendaService, SolicitudService solicitudService,
                              CategoriaService categoriaService, PresupuestoService presupuestoService,
                              AgendaService agendaService, PagoService pagoService,
-                             ValoracionService valoracionService, CancelacionService cancelacionService) {
+                             ValoracionService valoracionService, CancelacionService cancelacionService,
+                             MatchingService matchingService, PdfService pdfService) {
         this.viviendaService = viviendaService;
         this.solicitudService = solicitudService;
         this.categoriaService = categoriaService;
@@ -48,6 +54,8 @@ public class ClienteController {
         this.pagoService = pagoService;
         this.valoracionService = valoracionService;
         this.cancelacionService = cancelacionService;
+        this.matchingService = matchingService;
+        this.pdfService = pdfService;
     }
 
     // Viviendas
@@ -82,6 +90,11 @@ public class ClienteController {
         return Resultado.ejecutar(() -> solicitudService.sugerirTriaje(descripcion));
     }
 
+    // RF-20: Matching de profesionales recomendados
+    public Resultado<List<RecomendacionDTO>> recomendarProfesionales(int idSolicitud) {
+        return Resultado.ejecutar(() -> matchingService.recomendarParaSolicitud(idSolicitud));
+    }
+
     public Resultado<List<SolicitudAveria>> misSolicitudes() {
         return Resultado.ejecutar(solicitudService::misSolicitudes);
     }
@@ -92,6 +105,14 @@ public class ClienteController {
 
     public Resultado<List<AdjuntoSolicitud>> adjuntosDe(int idSolicitud) {
         return Resultado.ejecutar(() -> solicitudService.adjuntosDe(idSolicitud));
+    }
+
+    public Resultado<Void> exportarExpediente(int idVivienda, java.nio.file.Path destino) {
+        return Resultado.ejecutarVoid(() -> pdfService.exportarExpediente(idVivienda, destino));
+    }
+
+    public Resultado<Void> exportarFactura(int idVivienda, int idSolicitud, java.nio.file.Path destino) {
+        return Resultado.ejecutarVoid(() -> pdfService.exportarFactura(idVivienda, idSolicitud, destino));
     }
 
     public Resultado<List<HistorialViviendaDTO>> libroTecnico(int idVivienda) {

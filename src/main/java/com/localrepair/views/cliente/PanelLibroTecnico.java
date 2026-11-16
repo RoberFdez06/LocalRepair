@@ -19,10 +19,15 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.io.File;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Function;
+import javax.swing.JButton;
+import javax.swing.JFileChooser;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -67,7 +72,15 @@ public class PanelLibroTecnico extends PanelPagina {
                 cargarLibro(v);
             }
         });
-        setAcciones(cmbVivienda);
+
+        JButton btnExportar = new JButton("Exportar expediente PDF", Iconos.documento(14, Tema::texto));
+        btnExportar.addActionListener(e -> {
+            if (cmbVivienda.getSelectedItem() instanceof Vivienda v) {
+                guardarPdf("expediente-" + v.getAlias(),
+                    destino -> ctx.cliente().exportarExpediente(v.getIdVivienda(), destino));
+            }
+        });
+        setAcciones(cmbVivienda, btnExportar);
 
         JPanel fila = new JPanel(new BorderLayout(20, 0));
         fila.setOpaque(false);
@@ -79,6 +92,28 @@ public class PanelLibroTecnico extends PanelPagina {
         envoltorio.add(lineaTiempo, BorderLayout.NORTH);
         fila.add(envoltorio, BorderLayout.CENTER);
         agregar(fila);
+    }
+
+    /** Pide dónde guardar el PDF, lo genera en segundo plano y avisa del resultado. */
+    private void guardarPdf(String nombreSugerido, Function<Path, Resultado<Void>> generar) {
+        JFileChooser selector = new JFileChooser();
+        selector.setDialogTitle("Guardar PDF");
+        selector.setSelectedFile(new File(nombreSugerido.replaceAll("[^\\p{L}\\p{N}_-]", "_") + ".pdf"));
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return;
+        }
+        Path destino = selector.getSelectedFile().toPath();
+        if (!destino.getFileName().toString().toLowerCase().endsWith(".pdf")) {
+            destino = destino.resolveSibling(destino.getFileName() + ".pdf");
+        }
+        Path ruta = destino;
+        TareaAsync.ejecutar(this, "Generando el PDF...", () -> generar.apply(ruta), (Resultado<Void> r) -> {
+            if (r.esFallo()) {
+                Dialogos.error(this, r.mensaje());
+            } else {
+                Dialogos.exito(this, "PDF guardado en " + ruta);
+            }
+        });
     }
 
     private JComponent crearFicha() {
@@ -186,7 +221,12 @@ public class PanelLibroTecnico extends PanelPagina {
             lineaTiempo.add(izq(Etiqueta.tenue("Esta vivienda todavía no tiene intervenciones registradas.")));
         }
         for (HistorialViviendaDTO h : orden) {
-            lineaTiempo.add(izq(new Entrada(h)));
+            lineaTiempo.add(izq(new Entrada(h, () -> {
+                Vivienda v = (Vivienda) cmbVivienda.getSelectedItem();
+                guardarPdf("factura-" + h.solicitud().getIdSolicitud(),
+                    destino -> ctx.cliente().exportarFactura(v.getIdVivienda(), h.solicitud().getIdSolicitud(),
+                        destino));
+            })));
         }
         lineaTiempo.revalidate();
         lineaTiempo.repaint();
@@ -197,7 +237,7 @@ public class PanelLibroTecnico extends PanelPagina {
     private static final class Entrada extends JPanel {
         private final Color punto;
 
-        Entrada(HistorialViviendaDTO h) {
+        Entrada(HistorialViviendaDTO h, Runnable alPedirFactura) {
             super(new BorderLayout(10, 0));
             setOpaque(false);
             punto = InsigniaEstado.color(h.solicitud().getEstado()).get();
@@ -258,6 +298,10 @@ public class PanelLibroTecnico extends PanelPagina {
             JPanel estado = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 0, 0));
             estado.setOpaque(false);
             estado.add(new InsigniaEstado(h.solicitud().getEstado()));
+            JButton btnFactura = new JButton("Factura PDF", Iconos.documento(12, Tema::texto));
+            btnFactura.addActionListener(ev -> alPedirFactura.run());
+            estado.add(Box.createHorizontalStrut(12));
+            estado.add(btnFactura);
             estado.setAlignmentX(LEFT_ALIGNMENT);
             detalle.add(Box.createVerticalStrut(6));
             detalle.add(estado);
