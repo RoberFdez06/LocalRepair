@@ -195,7 +195,7 @@ public class CancelacionService {
                 cita.getFechaIntervencion().atTime(cita.getHoraInicio())).toHours();
             if (horas < HORAS_MINIMAS_REPROGRAMAR) {
                 throw new ValidationException("Faltan menos de 24 h para la cita: no se puede reprogramar, "
-                    + "tienes que cancelarla (RN-07).");
+                    + "tienes que cancelarla.");
             }
             // RN-02: la nueva franja no puede chocar con otra cita del profesional (sin contar esta).
             if (citaDAO.existeSolapamientoExcluyendo(p.getIdProfesional(), nuevaFecha, nuevoInicio, nuevoFin,

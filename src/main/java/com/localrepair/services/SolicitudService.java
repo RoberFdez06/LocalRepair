@@ -86,7 +86,7 @@ public class SolicitudService {
         validarDatos(s);
         // E-01: sin viviendas no se puede publicar.
         if (viviendaDAO.listarPorCliente(cliente.getIdUsuario()).isEmpty()) {
-            throw new ValidationException("Debes registrar una vivienda antes (CU-04)");
+            throw new ValidationException("Debes registrar una vivienda antes");
         }
         Vivienda vivienda = viviendaDAO.buscarPorId(s.getIdVivienda())
             .orElseThrow(() -> new EntityNotFoundException("La vivienda seleccionada no existe."));
@@ -176,7 +176,7 @@ public class SolicitudService {
             .orElseThrow(() -> new EntityNotFoundException("No se encontró tu perfil profesional."));
         if (pro.getEstadoCuenta() != EstadoCuenta.ACTIVO) {
             throw new AccountFrozenException("Tu cuenta está en estado " + pro.getEstadoCuenta()
-                + ": no puedes explorar el marketplace (RN-04).");
+                + ": no puedes explorar el marketplace.");
         }
         FiltroMarketplaceDTO f = filtro == null ? new FiltroMarketplaceDTO(null, null, null, null) : filtro;
         if (f.codigoPostal() == null || f.codigoPostal().isBlank()) {

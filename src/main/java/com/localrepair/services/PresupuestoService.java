@@ -227,7 +227,7 @@ public class PresupuestoService {
     private void exigirCuentaActiva(Profesional pro) {
         if (pro.getEstadoCuenta() != EstadoCuenta.ACTIVO) {
             throw new AccountFrozenException("Tu cuenta está en estado " + pro.getEstadoCuenta()
-                + ": no puedes emitir presupuestos (RN-04).");
+                + ": no puedes emitir presupuestos.");
         }
     }
 
@@ -238,7 +238,7 @@ public class PresupuestoService {
             LOG.warning("RN-01: profesional id " + pro.getIdUsuario() + " sin acreditación en categoría "
                 + categoria.getIdCategoria());
             throw new UnaccreditedProfessionalException(
-                "Acceso denegado: Requiere acreditación validada para esta categoría (RN-01)");
+                "Acceso denegado: Requiere acreditación validada para esta categoría");
         }
     }
 

@@ -311,9 +311,9 @@ public class PenalizacionService {
         try {
             if (profesionalDAO.congelarSiActiva(idProfesional, c) == 1) {
                 auditoriaAdminDAO.insertar(auditoria(null, idProfesional, ACCION_CONGELACION_AUTOMATICA,
-                    "RN-04: " + causa), c);
+                    "Congelación automática: " + causa), c);
                 notificacionService.notificar(idProfesional, "Cuenta congelada para revisión",
-                    "Tu cuenta queda en CONGELADO_REVISION por " + causa + ". Puedes terminar las obras ya "
+                    "Tu cuenta queda congelada en revisión por " + causa + ". Puedes terminar las obras ya "
                         + "empezadas, pero no aceptar trabajos nuevos.", c);
                 for (Usuario admin : usuarioDAO.listarPorRol(RolUsuario.ADMINISTRADOR)) {
                     notificacionService.notificar(admin.getIdUsuario(), "Nuevo expediente de revisión",

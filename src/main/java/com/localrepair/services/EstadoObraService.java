@@ -89,7 +89,7 @@ public class EstadoObraService {
             // CU-23 E-01 / RN-04: una cuenta congelada solo termina lo que ya empezó (no sale de CITA_CONFIRMADA).
             if (estadoCuenta == EstadoCuenta.CONGELADO_REVISION && !OBRAS_EMPEZADAS.contains(anterior)) {
                 throw new AccountFrozenException("Tu cuenta está en CONGELADO_REVISION: solo puedes terminar las "
-                    + "obras ya empezadas, no iniciar nuevas (RN-04).");
+                    + "obras ya empezadas, no iniciar nuevas.");
             }
             if (!anterior.puedeIrA(nuevo)) {
                 throw new InvalidStateTransitionException("No se puede pasar de " + anterior + " a " + nuevo + ".");
