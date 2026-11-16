@@ -73,23 +73,39 @@ public class PresupuestoService {
             throw new ValidationException("Faltan los datos del presupuesto.");
         }
         Profesional pro = buscarProfesional(u.getIdUsuario());
-        exigirCuentaActiva(pro);
         SolicitudAveria solicitud = solicitudDAO.buscarPorId(dto.idSolicitud())
             .orElseThrow(() -> new EntityNotFoundException("La solicitud ya no está disponible."));
-        exigirSolicitudPresupuestable(solicitud);
         CategoriaServicio categoria = buscarCategoria(solicitud.getIdCategoria());
-        exigirAcreditacion(pro, categoria);
 
+        validarPrecondicionesEmision(pro, solicitud, categoria);
+        Presupuesto p = construirPresupuestoEmitido(dto, pro, categoria, solicitud.getIdSolicitud());
+        persistirEmisionTransaccional(p, pro, solicitud.getIdSolicitud());
+
+        LOG.info("Presupuesto emitido: id " + p.getIdPresupuesto() + ", solicitud " + p.getIdSolicitud());
+        return p;
+    }
+
+    private void validarPrecondicionesEmision(Profesional pro, SolicitudAveria solicitud, CategoriaServicio categoria) {
+        exigirCuentaActiva(pro);
+        exigirSolicitudPresupuestable(solicitud);
+        exigirAcreditacion(pro, categoria);
+    }
+
+    private Presupuesto construirPresupuestoEmitido(PresupuestoDTO dto, Profesional pro, CategoriaServicio categoria,
+                                                   int idSolicitud) {
         Presupuesto p = construir(dto, pro, categoria);
-        p.setIdSolicitud(solicitud.getIdSolicitud());
+        p.setIdSolicitud(idSolicitud);
         p.setIdProfesional(pro.getIdUsuario());
         p.setEstado(EstadoPresupuesto.EMITIDO);
         p.setFechaCaducidad(LocalDateTime.now().plusHours(HORAS_VALIDEZ));
+        return p;
+    }
 
+    private void persistirEmisionTransaccional(Presupuesto p, Profesional pro, int idSolicitud) {
         Connection c = TransaccionUtil.abrir();
         try {
             // Se vuelve a leer con bloqueo por si otro proceso cambió la solicitud.
-            SolicitudAveria bloqueada = solicitudDAO.buscarPorIdParaActualizar(solicitud.getIdSolicitud(), c)
+            SolicitudAveria bloqueada = solicitudDAO.buscarPorIdParaActualizar(idSolicitud, c)
                 .orElseThrow(() -> new EntityNotFoundException("La solicitud ya no está disponible."));
             exigirSolicitudPresupuestable(bloqueada);
             // Con la solicitud bloqueada, dos envíos a la vez del mismo profesional no pueden colarse los dos.
@@ -111,8 +127,6 @@ public class PresupuestoService {
         } finally {
             TransaccionUtil.cerrar(c);
         }
-        LOG.info("Presupuesto emitido: id " + p.getIdPresupuesto() + ", solicitud " + p.getIdSolicitud());
-        return p;
     }
 
     // Cálculo en vivo para el formulario (RN-03). No guarda nada.
