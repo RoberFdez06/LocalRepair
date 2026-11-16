@@ -10,15 +10,15 @@ import com.localrepair.enums.TipoOperacionIA;
 import com.localrepair.models.AuditoriaIA;
 import com.localrepair.models.Usuario;
 import com.localrepair.security.Rbac;
+import com.localrepair.services.ai.AIServiceFactory;
 import com.localrepair.services.ai.AsistenteIA;
-import com.localrepair.services.ai.AsistenteIAManual;
 import com.localrepair.util.Validador;
 
 // Llamadas al asistente (RF-19 triaje, RF-21 redacción, RF-22 ServiBot) con su registro de auditoría (RF-27).
 // Si el asistente no está disponible sube AIServiceUnavailableException y no se guarda nada en la auditoría;
 // quien llama sigue en modo manual (RNF-14).
-// Aún no hay anonimizador (RNF-02): en la auditoría no se guarda el texto del usuario, solo un resumen
-// (tipo de consulta y longitud), para no guardar datos personales.
+// El cliente de IA anonimiza el texto antes de enviarlo (RNF-02). En la auditoría no se guarda el texto del
+// usuario, solo un resumen (tipo de consulta y longitud), para no guardar datos personales.
 public class AsistenteService {
 
     private static final Logger LOG = LoggerConfig.getLogger(AsistenteService.class);
@@ -29,7 +29,7 @@ public class AsistenteService {
     private final AuditoriaIAService auditoriaIAService;
 
     public AsistenteService() {
-        this(new AsistenteIAManual(), new AuditoriaIAService());
+        this(AIServiceFactory.crearSegunConfig(), new AuditoriaIAService());
     }
 
     public AsistenteService(AsistenteIA asistente) {
