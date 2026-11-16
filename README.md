@@ -206,7 +206,7 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    ```bash
    docker compose -f docker/docker-compose.yml up -d
    ```
-   Las contraseñas de desarrollo por defecto se pueden cambiar con las variables de entorno `MYSQL_ROOT_PASSWORD` y `MYSQL_PASSWORD`.
+   MySQL queda en el puerto **3307** para no chocar con otro MySQL local, como el de XAMPP. Se cambia con la variable `MYSQL_PORT`. Las contraseñas de desarrollo por defecto se cambian con `MYSQL_ROOT_PASSWORD` y `MYSQL_PASSWORD`.
 
 3. **Crear la configuración local.** Copia el ejemplo a `config/config.properties` en la raíz del proyecto (este archivo está ignorado por git) y ajusta los valores:
    ```bash

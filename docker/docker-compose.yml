@@ -11,7 +11,7 @@ services:
       TZ: Europe/Madrid
     command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
     ports:
-      - "3306:3306"
+      - "${MYSQL_PORT:-3307}:3306"
     volumes:
       - localrepair_data:/var/lib/mysql
       - ../db/schema/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro

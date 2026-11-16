@@ -1,7 +1,7 @@
 # Copia este archivo a config/config.properties en la raíz del proyecto (ignorado por git) y ajusta los valores.
 # Cada clave se puede sustituir por una variable de entorno: db.url -> DB_URL
 
-db.url=jdbc:mysql://localhost:3306/localrepair_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Europe/Madrid
+db.url=jdbc:mysql://localhost:3307/localrepair_db?useUnicode=true&characterEncoding=utf8&serverTimezone=Europe/Madrid
 db.user=localrepair
 db.password=localrepair_dev
 
