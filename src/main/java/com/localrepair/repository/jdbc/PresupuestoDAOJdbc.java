@@ -57,7 +57,7 @@ public class PresupuestoDAOJdbc implements PresupuestoDAO {
             ps.setBigDecimal(7, presupuesto.getComisionPlataforma());
             ps.setString(8, presupuesto.getDescripcion());
             ps.setString(9, presupuesto.getEstado().name());
-            ps.setObject(10, presupuesto.getFechaCaducidad());
+            JdbcUtils.setNullableTimestamp(ps, 10, presupuesto.getFechaCaducidad());
             ps.executeUpdate();
             try (ResultSet claves = ps.getGeneratedKeys()) {
                 claves.next();
@@ -266,15 +266,15 @@ public class PresupuestoDAOJdbc implements PresupuestoDAO {
         p.setIdPresupuesto(rs.getInt("id_presupuesto"));
         p.setIdSolicitud(rs.getInt("id_solicitud"));
         p.setIdProfesional(rs.getInt("id_profesional"));
-        p.setHorasEstimadas(rs.getBigDecimal("horas_estimadas"));
-        p.setTarifaHoraAplicada(rs.getBigDecimal("tarifa_hora_aplicada"));
-        p.setCosteMateriales(rs.getBigDecimal("coste_materiales"));
-        p.setImporteTotal(rs.getBigDecimal("importe_total"));
-        p.setComisionPlataforma(rs.getBigDecimal("comision_plataforma"));
+        p.setHorasEstimadas(JdbcUtils.getBigDecimal(rs, "horas_estimadas"));
+        p.setTarifaHoraAplicada(JdbcUtils.getBigDecimal(rs, "tarifa_hora_aplicada"));
+        p.setCosteMateriales(JdbcUtils.getBigDecimal(rs, "coste_materiales"));
+        p.setImporteTotal(JdbcUtils.getBigDecimal(rs, "importe_total"));
+        p.setComisionPlataforma(JdbcUtils.getBigDecimal(rs, "comision_plataforma"));
         p.setDescripcion(rs.getString("descripcion"));
         p.setEstado(EstadoPresupuesto.valueOf(rs.getString("estado_presupuesto")));
-        p.setFechaEmision(rs.getObject("fecha_emision", LocalDateTime.class));
-        p.setFechaCaducidad(rs.getObject("fecha_caducidad", LocalDateTime.class));
+        p.setFechaEmision(JdbcUtils.getLocalDateTime(rs, "fecha_emision"));
+        p.setFechaCaducidad(JdbcUtils.getLocalDateTime(rs, "fecha_caducidad"));
         return p;
     }
 
