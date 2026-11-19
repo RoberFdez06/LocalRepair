@@ -8,6 +8,7 @@ import com.localrepair.enums.NivelUrgencia;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Vivienda;
+import com.localrepair.util.FileManager;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.components.CampoValidado;
@@ -61,6 +62,8 @@ import javax.swing.filechooser.FileNameExtensionFilter;
 /** V-04: formulario para publicar una averia (CU-05). La categoria se elige a mano o con el triaje asistido. */
 public class PanelNuevaSolicitud extends PanelPagina {
     private static final int MAX_IMAGENES = 6;
+    // Solo para el aviso en pantalla. La regla real la aplica SolicitudService.
+    private static final int MIN_FOTOS = 2;
     private static final String SUGERENCIA_NO_DISPONIBLE = "Asistente no disponible: continúa en modo manual";
 
     private final ContextoApp ctx;
@@ -77,6 +80,11 @@ public class PanelNuevaSolicitud extends PanelPagina {
     private NivelUrgencia urgencia = NivelUrgencia.NORMAL;
     private final List<Path> imagenes = new ArrayList<>();
     private final JPanel listaImagenes = new JPanel();
+    private final ZonaImagenes zonaImagenes = new ZonaImagenes();
+    private final Etiqueta lblContadorFotos = new Etiqueta(" ", Etiqueta.Estilo.PEQUENA);
+    private boolean hayViviendas;
+    // Evita que escribir mientras se publica vuelva a habilitar el botón.
+    private boolean publicando;
     private final JPanel avisoSinVivienda = new JPanel(new BorderLayout(12, 0));
     private final JButton btnPublicar = new JButton("Publicar avería");
     private final JLabel lblResultadoIA = new JLabel();
@@ -156,10 +164,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
         txtDescripcion.setLineWrap(true);
         txtDescripcion.setWrapStyleWord(true);
         txtDescripcion.getAccessibleContext().setAccessibleName("Descripción");
-        txtDescripcion.getDocument().addDocumentListener(new SimpleDocListener(() -> {
-            errDescripcion.setText(" ");
-            txtDescripcion.putClientProperty(FlatClientProperties.OUTLINE, null);
-        }));
+        txtDescripcion.getDocument().addDocumentListener(new SimpleDocListener(this::actualizarAvisos));
         // Tab sale del area de texto en lugar de insertar tabuladores.
         txtDescripcion.setFocusTraversalKeys(java.awt.KeyboardFocusManager.FORWARD_TRAVERSAL_KEYS,
             java.util.Set.of(KeyStroke.getKeyStroke("TAB")));
@@ -212,9 +217,13 @@ public class PanelNuevaSolicitud extends PanelPagina {
         poner(p, Box.createVerticalStrut(4));
         poner(p, crearTarjetasUrgencia());
         poner(p, Box.createVerticalStrut(14));
-        poner(p, new Etiqueta("Imágenes", Etiqueta.Estilo.NEGRITA));
+        poner(p, new Etiqueta("Fotos de la avería", Etiqueta.Estilo.NEGRITA));
+        poner(p, Box.createVerticalStrut(2));
+        poner(p, new Etiqueta("Formatos JPG o PNG. Recomendamos PNG, porque no pierde calidad.",
+            Etiqueta.Estilo.TENUE));
         poner(p, Box.createVerticalStrut(4));
-        poner(p, new ZonaImagenes());
+        poner(p, zonaImagenes);
+        poner(p, lblContadorFotos);
         listaImagenes.setOpaque(false);
         listaImagenes.setLayout(new BoxLayout(listaImagenes, BoxLayout.Y_AXIS));
         poner(p, listaImagenes);
@@ -230,6 +239,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
         botones.add(btnPublicar);
         poner(p, botones);
         seleccionarUrgencia(NivelUrgencia.NORMAL);
+        actualizarAvisos();
         return p;
     }
 
@@ -340,7 +350,8 @@ public class PanelNuevaSolicitud extends PanelPagina {
         boolean hay = !viviendas.isEmpty();
         cmbVivienda.setEnabled(hay);
         avisoSinVivienda.setVisible(!hay);
-        btnPublicar.setEnabled(hay);
+        hayViviendas = hay;
+        actualizarAvisos();
 
         DefaultComboBoxModel<Object> mc = new DefaultComboBoxModel<>();
         mc.addElement("");
@@ -443,9 +454,11 @@ public class PanelNuevaSolicitud extends PanelPagina {
             Dialogos.aviso(this, "Revisa los campos marcados en rojo antes de publicar.");
             return;
         }
+        publicando = true;
         btnPublicar.setEnabled(false);
         TareaAsync.ejecutar(this, "Publicando la avería...", () -> ctx.cliente().registrarSolicitud(s, adjuntos), r -> {
-            btnPublicar.setEnabled(true);
+            publicando = false;
+            actualizarAvisos();
             if (r.esFallo()) {
                 marcarCampos(r.camposInvalidos());
                 Dialogos.error(this, r.mensaje());
@@ -469,6 +482,8 @@ public class PanelNuevaSolicitud extends PanelPagina {
                 marcarCombo(cmbVivienda, errVivienda, "Revisa la vivienda");
             } else if (c.contains("categoria")) {
                 marcarCombo(cmbCategoria, errCategoria, "Revisa la categoría");
+            } else if (c.contains("fotos")) {
+                zonaImagenes.setError(true);
             }
         }
     }
@@ -487,11 +502,40 @@ public class PanelNuevaSolicitud extends PanelPagina {
         campoTitulo.limpiar();
         txtDescripcion.putClientProperty(FlatClientProperties.OUTLINE, null);
         errDescripcion.setText(" ");
+        zonaImagenes.setError(false);
         for (JComboBox<?> c : List.of(cmbVivienda, cmbCategoria)) {
             c.putClientProperty(FlatClientProperties.OUTLINE, null);
         }
         errVivienda.setText(" ");
         errCategoria.setText(" ");
+    }
+
+    private int contarFotos() {
+        return (int) imagenes.stream().filter(FileManager::esFoto).count();
+    }
+
+    // Habilita "Publicar" solo con vivienda, descripción y el mínimo de fotos.
+    // Marca en rojo lo que falta en cuanto el usuario empieza a rellenar el formulario.
+    private void actualizarAvisos() {
+        int fotos = contarFotos();
+        boolean faltaDescripcion = txtDescripcion.getText().isBlank();
+        boolean faltanFotos = fotos < MIN_FOTOS;
+        boolean marcar = hayContenido();
+
+        lblContadorFotos.setText(Math.min(fotos, MIN_FOTOS) + " de " + MIN_FOTOS + " fotos mínimas"
+            + (faltanFotos ? ". Los PDF no cuentan como foto." : ""));
+        lblContadorFotos.setForeground(faltanFotos ? Tema.rojoUrgencia() : Tema.verde());
+        zonaImagenes.setError(marcar && faltanFotos);
+
+        if (marcar && faltaDescripcion) {
+            marcarDescripcion("La descripción es obligatoria");
+        } else {
+            txtDescripcion.putClientProperty(FlatClientProperties.OUTLINE, null);
+            errDescripcion.setText(" ");
+        }
+        btnPublicar.setEnabled(!publicando && hayViviendas && !faltaDescripcion && !faltanFotos);
+        btnPublicar.setToolTipText(btnPublicar.isEnabled() ? null
+            : "Completa la descripción y sube al menos " + MIN_FOTOS + " fotos JPG o PNG.");
     }
 
     private boolean hayContenido() {
@@ -544,9 +588,9 @@ public class PanelNuevaSolicitud extends PanelPagina {
     private void elegirArchivos() {
         JFileChooser selector = new JFileChooser();
         selector.setMultiSelectionEnabled(true);
-        selector.setDialogTitle("Selecciona imágenes o PDF (máx. " + MAX_IMAGENES + ", 10 MB cada uno)");
-        selector.setFileFilter(new FileNameExtensionFilter("Imágenes y PDF (PNG, JPG, PDF)", "png", "jpg", "jpeg",
-            "pdf"));
+        selector.setDialogTitle("Selecciona fotos (máx. " + MAX_IMAGENES + ", 10 MB cada una)");
+        selector.setFileFilter(new FileNameExtensionFilter("Fotos (PNG, JPG)", "png", "jpg", "jpeg"));
+        selector.addChoosableFileFilter(new FileNameExtensionFilter("Documentos PDF (no cuentan como foto)", "pdf"));
         if (selector.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) {
             agregarArchivos(List.of(selector.getSelectedFiles()));
         }
@@ -572,10 +616,18 @@ public class PanelNuevaSolicitud extends PanelPagina {
         }
         listaImagenes.revalidate();
         listaImagenes.repaint();
+        actualizarAvisos();
     }
 
     /** Zona punteada para elegir archivos con clic o arrastrando. */
     private final class ZonaImagenes extends JPanel {
+        private boolean error;
+
+        void setError(boolean error) {
+            this.error = error;
+            repaint();
+        }
+
         ZonaImagenes() {
             setOpaque(false);
             setLayout(new BorderLayout());
@@ -588,7 +640,8 @@ public class PanelNuevaSolicitud extends PanelPagina {
             centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
             JLabel icono = new JLabel(Iconos.camara(26, Tema::textoTenue));
             Etiqueta l1 = new Etiqueta("Arrastra fotos aquí o haz clic para seleccionar", Etiqueta.Estilo.NEGRITA);
-            Etiqueta l2 = new Etiqueta("PNG, JPG, PDF · máx. " + MAX_IMAGENES + " archivos de 10 MB",
+            Etiqueta l2 = new Etiqueta("Mínimo " + MIN_FOTOS + " fotos PNG o JPG · máx. " + MAX_IMAGENES
+                + " archivos de 10 MB",
                 Etiqueta.Estilo.PEQUENA);
             for (JComponent c : new JComponent[] {icono, l1, l2}) {
                 c.setAlignmentX(CENTER_ALIGNMENT);
@@ -645,7 +698,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(Tema.conAlfa(Tema.textoTenue(), 20));
             g.fill(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 12, 12));
-            g.setColor(isFocusOwner() ? Tema.azul() : Tema.textoTenue());
+            g.setColor(error ? Tema.rojoUrgencia() : isFocusOwner() ? Tema.azul() : Tema.textoTenue());
             g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f,
                 new float[] {5f, 4f}, 0f));
             g.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, 12, 12));

@@ -52,6 +52,7 @@ public class SolicitudService {
     private static final Logger LOG = LoggerConfig.getLogger(SolicitudService.class);
     private static final String CARPETA_ADJUNTOS = "averias";
     private static final int LONGITUD_PREFIJO_ZONA = 3;
+    public static final int MIN_FOTOS = 2;
 
     private final SolicitudDAO solicitudDAO;
     private final ViviendaDAO viviendaDAO;
@@ -99,6 +100,7 @@ public class SolicitudService {
         for (Path p : archivos) {
             FileManager.validar(p);
         }
+        exigirFotosMinimas(archivos);
 
         s.setIdCliente(cliente.getIdUsuario());
         s.setEstado(EstadoSolicitud.SOLICITUD_ABIERTA);
@@ -212,6 +214,15 @@ public class SolicitudService {
         Validador.exigirNoVacio("descripción", s.getDescripcion());
         if (s.getUrgencia() == null) {
             throw new ValidationException("El campo \"urgencia\" es obligatorio.", List.of("urgencia"));
+        }
+    }
+
+    // Regla de Roberto (cambio sobre el v1): mínimo 2 fotos JPG o PNG. Los PDF se pueden adjuntar pero no suman.
+    private void exigirFotosMinimas(List<Path> archivos) {
+        long fotos = archivos.stream().filter(FileManager::esFoto).count();
+        if (fotos < MIN_FOTOS) {
+            throw new ValidationException("Sube al menos " + MIN_FOTOS + " fotos de la avería. "
+                + "Solo cuentan JPG o PNG, no PDF.", List.of("fotos"));
         }
     }
 

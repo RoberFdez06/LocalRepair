@@ -58,6 +58,15 @@ public final class FileManager {
         }
     }
 
+    // Solo JPG, JPEG y PNG cuentan como foto. Un PDF no es una foto.
+    public static boolean esFoto(Path archivo) {
+        if (archivo == null || archivo.getFileName() == null) {
+            return false;
+        }
+        String ext = extension(archivo.getFileName().toString());
+        return ext.equals("jpg") || ext.equals("jpeg") || ext.equals("png");
+    }
+
     private static String extension(String nombre) {
         int punto = nombre.lastIndexOf('.');
         return punto < 0 ? "" : nombre.substring(punto + 1).toLowerCase(Locale.ROOT);
