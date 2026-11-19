@@ -1,5 +1,6 @@
 package com.localrepair.views.admin;
 
+import com.localrepair.views.components.TextosEnum;
 import com.localrepair.dto.MetricasDashboardDTO;
 import com.localrepair.enums.TipoOperacionIA;
 import com.localrepair.models.AuditoriaIA;
@@ -189,8 +190,8 @@ public class PanelDashboard extends PanelNavegable {
                 recortar(a.getRespuestaIa(), 50),
                 a.getLatenciaMs() == null ? "-" : a.getLatenciaMs() + " ms",
                 a.isAceptadoPorUsuario()
-                    ? new CeldasAdmin.EstadoCelda("ACEPTADO", Tema::verde)
-                    : new CeldasAdmin.EstadoCelda("RECHAZADO", Tema::rojoUrgencia)});
+                    ? new CeldasAdmin.EstadoCelda("Aceptado", Tema::verde)
+                    : new CeldasAdmin.EstadoCelda("Rechazado", Tema::rojoUrgencia)});
         }
         tablaIA.setFilas(filas);
         iaVacio.setVisible(filas.isEmpty());

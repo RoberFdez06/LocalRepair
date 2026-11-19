@@ -1,5 +1,6 @@
 package com.localrepair.views.admin;
 
+import com.localrepair.views.components.TextosEnum;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.models.AuditoriaAdmin;
@@ -77,7 +78,7 @@ public class PanelCuentas extends PanelNavegable {
         JPanel chips = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
         chips.setOpaque(false);
         ButtonGroup grupo = new ButtonGroup();
-        String[] textos = {"Todos", "ACTIVO", "CONGELADO_REVISION", "BLOQUEADO"};
+        String[] textos = {"Todos", "Activos", "Congeladas", "Bloqueados"};
         for (int i = 0; i < filtros.length; i++) {
             int indice = i;
             filtros[i] = new JToggleButton(textos[i]);
@@ -194,7 +195,7 @@ public class PanelCuentas extends PanelNavegable {
             String id = "#" + u.getIdUsuario();
             porId.put(id, u);
             filas.add(new Object[] {id,
-                new CeldasAdmin.DosLineas((u.getNombre() + " " + u.getApellidos()).trim(), u.getRol().name()),
+                new CeldasAdmin.DosLineas((u.getNombre() + " " + u.getApellidos()).trim(), TextosEnum.rol(u.getRol())),
                 new CeldasAdmin.Valoracion(pro == null ? null : pro.getPuntuacionMedia()),
                 pro == null ? (Object) "-" : (Object) pro.getCancelacionesSemana(),
                 estadoCelda(u, pro)});
@@ -210,12 +211,12 @@ public class PanelCuentas extends PanelNavegable {
 
     private static CeldasAdmin.EstadoCelda estadoCelda(Usuario u, Profesional pro) {
         if (!u.isActivo()) {
-            return new CeldasAdmin.EstadoCelda("SUSPENDIDO", Tema::rojoUrgencia);
+            return new CeldasAdmin.EstadoCelda("Suspendido", Tema::rojoUrgencia);
         }
         if (pro == null) {
-            return new CeldasAdmin.EstadoCelda("ACTIVO", Tema::verde);
+            return new CeldasAdmin.EstadoCelda("Activo", Tema::verde);
         }
-        return new CeldasAdmin.EstadoCelda(pro.getEstadoCuenta().name(),
+        return new CeldasAdmin.EstadoCelda(TextosEnum.cuenta(pro.getEstadoCuenta()),
             InsigniaEstado.color(pro.getEstadoCuenta()));
     }
 

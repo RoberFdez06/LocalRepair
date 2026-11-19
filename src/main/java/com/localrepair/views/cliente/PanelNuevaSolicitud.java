@@ -1,5 +1,6 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.views.components.TextosEnum;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.dto.TriajeResultadoDTO;
@@ -663,7 +664,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
             setFocusable(true);
             setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
             setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
-            Etiqueta nombre = new Etiqueta(nivel.name(), Etiqueta.Estilo.MONO);
+            Etiqueta nombre = new Etiqueta(TextosEnum.urgencia(nivel), Etiqueta.Estilo.NEGRITA);
             nombre.setFont(nombre.getFont().deriveFont(java.awt.Font.BOLD));
             nombre.setForeground(Tema.texto());
             Etiqueta sub = new Etiqueta(subtitulo, Etiqueta.Estilo.PEQUENA);
@@ -671,7 +672,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
             sub.setAlignmentX(LEFT_ALIGNMENT);
             add(nombre);
             add(sub);
-            getAccessibleContext().setAccessibleName("Urgencia " + nivel.name() + ": " + subtitulo);
+            getAccessibleContext().setAccessibleName("Urgencia " + TextosEnum.urgencia(nivel) + ": " + subtitulo);
             setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
             addMouseListener(new MouseAdapter() {
                 @Override

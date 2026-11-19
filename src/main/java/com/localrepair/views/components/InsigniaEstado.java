@@ -20,16 +20,7 @@ public class InsigniaEstado extends Pastilla {
     }
 
     public static String texto(Enum<?> e) {
-        if (e == null) {
-            return "-";
-        }
-        if (e == EstadoSolicitud.SOLICITUD_ABIERTA) {
-            return "ABIERTA";
-        }
-        if (e == EstadoCuenta.CONGELADO_REVISION) {
-            return "CONGELADO";
-        }
-        return e.name().replace('_', ' ');
+        return TextosEnum.de(e);
     }
 
     public static Supplier<Color> color(Enum<?> e) {

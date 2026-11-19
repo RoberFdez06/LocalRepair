@@ -1,5 +1,6 @@
 package com.localrepair.views.admin;
 
+import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.models.AuditoriaAdmin;
@@ -84,12 +85,12 @@ class ExpedienteCuenta extends Tarjeta {
         fila.add(Etiqueta.codigo("Expediente #" + u.getIdUsuario()), BorderLayout.WEST);
         JComponent insignia;
         if (!u.isActivo()) {
-            insignia = new CeldasAdmin.PastillaTexto("SUSPENDIDO", Tema::rojoUrgencia);
+            insignia = new CeldasAdmin.PastillaTexto("Suspendido", Tema::rojoUrgencia);
         } else if (pro != null) {
-            insignia = new CeldasAdmin.PastillaTexto(pro.getEstadoCuenta().name(),
+            insignia = new CeldasAdmin.PastillaTexto(TextosEnum.cuenta(pro.getEstadoCuenta()),
                 InsigniaEstado.color(pro.getEstadoCuenta()));
         } else {
-            insignia = new CeldasAdmin.PastillaTexto("ACTIVO", Tema::verde);
+            insignia = new CeldasAdmin.PastillaTexto("Activo", Tema::verde);
         }
         JPanel der = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
         der.setOpaque(false);
@@ -98,7 +99,7 @@ class ExpedienteCuenta extends Tarjeta {
         contenido.add(ancho(fila));
         contenido.add(Box.createVerticalStrut(6));
         contenido.add(izq(Etiqueta.titulo((u.getNombre() + " " + u.getApellidos()).trim())));
-        contenido.add(izq(Etiqueta.codigo(u.getRol().name() + " · " + u.getEmail())));
+        contenido.add(izq(Etiqueta.codigo(TextosEnum.rol(u.getRol()) + " · " + u.getEmail())));
         contenido.add(Box.createVerticalStrut(10));
     }
 
@@ -274,7 +275,7 @@ class ExpedienteCuenta extends Tarjeta {
         reactivar.addActionListener(e -> resolver(pro, "Reactivar cuenta", "reactivar la cuenta", "Reactivando...",
             contexto.admin()::reactivar));
         congelar.addActionListener(e -> resolver(pro, "Congelar cuenta", "congelar la cuenta (pasará a "
-            + "CONGELADO_REVISION)", "Congelando...", contexto.admin()::congelar));
+            + "congelada en revisión)", "Congelando...", contexto.admin()::congelar));
         bloquear.addActionListener(e -> resolver(pro, "Bloquear cuenta", "bloquear la cuenta de forma definitiva",
             "Bloqueando...", contexto.admin()::bloquear));
         botones.add(reactivar);

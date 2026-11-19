@@ -1,5 +1,6 @@
 package com.localrepair.views.profesional;
 
+import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.ProfesionalController;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.dto.FiltroMarketplaceDTO;
@@ -136,7 +137,7 @@ public class PanelMarketplace extends PanelNavegable {
         izquierda(t, new Etiqueta("Nivel de urgencia", Etiqueta.Estilo.NEGRITA), 4);
         for (NivelUrgencia n : new NivelUrgencia[] {NivelUrgencia.EMERGENCIA, NivelUrgencia.URGENTE_24H,
             NivelUrgencia.NORMAL}) {
-            JCheckBox c = new JCheckBox(n.name());
+            JCheckBox c = new JCheckBox(TextosEnum.urgencia(n));
             c.setOpaque(false);
             c.addActionListener(e -> pintarTabla());
             casillasUrgencia.put(n.name(), c);
@@ -452,7 +453,7 @@ public class PanelMarketplace extends PanelNavegable {
             return;
         }
         String desc = solicitudActual != null ? solicitudActual.getDescripcion() : "";
-        Dialogos.info(this, "Solicitud #" + r.idSolicitud() + " · " + r.urgencia(),
+        Dialogos.info(this, "Solicitud #" + r.idSolicitud() + " · " + TextosEnum.urgencia(r.urgencia()),
             r.titulo() + "\n" + r.nombreCategoria() + " · " + r.poblacion() + "\n\n" + desc);
     }
 }

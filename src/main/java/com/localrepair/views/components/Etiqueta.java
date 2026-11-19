@@ -74,7 +74,7 @@ public class Etiqueta extends JLabel {
                 setForeground(Tema.textoTenue());
             }
             case MONO -> {
-                setFont(new Font(Font.MONOSPACED, Font.PLAIN, 11));
+                setFont(base.deriveFont(Font.PLAIN, 11f));
                 setForeground(Tema.textoTenue());
             }
             case TITULO -> {

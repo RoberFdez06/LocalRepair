@@ -21,7 +21,7 @@ public class InsigniaUrgencia extends Pastilla {
     }
 
     public static String texto(NivelUrgencia nivel) {
-        return nivel == null ? "-" : nivel.name();
+        return TextosEnum.urgencia(nivel);
     }
 
     public static Supplier<Color> color(NivelUrgencia nivel) {

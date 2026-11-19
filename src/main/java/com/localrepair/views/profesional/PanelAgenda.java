@@ -1,5 +1,6 @@
 package com.localrepair.views.profesional;
 
+import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.ProfesionalController;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoCita;
@@ -262,7 +263,7 @@ public class PanelAgenda extends PanelNavegable {
     }
 
     private static Object[] filaLibre(LocalTime desde, LocalTime hasta) {
-        return new Object[] {tramo(desde, hasta), new CeldaCliente("DISPONIBLE", "", 0), "LIBRE", ""};
+        return new Object[] {tramo(desde, hasta), new CeldaCliente("Disponible", "", 0), "Libre", ""};
     }
 
     private static String tramo(LocalTime ini, LocalTime fin) {
@@ -479,13 +480,13 @@ public class PanelAgenda extends PanelNavegable {
         }
     }
 
-    /** Pastilla de estado de la cita; con null muestra LIBRE. */
+    /** Pastilla de estado de la cita; con null muestra Libre. */
     private static final class InsigniaCita extends Pastilla {
         InsigniaCita(EstadoCita estado) {
             if (estado == null) {
-                configurar("LIBRE", Tema::gris, false);
+                configurar("Libre", Tema::gris, false);
             } else {
-                configurar(estado.name().replace('_', ' '), switch (estado) {
+                configurar(TextosEnum.cita(estado), switch (estado) {
                     case PROGRAMADA -> Tema::azul;
                     case EN_EJECUCION -> Tema::naranja;
                     case COMPLETADA -> Tema::verde;
