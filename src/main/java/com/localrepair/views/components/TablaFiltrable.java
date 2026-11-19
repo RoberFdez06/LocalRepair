@@ -47,12 +47,22 @@ public class TablaFiltrable extends JPanel {
         tabla.setRowHeight(44);
         tabla.getTableHeader().setReorderingAllowed(false);
         tabla.getTableHeader().setPreferredSize(new java.awt.Dimension(10, 34));
-        tabla.putClientProperty(FlatClientProperties.STYLE, "showHorizontalLines: true; intercellSpacing: 0,1");
+        tabla.putClientProperty(FlatClientProperties.STYLE, "showHorizontalLines: true; showVerticalLines: false; intercellSpacing: 0,1");
+        tabla.setGridColor(Tema.borde());
+        Tema.alCambiar(() -> tabla.setGridColor(Tema.borde()));
         ordenador = new TableRowSorter<>(modelo);
         tabla.setRowSorter(ordenador);
         // Celdas y cabecera alineadas a la izquierda con un margen interior.
-        DefaultTableCellRenderer celdas = new DefaultTableCellRenderer();
-        celdas.setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+        // El renderer por defecto pone un borde de foco claro en la celda: se sustituye por un margen vacío.
+        DefaultTableCellRenderer celdas = new DefaultTableCellRenderer() {
+            @Override
+            public java.awt.Component getTableCellRendererComponent(JTable t, Object valor, boolean sel,
+                boolean foco, int fila, int col) {
+                super.getTableCellRendererComponent(t, valor, sel, false, fila, col);
+                setBorder(BorderFactory.createEmptyBorder(0, 12, 0, 12));
+                return this;
+            }
+        };
         tabla.setDefaultRenderer(Object.class, celdas);
         DefaultTableCellRenderer cabecera = (DefaultTableCellRenderer) tabla.getTableHeader().getDefaultRenderer();
         cabecera.setHorizontalAlignment(javax.swing.SwingConstants.LEFT);
@@ -104,7 +114,7 @@ public class TablaFiltrable extends JPanel {
         });
 
         JScrollPane scroll = new JScrollPane(tabla);
-        scroll.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+        scroll.setBorder(new BordeTema());
         add(filtroTexto, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
     }

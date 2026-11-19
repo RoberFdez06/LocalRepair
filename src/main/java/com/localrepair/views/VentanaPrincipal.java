@@ -1,8 +1,10 @@
 package com.localrepair.views;
 
+import com.localrepair.views.components.TextosEnum;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.models.Notificacion;
 import com.localrepair.models.Usuario;
+import com.localrepair.views.components.BordeTema;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -129,7 +131,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
         String nombre = (u.getNombre() + " " + u.getApellidos()).trim();
         lblUsuarioSuperior.setText(rolTexto + ": " + nombre);
         lblNombreMenu.setText(nombre);
-        lblRolMenu.setText(u.getRol().name());
+        lblRolMenu.setText(TextosEnum.rol(u.getRol()));
         avatar.setIniciales(iniciales(u));
 
         menu.removeAll();
@@ -186,7 +188,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
         cartas.show(zonaCentral, clave);
         String enMenu = items.containsKey(clave) ? clave : PADRE_EN_MENU.get(clave);
         items.forEach((k, item) -> item.setSeleccionado(k.equals(enMenu)));
-        lblCodigo.setText(usuario.getRol().name());
+        lblCodigo.setText(TextosEnum.rol(usuario.getRol()));
         e.panel().alMostrarse(parametro);
         refrescarAvisos();
     }
@@ -303,7 +305,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             }
             JPopupMenu popup = new JPopupMenu();
             popup.setLayout(new BoxLayout(popup, BoxLayout.Y_AXIS));
-            popup.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+            popup.setBorder(new BordeTema(1, 0));
             List<Notificacion> lista = r.valor() == null ? new ArrayList<>() : r.valor();
             JPanel contenido = new JPanel();
             contenido.setLayout(new BoxLayout(contenido, BoxLayout.Y_AXIS));

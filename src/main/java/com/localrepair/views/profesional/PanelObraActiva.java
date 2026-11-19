@@ -1,5 +1,6 @@
 package com.localrepair.views.profesional;
 
+import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.ProfesionalController;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoPresupuesto;
@@ -11,6 +12,7 @@ import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.PanelNavegable;
+import com.localrepair.views.components.BordeTema;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -136,7 +138,7 @@ public class PanelObraActiva extends PanelNavegable {
         });
         JScrollPane sp = new JScrollPane(listaObras, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        sp.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+        sp.setBorder(new BordeTema());
         JPanel centro = new JPanel(new BorderLayout());
         centro.setOpaque(false);
         centro.add(sp, BorderLayout.CENTER);
@@ -383,7 +385,7 @@ public class PanelObraActiva extends PanelNavegable {
             btnPausar.setVisible(destinoPausa != null);
             btnAvanzar.setVisible(destinoAvance != null);
             if (destinoAvance != null) {
-                btnAvanzar.setText("Avanzar a " + destinoAvance.name());
+                btnAvanzar.setText("Avanzar a " + TextosEnum.solicitud(destinoAvance));
             }
             if (destinoAvance == null && destinoPausa == null) {
                 lblSinAccion.setText(estado == EstadoSolicitud.FINALIZADO
@@ -526,11 +528,10 @@ public class PanelObraActiva extends PanelNavegable {
                     String t = String.valueOf(i + 1);
                     g.drawString(t, cx - fm.stringWidth(t) / 2, y + (diametro + fm.getAscent() - fm.getDescent()) / 2);
                 }
-                g.setFont(new java.awt.Font(java.awt.Font.MONOSPACED, esActual ? java.awt.Font.BOLD : java.awt.Font.PLAIN,
-                    10));
+                g.setFont(base.deriveFont(esActual ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 10f));
                 fm = g.getFontMetrics();
                 g.setColor(esActual ? Tema.texto() : Tema.textoTenue());
-                String[] lineas = PASOS.get(i).name().split("_");
+                String[] lineas = TextosEnum.solicitud(PASOS.get(i)).split(" ");
                 for (int l = 0; l < lineas.length; l++) {
                     g.drawString(lineas[l], cx - fm.stringWidth(lineas[l]) / 2, y + diametro + 16 + l * 13);
                 }
@@ -612,7 +613,7 @@ public class PanelObraActiva extends PanelNavegable {
             envol.setOpaque(false);
             envol.add(mensajes, BorderLayout.NORTH);
             scroll = new JScrollPane(envol);
-            scroll.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+            scroll.setBorder(new BordeTema());
             scroll.getViewport().setOpaque(false);
             scroll.setOpaque(false);
             scroll.getVerticalScrollBar().setUnitIncrement(16);
@@ -621,7 +622,7 @@ public class PanelObraActiva extends PanelNavegable {
             chips.setOpaque(false);
             for (String q : new String[] {"¿Qué normativa aplica?", "Secuencia de diagnóstico", "Falta un repuesto"}) {
                 JButton chip = new JButton(q);
-                chip.putClientProperty("JButton.buttonType", "roundRect");
+                com.localrepair.views.components.Botones.secundario(chip);
                 chip.addActionListener(e -> preguntar(q));
                 chips.add(chip);
             }

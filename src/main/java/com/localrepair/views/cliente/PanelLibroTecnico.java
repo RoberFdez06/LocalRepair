@@ -4,6 +4,7 @@ import com.localrepair.controllers.Resultado;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.models.Vivienda;
 import com.localrepair.views.ContextoApp;
+import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
@@ -74,6 +75,7 @@ public class PanelLibroTecnico extends PanelPagina {
         });
 
         JButton btnExportar = new JButton("Exportar expediente PDF", Iconos.documento(14, Tema::texto));
+        Botones.secundario(btnExportar);
         btnExportar.addActionListener(e -> {
             if (cmbVivienda.getSelectedItem() instanceof Vivienda v) {
                 guardarPdf("expediente-" + v.getAlias(),
@@ -299,6 +301,7 @@ public class PanelLibroTecnico extends PanelPagina {
             estado.setOpaque(false);
             estado.add(new InsigniaEstado(h.solicitud().getEstado()));
             JButton btnFactura = new JButton("Factura PDF", Iconos.documento(12, Tema::texto));
+            Botones.secundario(btnFactura);
             btnFactura.addActionListener(ev -> alPedirFactura.run());
             estado.add(Box.createHorizontalStrut(12));
             estado.add(btnFactura);

@@ -1,5 +1,6 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.TablaFiltrable;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -35,9 +36,9 @@ final class ColumnaAccion {
             }
             boton.setText(texto);
             if (destacado.apply(valor)) {
-                Formato.primario(boton);
+                Botones.primario(boton);
             } else {
-                boton.putClientProperty(com.formdev.flatlaf.FlatClientProperties.STYLE, null);
+                Botones.secundario(boton);
             }
             return boton;
         };

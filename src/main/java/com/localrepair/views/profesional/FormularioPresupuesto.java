@@ -14,6 +14,7 @@ import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.CampoValidado;
+import com.localrepair.views.components.BordeTema;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -167,6 +168,11 @@ public class FormularioPresupuesto extends PanelNavegable {
 
         tablaMateriales.setRowHeight(36);
         tablaMateriales.setFillsViewportHeight(true);
+        tablaMateriales.setShowVerticalLines(false);
+        tablaMateriales.setShowHorizontalLines(true);
+        tablaMateriales.setIntercellSpacing(new Dimension(0, 1));
+        tablaMateriales.setGridColor(Tema.borde());
+        Tema.alCambiar(() -> tablaMateriales.setGridColor(Tema.borde()));
         tablaMateriales.getTableHeader().setReorderingAllowed(false);
         tablaMateriales.getColumnModel().getColumn(COLUMNA_PAPELERA).setMaxWidth(48);
         tablaMateriales.getColumnModel().getColumn(COLUMNA_PAPELERA).setCellRenderer(new DefaultTableCellRenderer() {
@@ -180,7 +186,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         tablaMateriales.getAccessibleContext().setAccessibleName("Materiales y repuestos");
         JScrollPane sp = new JScrollPane(tablaMateriales);
         sp.setPreferredSize(new Dimension(300, 140));
-        sp.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+        sp.setBorder(new BordeTema());
         t.add(sp, BorderLayout.CENTER);
         return t;
     }
@@ -198,7 +204,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         txtNotas.getAccessibleContext().setAccessibleName("Notas técnicas");
         txtNotas.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         JScrollPane sp = new JScrollPane(txtNotas);
-        sp.setBorder(BorderFactory.createLineBorder(Tema.borde()));
+        sp.setBorder(new BordeTema());
         t.add(sp, BorderLayout.CENTER);
         t.add(lblAvisoNotas, BorderLayout.SOUTH);
         lblAvisoNotas.setVisible(false);

@@ -28,6 +28,8 @@ final class AyudaVista {
         JButton b = new JButton(texto);
         if (principal) {
             destacar(b);
+        } else {
+            com.localrepair.views.components.Botones.secundario(b);
         }
         return b;
     }

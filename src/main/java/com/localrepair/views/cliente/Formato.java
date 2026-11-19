@@ -44,9 +44,7 @@ final class Formato {
 
     /** Boton de accion principal en azul (el estilo no depende del modo). */
     static void primario(javax.swing.JButton boton) {
-        boton.putClientProperty(com.formdev.flatlaf.FlatClientProperties.STYLE,
-            "background: #2563EB; foreground: #FFFFFF; borderColor: #2563EB; hoverBackground: #1D4ED8; "
-                + "pressedBackground: #1E40AF; focusedBorderColor: #93C5FD");
+        com.localrepair.views.components.Botones.primario(boton);
     }
 
     static String escapar(String s) {
