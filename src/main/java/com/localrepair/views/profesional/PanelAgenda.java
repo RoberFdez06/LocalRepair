@@ -21,6 +21,11 @@ import com.localrepair.views.components.Tarjeta;
 import com.localrepair.views.components.Tema;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import com.localrepair.views.components.CalendarioMes;
+import java.time.YearMonth;
+import java.util.HashSet;
+import java.util.Set;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -79,16 +84,54 @@ public class PanelAgenda extends PanelNavegable {
     private final TablaFiltrable tabla = new TablaFiltrable("TRAMO HORARIO", "CLIENTE / DIRECCIÓN", "ESTADO CITA", "");
     private final JPanel listaRuta = new JPanel();
     private LocalDate fecha = LocalDate.now();
+    private static final String VISTA_MES = "mes";
+    private static final String VISTA_DIA = "dia";
+    private final CardLayout cartas = new CardLayout();
+    private final CalendarioMes calendario = new CalendarioMes();
 
     public PanelAgenda(ContextoApp contexto, Navegador navegador) {
         this.controlador = contexto.profesional();
         this.navegador = navegador;
-        setLayout(new BorderLayout(0, 14));
-        setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
+        setLayout(cartas);
+        add(crearVistaMes(), VISTA_MES);
+        add(crearVistaDia(), VISTA_DIA);
+        cartas.show(this, VISTA_MES);
+    }
 
+    private JPanel crearVistaMes() {
+        calendario.setPermitirPasados(true);
+        calendario.setAlSeleccionar(this::abrirDia);
+        calendario.setAlCambiarMes(this::cargarMes);
+        Tarjeta tarjeta = new Tarjeta(new BorderLayout(0, 12));
+        tarjeta.add(calendario, BorderLayout.CENTER);
+        tarjeta.add(Etiqueta.tenue("Contorno azul: hoy. Punto verde: día con citas. Pulsa un día para ver sus horas."),
+            BorderLayout.SOUTH);
+        JPanel vista = new JPanel(new BorderLayout(0, 14));
+        vista.setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
+        vista.add(AyudaVista.cabecera(Etiqueta.titulo("Mi agenda"),
+            Etiqueta.tenue("Elige un día del mes para ver tus citas."), null), BorderLayout.NORTH);
+        JPanel centro = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 0));
+        centro.setOpaque(false);
+        tarjeta.setPreferredSize(new Dimension(520, 440));
+        centro.add(tarjeta);
+        vista.add(centro, BorderLayout.CENTER);
+        JPanel envoltorio = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        envoltorio.setOpaque(false);
+        envoltorio.add(new CajaAviso(Tema::verde, Iconos.checkCirculo(18, Tema::verde),
+            "Prevención de solapamientos activa", null));
+        vista.add(envoltorio, BorderLayout.SOUTH);
+        return vista;
+    }
+
+    private JPanel crearVistaDia() {
+        JPanel vista = new JPanel(new BorderLayout(0, 14));
+        vista.setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
+        JButton volver = AyudaVista.boton("Volver al mes", false);
+        volver.setIcon(Iconos.flechaIzquierda(14, Tema::texto));
+        volver.addActionListener(e -> volverAlMes());
         JPanel arriba = new JPanel(new BorderLayout(0, 14));
         arriba.setOpaque(false);
-        arriba.add(AyudaVista.cabecera(lblTitulo, Etiqueta.tenue(" "), null),
+        arriba.add(AyudaVista.cabecera(lblTitulo, Etiqueta.tenue(" "), volver),
             BorderLayout.NORTH);
         arriba.add(crearNavegacionDias(), BorderLayout.CENTER);
         Tarjeta tarjetaLinea = new Tarjeta(new BorderLayout());
@@ -97,14 +140,15 @@ public class PanelAgenda extends PanelNavegable {
         bloqueSuperior.setOpaque(false);
         bloqueSuperior.add(arriba, BorderLayout.NORTH);
         bloqueSuperior.add(tarjetaLinea, BorderLayout.CENTER);
-        add(bloqueSuperior, BorderLayout.NORTH);
+        vista.add(bloqueSuperior, BorderLayout.NORTH);
 
-        add(crearCuerpo(), BorderLayout.CENTER);
+        vista.add(crearCuerpo(), BorderLayout.CENTER);
         JPanel envoltorio = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         envoltorio.setOpaque(false);
         envoltorio.add(new CajaAviso(Tema::verde, Iconos.checkCirculo(18, Tema::verde),
             "Prevención de solapamientos activa", null));
-        add(envoltorio, BorderLayout.SOUTH);
+        vista.add(envoltorio, BorderLayout.SOUTH);
+        return vista;
     }
 
     private JPanel crearNavegacionDias() {
@@ -176,9 +220,43 @@ public class PanelAgenda extends PanelNavegable {
     @Override
     public void alMostrarse(Object parametro) {
         if (parametro instanceof LocalDate f) {
-            fecha = f;
+            abrirDia(f);
+            return;
         }
+        cartas.show(this, VISTA_MES);
+        cargarMes(calendario.getMes());
+    }
+
+    private void abrirDia(LocalDate dia) {
+        fecha = dia;
+        cartas.show(this, VISTA_DIA);
         cargar();
+    }
+
+    private void volverAlMes() {
+        calendario.seleccionar(fecha);
+        cartas.show(this, VISTA_MES);
+        cargarMes(YearMonth.from(fecha));
+    }
+
+    /** Trae las citas de todo el mes de una vez y marca los dias que tienen alguna. */
+    private void cargarMes(YearMonth mes) {
+        TareaAsync.ejecutar(this, "Cargando agenda...", () -> controlador.miAgendaMes(mes), r -> {
+            if (r.esFallo()) {
+                Dialogos.error(this, r.mensaje());
+                return;
+            }
+            if (!mes.equals(calendario.getMes())) {
+                return;
+            }
+            Set<LocalDate> dias = new HashSet<>();
+            for (Cita c : r.valor()) {
+                if (c.getEstado() != EstadoCita.CANCELADA) {
+                    dias.add(c.getFechaIntervencion());
+                }
+            }
+            calendario.setDiasMarcados(dias);
+        });
     }
 
     private void cambiarDia(LocalDate nueva) {

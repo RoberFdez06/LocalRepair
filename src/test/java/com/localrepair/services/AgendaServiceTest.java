@@ -10,6 +10,7 @@ import java.sql.Connection;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,6 +28,7 @@ import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.RolUsuario;
+import com.localrepair.exceptions.AccessDeniedException;
 import com.localrepair.exceptions.AccountFrozenException;
 import com.localrepair.exceptions.AgendaConflictException;
 import com.localrepair.exceptions.ValidationException;
@@ -176,6 +178,33 @@ class AgendaServiceTest {
         assertEquals(0, conexion.abiertas);
     }
 
+    @Test
+    void miAgendaMesSoloParaProfesionales() {
+        // La sesión de preparar() es de un cliente.
+        assertThrows(AccessDeniedException.class, () -> service.miAgendaMes(YearMonth.of(2026, 12)));
+        assertEquals(0, citaDAO.consultasEntre);
+    }
+
+    @Test
+    void miAgendaMesTraeLasCitasDelMesEnUnaConsulta() {
+        Usuario profesional = new Usuario();
+        profesional.setIdUsuario(ID_PRO);
+        profesional.setRol(RolUsuario.PROFESIONAL);
+        profesional.setActivo(true);
+        SessionManager.getInstance().iniciarSesion(profesional);
+        Cita cita = new Cita();
+        cita.setFechaIntervencion(LocalDate.of(2026, 2, 10));
+        citaDAO.citasMes.add(cita);
+
+        List<Cita> citas = service.miAgendaMes(YearMonth.of(2026, 2));
+
+        assertEquals(1, citas.size());
+        assertEquals(1, citaDAO.consultasEntre);
+        assertEquals(ID_PRO, citaDAO.idConsultado);
+        assertEquals(LocalDate.of(2026, 2, 1), citaDAO.desdeConsultado);
+        assertEquals(LocalDate.of(2026, 2, 28), citaDAO.hastaConsultado);
+    }
+
     // DAOs falsos en memoria -------------------------------------------------
 
     private static class CitaDAOFake implements CitaDAO {
@@ -196,7 +225,19 @@ class AgendaServiceTest {
         public Optional<Cita> buscarPorPresupuesto(int id) { return Optional.empty(); }
         public Optional<Cita> buscarPorPresupuesto(int id, Connection c) { return Optional.empty(); }
         public List<Cita> listarPorProfesional(int id, LocalDate f) { return List.of(); }
-        public List<Cita> listarPorProfesionalEntre(int id, LocalDate d, LocalDate h) { return List.of(); }
+        int consultasEntre;
+        int idConsultado;
+        LocalDate desdeConsultado;
+        LocalDate hastaConsultado;
+        final List<Cita> citasMes = new ArrayList<>();
+
+        public List<Cita> listarPorProfesionalEntre(int id, LocalDate d, LocalDate h) {
+            consultasEntre++;
+            idConsultado = id;
+            desdeConsultado = d;
+            hastaConsultado = h;
+            return citasMes;
+        }
         public List<Cita> listarPorCliente(int id) { return List.of(); }
         public boolean actualizarEstado(int id, EstadoCita e) { return true; }
         public boolean actualizarEstado(int id, EstadoCita e, Connection c) { return true; }

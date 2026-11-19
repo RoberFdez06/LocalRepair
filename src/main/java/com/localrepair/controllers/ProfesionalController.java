@@ -151,6 +151,10 @@ public class ProfesionalController {
         return Resultado.ejecutar(() -> agendaService.miAgenda(fecha));
     }
 
+    public Resultado<List<Cita>> miAgendaMes(java.time.YearMonth mes) {
+        return Resultado.ejecutar(() -> agendaService.miAgendaMes(mes));
+    }
+
     public Resultado<List<FranjaDTO>> franjasLibres(int idProfesional, LocalDate fecha) {
         return Resultado.ejecutar(() -> agendaService.franjasLibres(idProfesional, fecha));
     }

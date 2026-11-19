@@ -1,8 +1,5 @@
-package com.localrepair.views.cliente;
+package com.localrepair.views.components;
 
-import com.localrepair.views.components.Etiqueta;
-import com.localrepair.views.components.Iconos;
-import com.localrepair.views.components.Tema;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
@@ -23,6 +20,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.Locale;
+import java.util.Set;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -30,19 +28,22 @@ import javax.swing.JComponent;
 import javax.swing.JPanel;
 
 /** Calendario mensual hecho con paneles. Los dias pasados quedan deshabilitados. */
-class CalendarioMes extends JPanel {
+public class CalendarioMes extends JPanel {
     private static final Locale ES = new Locale("es", "ES");
     private static final String[] CABECERAS = {"L", "M", "X", "J", "V", "S", "D"};
 
     private YearMonth mes = YearMonth.now();
     private LocalDate seleccionado;
     private Consumer<LocalDate> alSeleccionar = f -> { };
+    private Consumer<YearMonth> alCambiarMes = m -> { };
+    private boolean permitirPasados;
+    private Set<LocalDate> diasMarcados = Set.of();
     private final Etiqueta lblMes = new Etiqueta("", Etiqueta.Estilo.NEGRITA);
     private final JPanel rejilla = new JPanel(new GridLayout(0, 7, 4, 4));
     private final JButton btnAnterior = new JButton(Iconos.flechaIzquierda(16, Tema::texto));
     private final JButton btnSiguiente = new JButton(Iconos.flecha(16, Tema::texto));
 
-    CalendarioMes() {
+    public CalendarioMes() {
         super(new BorderLayout(0, 10));
         setOpaque(false);
         lblMes.setFont(lblMes.getFont().deriveFont(Font.BOLD, lblMes.getFont().getSize2D() + 1f));
@@ -66,16 +67,37 @@ class CalendarioMes extends JPanel {
         pintarMes();
     }
 
-    void setAlSeleccionar(Consumer<LocalDate> accion) {
+    public void setAlSeleccionar(Consumer<LocalDate> accion) {
         this.alSeleccionar = accion;
     }
 
-    LocalDate getSeleccionado() {
+    /** Aviso al cambiar de mes con las flechas. */
+    public void setAlCambiarMes(Consumer<YearMonth> accion) {
+        this.alCambiarMes = accion;
+    }
+
+    /** Con true se pueden elegir dias pasados y navegar a meses anteriores. */
+    public void setPermitirPasados(boolean permitir) {
+        this.permitirPasados = permitir;
+        pintarMes();
+    }
+
+    /** Dias que se dibujan con un punto, por ejemplo los que tienen citas. */
+    public void setDiasMarcados(Set<LocalDate> dias) {
+        this.diasMarcados = dias == null ? Set.of() : dias;
+        pintarMes();
+    }
+
+    public YearMonth getMes() {
+        return mes;
+    }
+
+    public LocalDate getSeleccionado() {
         return seleccionado;
     }
 
     /** Muestra el mes de la fecha y la marca como elegida (sin avisar al oyente). */
-    void seleccionar(LocalDate fecha) {
+    public void seleccionar(LocalDate fecha) {
         seleccionado = fecha;
         if (fecha != null) {
             mes = YearMonth.from(fecha);
@@ -86,12 +108,13 @@ class CalendarioMes extends JPanel {
     private void cambiarMes(int delta) {
         mes = mes.plusMonths(delta);
         pintarMes();
+        alCambiarMes.accept(mes);
     }
 
     private void pintarMes() {
         String nombre = mes.getMonth().getDisplayName(TextStyle.FULL, ES);
         lblMes.setText(Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1) + " de " + mes.getYear());
-        btnAnterior.setEnabled(mes.isAfter(YearMonth.now()));
+        btnAnterior.setEnabled(permitirPasados || mes.isAfter(YearMonth.now()));
         rejilla.removeAll();
         for (String c : CABECERAS) {
             Etiqueta e = new Etiqueta(c, Etiqueta.Estilo.PEQUENA);
@@ -123,13 +146,15 @@ class CalendarioMes extends JPanel {
 
         Dia(LocalDate fecha, LocalDate hoy) {
             this.fecha = fecha;
-            this.pasado = fecha.isBefore(hoy);
+            this.pasado = !permitirPasados && fecha.isBefore(hoy);
             this.hoy = fecha.equals(hoy);
             setPreferredSize(new Dimension(40, 36));
             setFocusable(!pasado);
             setEnabled(!pasado);
             getAccessibleContext().setAccessibleName("Día " + fecha.getDayOfMonth()
-                + (pasado ? " (no disponible)" : ""));
+                + (this.hoy ? " (hoy)" : "")
+                + (pasado ? " (no disponible)" : "")
+                + (diasMarcados.contains(fecha) ? " (con citas)" : ""));
             if (!pasado) {
                 setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
                 addMouseListener(new MouseAdapter() {
@@ -203,7 +228,12 @@ class CalendarioMes extends JPanel {
             g.setColor(elegido ? Tema.BLANCO : pasado ? Tema.conAlfa(Tema.textoTenue(), 120) : Tema.texto());
             FontMetrics fm = g.getFontMetrics();
             String t = String.valueOf(fecha.getDayOfMonth());
-            g.drawString(t, (getWidth() - fm.stringWidth(t)) / 2, (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
+            g.drawString(t, (getWidth() - fm.stringWidth(t)) / 2, (getHeight() + fm.getAscent() - fm.getDescent()) / 2 - 2);
+            if (diasMarcados.contains(fecha)) {
+                int d = 6;
+                g.setColor(elegido ? Tema.BLANCO : Tema.verde());
+                g.fillOval((getWidth() - d) / 2, getHeight() - d - 3, d, d);
+            }
             g.dispose();
         }
     }

@@ -171,6 +171,13 @@ public class AgendaService {
         return citaDAO.listarPorProfesional(u.getIdUsuario(), dia);
     }
 
+    // Citas del profesional de todo un mes en una sola consulta.
+    public List<Cita> miAgendaMes(java.time.YearMonth mes) {
+        Usuario u = Rbac.exigirRol(RolUsuario.PROFESIONAL);
+        java.time.YearMonth m = mes == null ? java.time.YearMonth.now() : mes;
+        return citaDAO.listarPorProfesionalEntre(u.getIdUsuario(), m.atDay(1), m.atEndOfMonth());
+    }
+
     public List<Cita> misCitas() {
         Usuario u = Rbac.exigirRol(RolUsuario.CLIENTE);
         return citaDAO.listarPorCliente(u.getIdUsuario());
