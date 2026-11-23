@@ -4,8 +4,10 @@ import com.localrepair.controllers.Resultado;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.models.Vivienda;
 import com.localrepair.views.ContextoApp;
+import com.localrepair.views.Navegador;
 import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.Dialogos;
+import com.localrepair.views.components.EstadoVacio;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
 import com.localrepair.views.components.Tarjeta;
@@ -39,6 +41,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
+import javax.swing.SwingUtilities;
 
 /** V-07: libro tecnico de una vivienda con ficha del inmueble y linea de tiempo de intervenciones (CU-10). */
 public class PanelLibroTecnico extends PanelPagina {
@@ -50,11 +53,17 @@ public class PanelLibroTecnico extends PanelPagina {
     private final Etiqueta lblIntervenciones = new Etiqueta("", Etiqueta.Estilo.NORMAL);
     private final Etiqueta lblInversion = new Etiqueta("", Etiqueta.Estilo.NORMAL);
     private final JPanel lineaTiempo = new JPanel();
+    private final Navegador nav;
+    private final JButton btnExportar = new JButton("Exportar expediente PDF", Iconos.documento(14, Tema::texto));
+    private JPanel fila;
+    private EstadoVacio vacioSinViviendas;
+    private EstadoVacio vacioSinObras;
     private boolean cargando;
 
-    public PanelLibroTecnico(ContextoApp ctx) {
+    public PanelLibroTecnico(ContextoApp ctx, Navegador nav) {
         super("Libro técnico", "Expediente histórico de intervenciones por inmueble.");
         this.ctx = ctx;
+        this.nav = nav;
         construir();
     }
 
@@ -74,8 +83,8 @@ public class PanelLibroTecnico extends PanelPagina {
             }
         });
 
-        JButton btnExportar = new JButton("Exportar expediente PDF", Iconos.documento(14, Tema::texto));
         Botones.secundario(btnExportar);
+        btnExportar.setEnabled(false);
         btnExportar.addActionListener(e -> {
             if (cmbVivienda.getSelectedItem() instanceof Vivienda v) {
                 guardarPdf("expediente-" + v.getAlias(),
@@ -84,16 +93,32 @@ public class PanelLibroTecnico extends PanelPagina {
         });
         setAcciones(cmbVivienda, btnExportar);
 
-        JPanel fila = new JPanel(new BorderLayout(20, 0));
+        fila = new JPanel(new BorderLayout(20, 0));
         fila.setOpaque(false);
         fila.add(crearFicha(), BorderLayout.WEST);
         lineaTiempo.setOpaque(false);
         lineaTiempo.setLayout(new BoxLayout(lineaTiempo, BoxLayout.Y_AXIS));
+        vacioSinObras = new EstadoVacio(EstadoVacio.iconoLibro(), "Esta vivienda aún no tiene intervenciones",
+            "Cuando un profesional termine una reparación aparecerá aquí, con su factura.", "Publicar avería",
+            () -> nav.irA("publicar"));
+        vacioSinObras.setVisible(false);
         JPanel envoltorio = new JPanel(new BorderLayout());
         envoltorio.setOpaque(false);
         envoltorio.add(lineaTiempo, BorderLayout.NORTH);
+        envoltorio.add(vacioSinObras, BorderLayout.CENTER);
         fila.add(envoltorio, BorderLayout.CENTER);
         agregar(fila);
+
+        vacioSinViviendas = new EstadoVacio(EstadoVacio.iconoCasa(), "Aún no tienes viviendas",
+            "El libro técnico se organiza por vivienda. Añade la primera para empezar.", "Añadir vivienda",
+            this::anadirVivienda);
+        vacioSinViviendas.setVisible(false);
+        agregar(vacioSinViviendas);
+    }
+
+    private void anadirVivienda() {
+        new DialogoViviendas(SwingUtilities.getWindowAncestor(this), ctx.cliente(), () -> alMostrarse(null))
+            .setVisible(true);
     }
 
     /** Pide dónde guardar el PDF, lo genera en segundo plano y avisa del resultado. */
@@ -181,18 +206,22 @@ public class PanelLibroTecnico extends PanelPagina {
         });
     }
 
+    /** Caso sin viviendas: solo se ve el estado vacío con el botón para añadir una. */
     private void mostrarVacio() {
-        lblAlias.setText("Sin viviendas");
-        lblDireccion.setText("Registra una vivienda al publicar tu primera avería.");
-        lblCp.setText("-");
-        lblIntervenciones.setText("0");
-        lblInversion.setText(Formato.euros(BigDecimal.ZERO));
         lineaTiempo.removeAll();
-        lineaTiempo.revalidate();
-        lineaTiempo.repaint();
+        fila.setVisible(false);
+        vacioSinViviendas.setVisible(true);
+        cmbVivienda.setEnabled(false);
+        btnExportar.setEnabled(false);
+        contenido.revalidate();
+        contenido.repaint();
     }
 
     private void cargarLibro(Vivienda v) {
+        fila.setVisible(true);
+        vacioSinViviendas.setVisible(false);
+        cmbVivienda.setEnabled(true);
+        btnExportar.setEnabled(false);
         lblAlias.setText(v.getAlias());
         lblDireccion.setText(v.getDireccion() + (v.getPoblacion() == null ? "" : ", " + v.getPoblacion()));
         lblCp.setText(v.getCodigoPostal());
@@ -219,9 +248,8 @@ public class PanelLibroTecnico extends PanelPagina {
         lblIntervenciones.setText(String.valueOf(orden.size()));
         lblInversion.setText(Formato.euros(total));
         lineaTiempo.removeAll();
-        if (orden.isEmpty()) {
-            lineaTiempo.add(izq(Etiqueta.tenue("Esta vivienda todavía no tiene intervenciones registradas.")));
-        }
+        vacioSinObras.setVisible(orden.isEmpty());
+        btnExportar.setEnabled(!orden.isEmpty());
         for (HistorialViviendaDTO h : orden) {
             lineaTiempo.add(izq(new Entrada(h, () -> {
                 Vivienda v = (Vivienda) cmbVivienda.getSelectedItem();
