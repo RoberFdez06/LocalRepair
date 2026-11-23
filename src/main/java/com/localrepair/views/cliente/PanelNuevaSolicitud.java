@@ -1,5 +1,6 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.views.components.TextosEnum;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.localrepair.controllers.Resultado;
@@ -171,6 +172,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
         txtDescripcion.setFocusTraversalKeys(java.awt.KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS,
             java.util.Set.of(KeyStroke.getKeyStroke("shift TAB")));
         JScrollPane scrollDescripcion = new JScrollPane(txtDescripcion);
+        Scroll.configurar(scrollDescripcion);
         scrollDescripcion.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
 
         // Categoria
@@ -697,11 +699,11 @@ public class PanelNuevaSolicitud extends PanelPagina {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(Tema.conAlfa(Tema.textoTenue(), 20));
-            g.fill(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, 12, 12));
+            g.fill(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, Tema.RADIO, Tema.RADIO));
             g.setColor(error ? Tema.rojoUrgencia() : isFocusOwner() ? Tema.azul() : Tema.textoTenue());
             g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f,
                 new float[] {5f, 4f}, 0f));
-            g.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, 12, 12));
+            g.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, Tema.RADIO, Tema.RADIO));
             g.dispose();
         }
     }
@@ -766,10 +768,10 @@ public class PanelNuevaSolicitud extends PanelPagina {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             java.awt.Color color = InsigniaUrgencia.colorActual(nivel);
             g.setColor(seleccionada ? Tema.conAlfa(color, 30) : Tema.conAlfa(Tema.textoTenue(), 14));
-            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 10, 10));
+            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, Tema.RADIO, Tema.RADIO));
             g.setColor(seleccionada ? color : Tema.borde());
             g.setStroke(new BasicStroke(seleccionada || isFocusOwner() ? 2f : 1f));
-            g.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, 10, 10));
+            g.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, Tema.RADIO, Tema.RADIO));
             if (seleccionada) {
                 Iconos.check(14, () -> color).paintIcon(this, g, getWidth() - 22, 8);
             }

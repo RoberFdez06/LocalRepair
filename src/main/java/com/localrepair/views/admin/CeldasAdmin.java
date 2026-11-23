@@ -152,9 +152,9 @@ final class CeldasAdmin {
             @Override
             protected void paintComponent(java.awt.Graphics g) {
                 g.setColor(Tema.conAlfa(color.get(), 30));
-                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+                g.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, Tema.RADIO, Tema.RADIO);
                 g.setColor(Tema.conAlfa(color.get(), 120));
-                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
+                g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, Tema.RADIO, Tema.RADIO);
             }
         };
         p.setOpaque(false);

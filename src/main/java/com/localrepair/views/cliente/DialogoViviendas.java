@@ -1,5 +1,6 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.controllers.ClienteController;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.models.Vivienda;
@@ -151,6 +152,7 @@ class DialogoViviendas extends JDialog {
             notas.setWrapStyleWord(true);
             notas.getAccessibleContext().setAccessibleName("Notas de acceso");
             JScrollPane scrollNotas = new JScrollPane(notas);
+            Scroll.configurar(scrollNotas);
             for (JComponent c : new JComponent[] {alias, direccion, codigoPostal, poblacion, lblNotas, scrollNotas}) {
                 c.setAlignmentX(LEFT_ALIGNMENT);
                 cuerpo.add(c);

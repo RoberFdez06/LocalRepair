@@ -1,5 +1,6 @@
 package com.localrepair.views.profesional;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.controllers.ProfesionalController;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.dto.PresupuestoDTO;
@@ -116,10 +117,10 @@ public class FormularioPresupuesto extends PanelNavegable {
         envoltorio.add(izquierda, BorderLayout.NORTH);
         JScrollPane scroll = new JScrollPane(envoltorio, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        Scroll.configurar(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
 
         JPanel cuerpo = new JPanel(new BorderLayout(16, 0));
         cuerpo.setOpaque(false);
@@ -185,6 +186,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         });
         tablaMateriales.getAccessibleContext().setAccessibleName("Materiales y repuestos");
         JScrollPane sp = new JScrollPane(tablaMateriales);
+        Scroll.configurar(sp);
         sp.setPreferredSize(new Dimension(300, 140));
         sp.setBorder(new BordeTema());
         t.add(sp, BorderLayout.CENTER);
@@ -204,6 +206,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         txtNotas.getAccessibleContext().setAccessibleName("Notas técnicas");
         txtNotas.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         JScrollPane sp = new JScrollPane(txtNotas);
+        Scroll.configurar(sp);
         sp.setBorder(new BordeTema());
         t.add(sp, BorderLayout.CENTER);
         t.add(lblAvisoNotas, BorderLayout.SOUTH);

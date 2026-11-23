@@ -158,7 +158,7 @@ public class Estrellas extends JComponent {
         }
         if (editable && isFocusOwner()) {
             g.setColor(Tema.AZUL);
-            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
+            g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, Tema.RADIO, Tema.RADIO);
         }
         g.dispose();
     }

@@ -9,7 +9,7 @@ import javax.swing.JPanel;
 
 /** Panel redondeado con sombra suave y borde fino. Base de todas las tarjetas. */
 public class Tarjeta extends JPanel {
-    private static final int ARCO = 16;
+    private static final int ARCO = Tema.RADIO;
     private static final int SOMBRA = 4;
 
     private boolean resaltada;

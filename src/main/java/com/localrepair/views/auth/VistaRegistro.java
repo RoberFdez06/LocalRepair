@@ -1,5 +1,6 @@
 package com.localrepair.views.auth;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.dto.RegistroUsuarioDTO;
 import com.localrepair.enums.RolUsuario;
@@ -157,9 +158,9 @@ public class VistaRegistro extends PanelNavegable {
                 Graphics2D g = (Graphics2D) g0.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(new Color(255, 255, 255, 28));
-                g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 8, 8));
+                g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, Tema.RADIO, Tema.RADIO));
                 g.setColor(new Color(255, 255, 255, 80));
-                g.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 2, getHeight() - 2, 8, 8));
+                g.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 2, getHeight() - 2, Tema.RADIO, Tema.RADIO));
                 g.dispose();
             }
         };
@@ -258,10 +259,10 @@ public class VistaRegistro extends PanelNavegable {
         form.add(Box.createVerticalGlue());
 
         JScrollPane scroll = new JScrollPane(form);
+        Scroll.configurar(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
         derecho.add(scroll, BorderLayout.CENTER);
         return derecho;
     }

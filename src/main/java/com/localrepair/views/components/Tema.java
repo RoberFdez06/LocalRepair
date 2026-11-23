@@ -20,6 +20,9 @@ public final class Tema {
     public static final Color EXITO = new Color(0x10B981);
     public static final Color BLANCO = Color.WHITE;
 
+    /** Radio (diametro de esquina) uniforme de tarjetas, campos, insignias y bordes. */
+    public static final int RADIO = 14;
+
     private static final List<Runnable> OYENTES = new CopyOnWriteArrayList<>();
     private static boolean oscuro;
 

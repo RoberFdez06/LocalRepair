@@ -338,7 +338,7 @@ public class PanelAcreditaciones extends PanelNavegable {
         protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();
             g.setColor(Tema.fondo());
-            g.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+            g.fillRoundRect(0, 0, getWidth(), getHeight(), Tema.RADIO, Tema.RADIO);
             if (imagen != null) {
                 g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                 int margen = 10;

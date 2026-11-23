@@ -1,5 +1,6 @@
 package com.localrepair.views.admin;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.views.components.TextosEnum;
 import com.localrepair.dto.MetricasDashboardDTO;
 import com.localrepair.enums.TipoOperacionIA;
@@ -86,10 +87,10 @@ public class PanelDashboard extends PanelNavegable {
         pagina.add(izq(crearTarjetaAuditoria()));
 
         JScrollPane scroll = new JScrollPane(pagina);
+        Scroll.configurar(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
         add(scroll, BorderLayout.CENTER);
     }
 
@@ -279,11 +280,11 @@ public class PanelDashboard extends PanelNavegable {
                 g.setColor(Tema.texto());
                 g.drawString(recortarA(datos.get(i).getKey(), fm, anchoEtiqueta), 0, base);
                 g.setColor(Tema.fondo());
-                g.fill(new RoundRectangle2D.Double(x0, y + 6, ancho, ALTO_FILA - 14, 6, 6));
+                g.fill(new RoundRectangle2D.Double(x0, y + 6, ancho, ALTO_FILA - 14, Tema.RADIO, Tema.RADIO));
                 int valor = datos.get(i).getValue();
                 int largo = Math.max(4, (int) ((double) valor / Math.max(1, max) * ancho));
                 g.setColor(Tema.AZUL);
-                g.fill(new RoundRectangle2D.Double(x0, y + 6, largo, ALTO_FILA - 14, 6, 6));
+                g.fill(new RoundRectangle2D.Double(x0, y + 6, largo, ALTO_FILA - 14, Tema.RADIO, Tema.RADIO));
                 g.setColor(Tema.textoTenue());
                 g.drawString(String.valueOf(valor), x0 + ancho + 10, base);
             }

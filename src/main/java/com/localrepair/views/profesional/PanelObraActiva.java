@@ -1,5 +1,6 @@
 package com.localrepair.views.profesional;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.ProfesionalController;
 import com.localrepair.controllers.Resultado;
@@ -138,6 +139,7 @@ public class PanelObraActiva extends PanelNavegable {
         });
         JScrollPane sp = new JScrollPane(listaObras, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        Scroll.configurar(sp);
         sp.setBorder(new BordeTema());
         JPanel centro = new JPanel(new BorderLayout());
         centro.setOpaque(false);
@@ -177,10 +179,10 @@ public class PanelObraActiva extends PanelNavegable {
         envoltorio.add(cuerpo, BorderLayout.NORTH);
         JScrollPane sp = new JScrollPane(envoltorio, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        Scroll.configurar(sp);
         sp.setBorder(null);
         sp.setOpaque(false);
         sp.getViewport().setOpaque(false);
-        sp.getVerticalScrollBar().setUnitIncrement(16);
         detalle.add(cab, BorderLayout.NORTH);
         detalle.add(sp, BorderLayout.CENTER);
 
@@ -431,7 +433,7 @@ public class PanelObraActiva extends PanelNavegable {
         panel.add(new JLabel("<html><body style='width:320px'>Indica el motivo. Si marcas la cancelación como "
             + "justificada, no cuenta para la congelación preventiva, pero un administrador puede revisarla."
             + "</body></html>"), BorderLayout.NORTH);
-        panel.add(new JScrollPane(motivo), BorderLayout.CENTER);
+        panel.add(Scroll.crear(motivo), BorderLayout.CENTER);
         panel.add(justificada, BorderLayout.SOUTH);
         String[] opciones = {"Cancelar obra", "Volver"};
         int r = JOptionPane.showOptionDialog(this, panel, "Cancelar obra #" + id, JOptionPane.DEFAULT_OPTION,
@@ -574,10 +576,10 @@ public class PanelObraActiva extends PanelNavegable {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             texto.setForeground(delUsuario ? Color.WHITE : Tema.texto());
             g.setColor(delUsuario ? Tema.AZUL : Tema.fondo());
-            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, 14, 14));
+            g.fill(new RoundRectangle2D.Double(0, 0, getWidth() - 1, getHeight() - 1, Tema.RADIO, Tema.RADIO));
             if (!delUsuario) {
                 g.setColor(Tema.borde());
-                g.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 2, getHeight() - 2, 14, 14));
+                g.draw(new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 2, getHeight() - 2, Tema.RADIO, Tema.RADIO));
             }
             g.dispose();
         }
@@ -613,10 +615,10 @@ public class PanelObraActiva extends PanelNavegable {
             envol.setOpaque(false);
             envol.add(mensajes, BorderLayout.NORTH);
             scroll = new JScrollPane(envol);
+            Scroll.configurar(scroll);
             scroll.setBorder(new BordeTema());
             scroll.getViewport().setOpaque(false);
             scroll.setOpaque(false);
-            scroll.getVerticalScrollBar().setUnitIncrement(16);
             add(scroll, BorderLayout.CENTER);
 
             chips.setOpaque(false);

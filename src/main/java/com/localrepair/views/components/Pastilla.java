@@ -81,9 +81,9 @@ public class Pastilla extends JComponent {
         int w = getWidth() - 1;
         int h = getHeight() - 1;
         g.setColor(Tema.conAlfa(c, 28));
-        g.fill(new RoundRectangle2D.Double(0, 0, w, h, 8, 8));
+        g.fill(new RoundRectangle2D.Double(0, 0, w, h, Tema.RADIO, Tema.RADIO));
         g.setColor(Tema.conAlfa(c, 110));
-        g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 8, 8));
+        g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, Tema.RADIO, Tema.RADIO));
         g.setColor(c);
         g.setFont(getFont());
         FontMetrics fm = g.getFontMetrics();

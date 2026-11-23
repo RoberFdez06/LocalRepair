@@ -305,7 +305,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             }
             JPopupMenu popup = new JPopupMenu();
             popup.setLayout(new BoxLayout(popup, BoxLayout.Y_AXIS));
-            popup.setBorder(new BordeTema(1, 0));
+            popup.setBorder(new BordeTema(1, Tema.RADIO));
             List<Notificacion> lista = r.valor() == null ? new ArrayList<>() : r.valor();
             JPanel contenido = new JPanel();
             contenido.setLayout(new BoxLayout(contenido, BoxLayout.Y_AXIS));
@@ -413,10 +413,10 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             boolean sobre = getModel().isRollover() || isFocusOwner();
             if (seleccionado) {
                 g.setColor(Tema.AZUL);
-                g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 10, 10));
+                g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), Tema.RADIO, Tema.RADIO));
             } else if (sobre) {
                 g.setColor(Tema.azulSuave());
-                g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), 10, 10));
+                g.fill(new RoundRectangle2D.Double(0, 0, getWidth(), getHeight(), Tema.RADIO, Tema.RADIO));
             }
             Color texto = seleccionado ? Color.WHITE : Tema.texto();
             int y = (getHeight() - icono.getIconHeight()) / 2;

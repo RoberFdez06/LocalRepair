@@ -40,10 +40,10 @@ class Caja extends JPanel {
         int w = getWidth() - 1;
         int h = getHeight() - 1;
         g.setColor(relleno.get());
-        g.fill(new RoundRectangle2D.Double(0, 0, w, h, 12, 12));
+        g.fill(new RoundRectangle2D.Double(0, 0, w, h, Tema.RADIO, Tema.RADIO));
         g.setColor(borde.get());
         g.setStroke(new BasicStroke(grueso ? 2f : 1f));
-        g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, 12, 12));
+        g.draw(new RoundRectangle2D.Double(0.5, 0.5, w - 1, h - 1, Tema.RADIO, Tema.RADIO));
         g.dispose();
     }
 

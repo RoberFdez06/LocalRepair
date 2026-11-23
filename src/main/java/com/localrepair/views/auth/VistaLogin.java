@@ -285,7 +285,7 @@ public class VistaLogin extends PanelNavegable {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            RoundRectangle2D forma = new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 1, getHeight() - 1, 10, 10);
+            RoundRectangle2D forma = new RoundRectangle2D.Double(0.5, 0.5, getWidth() - 1, getHeight() - 1, Tema.RADIO, Tema.RADIO);
             g.setColor(isSelected() ? Tema.azulSuave() : Tema.superficie());
             g.fill(forma);
             g.setColor(isSelected() || isFocusOwner() ? Tema.AZUL : Tema.borde());

@@ -1,5 +1,6 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.TablaFiltrable;
@@ -45,10 +46,10 @@ abstract class PanelPagina extends PanelNavegable {
         contenido.setLayout(new BoxLayout(contenido, BoxLayout.Y_AXIS));
         contenido.setBorder(BorderFactory.createEmptyBorder(4, 28, 24, 28));
         JScrollPane scroll = new JScrollPane(contenido);
+        Scroll.configurar(scroll);
         scroll.setBorder(BorderFactory.createEmptyBorder());
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(18);
         add(scroll, BorderLayout.CENTER);
     }
 

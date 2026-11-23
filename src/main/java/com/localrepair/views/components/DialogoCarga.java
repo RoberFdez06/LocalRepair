@@ -21,7 +21,7 @@ public class DialogoCarga extends JDialog {
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         JPanel contenido = new JPanel(new BorderLayout(0, 10));
         contenido.setBorder(BorderFactory.createCompoundBorder(
-            new BordeTema(1, 0), BorderFactory.createEmptyBorder(18, 24, 18, 24)));
+            new BordeTema(1, Tema.RADIO), BorderFactory.createEmptyBorder(18, 24, 18, 24)));
         JLabel etiqueta = new JLabel(mensaje);
         etiqueta.getAccessibleContext().setAccessibleName(mensaje);
         JProgressBar barra = new JProgressBar();

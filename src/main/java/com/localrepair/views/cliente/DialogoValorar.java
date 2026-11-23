@@ -1,5 +1,6 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.controllers.ClienteController;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.components.Dialogos;
@@ -52,6 +53,7 @@ class DialogoValorar extends JDialog {
         comentario.setWrapStyleWord(true);
         comentario.getAccessibleContext().setAccessibleName("Comentario");
         JScrollPane scroll = new JScrollPane(comentario);
+        Scroll.configurar(scroll);
         Etiqueta lblComentario = new Etiqueta("Comentario (opcional)", Etiqueta.Estilo.NEGRITA);
         error.setForeground(com.localrepair.views.components.Tema.rojoUrgencia());
         for (JComponent c : new JComponent[] {titulo, sub, estrellas, lblComentario, scroll, error}) {

@@ -210,7 +210,7 @@ public class CalendarioMes extends JPanel {
             Graphics2D g = (Graphics2D) g0.create();
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             boolean elegido = fecha.equals(seleccionado);
-            RoundRectangle2D forma = new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, 8, 8);
+            RoundRectangle2D forma = new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, Tema.RADIO, Tema.RADIO);
             if (elegido) {
                 g.setColor(Tema.AZUL);
                 g.fill(forma);

@@ -13,7 +13,7 @@ public class BordeTema extends AbstractBorder {
     private final int radio;
 
     public BordeTema() {
-        this(1, 10);
+        this(1, Tema.RADIO);
     }
 
     public BordeTema(int grosor, int radio) {

@@ -476,7 +476,7 @@ public class PanelAgenda extends PanelNavegable {
                 g.setColor(Tema.borde());
                 g.setStroke(new BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f,
                     new float[] {4f, 3f}, 0f));
-                g.draw(new RoundRectangle2D.Double(x1 + 2, yBarra, x2 - x1 - 4, altoBarra, 6, 6));
+                g.draw(new RoundRectangle2D.Double(x1 + 2, yBarra, x2 - x1 - 4, altoBarra, Tema.RADIO, Tema.RADIO));
                 g.setColor(Tema.textoTenue());
                 g.drawString("Libre", x1 + 8, yBarra + (altoBarra + fm.getAscent() - fm.getDescent()) / 2);
             }
@@ -486,7 +486,7 @@ public class PanelAgenda extends PanelNavegable {
                 int x2 = x(c.cita().getHoraFin(), ancho, total);
                 Color color = colorCita(c).get();
                 g.setColor(color);
-                g.fill(new RoundRectangle2D.Double(x1 + 1, yBarra, Math.max(8, x2 - x1 - 2), altoBarra, 6, 6));
+                g.fill(new RoundRectangle2D.Double(x1 + 1, yBarra, Math.max(8, x2 - x1 - 2), altoBarra, Tema.RADIO, Tema.RADIO));
                 g.setColor(Color.WHITE);
                 String t = c.solicitud() == null ? "Cita #" + c.cita().getIdCita()
                     : "#" + c.solicitud().getIdSolicitud() + " · Cliente #" + c.cita().getIdCliente();

@@ -1,5 +1,6 @@
 package com.localrepair.views.admin;
 
+import com.localrepair.views.components.Scroll;
 import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoCuenta;
@@ -50,10 +51,10 @@ class ExpedienteCuenta extends Tarjeta {
         contenido.setLayout(new BoxLayout(contenido, BoxLayout.Y_AXIS));
         JScrollPane scroll = new JScrollPane(contenido, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
             JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        Scroll.configurar(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
         add(scroll, BorderLayout.CENTER);
         setPreferredSize(new Dimension(400, 400));
         mostrar(null, List.of());
