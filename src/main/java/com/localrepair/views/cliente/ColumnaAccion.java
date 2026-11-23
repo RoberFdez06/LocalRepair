@@ -59,7 +59,8 @@ final class ColumnaAccion {
                 return this;
             }
         }
-        tabla.setRenderer(columna, new Celda());
+        Celda celda = new Celda();
+        tabla.setRenderer(columna, celda);
         t.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -69,9 +70,19 @@ final class ColumnaAccion {
                     return;
                 }
                 Object valor = t.getModel().getValueAt(t.convertRowIndexToModel(fila), columna);
-                if (textoBoton.apply(valor) != null) {
+                if (textoBoton.apply(valor) != null && cae(e, fila, col, valor)) {
                     accion.accept(valor);
                 }
+            }
+
+            /** Solo cuenta el clic que cae dentro de los límites del botón, no en el resto de la celda. */
+            private boolean cae(MouseEvent e, int fila, int col, Object valor) {
+                java.awt.Rectangle rect = t.getCellRect(fila, col, false);
+                celda.getTableCellRendererComponent(t, valor, false, false, fila, col);
+                celda.setSize(rect.width, rect.height);
+                celda.doLayout();
+                java.awt.Rectangle limites = boton.getBounds();
+                return limites.contains(e.getX() - rect.x, e.getY() - rect.y);
             }
         });
     }

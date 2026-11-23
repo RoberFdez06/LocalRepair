@@ -3,6 +3,7 @@ package com.localrepair.views.profesional;
 import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.ProfesionalController;
 import com.localrepair.controllers.Resultado;
+import com.localrepair.dto.ContactoObraDTO;
 import com.localrepair.enums.EstadoCita;
 import com.localrepair.models.Cita;
 import com.localrepair.models.Presupuesto;
@@ -63,9 +64,29 @@ public class PanelAgenda extends PanelNavegable {
     private static final int COLUMNA_ACCION = 3;
 
     /** Una cita con los datos de su solicitud (puede ser null si no se pudo leer). */
-    private record CitaDelDia(Cita cita, SolicitudAveria solicitud) {
+    private record CitaDelDia(Cita cita, SolicitudAveria solicitud, ContactoObraDTO contacto) {
         int idSolicitud() {
             return solicitud == null ? 0 : solicitud.getIdSolicitud();
+        }
+
+        String nombreCliente() {
+            return contacto == null ? "-" : contacto.nombreCompleto();
+        }
+
+        String telefono() {
+            return contacto == null || vacio(contacto.telefono()) ? "-" : contacto.telefono();
+        }
+
+        String direccion() {
+            return contacto == null ? "-" : contacto.direccionCompleta();
+        }
+
+        String notas() {
+            return contacto == null || vacio(contacto.notasAcceso()) ? "-" : contacto.notasAcceso();
+        }
+
+        private static boolean vacio(String t) {
+            return t == null || t.isBlank();
         }
     }
 
@@ -177,7 +198,7 @@ public class PanelAgenda extends PanelNavegable {
 
     private JPanel crearCuerpo() {
         tabla.ocultarFiltro();
-        tabla.getTabla().setRowHeight(52);
+        tabla.getTabla().setRowHeight(64);
         tabla.setAnchoColumna(0, 130);
         tabla.setAnchoColumna(1, 240);
         tabla.setAnchoColumna(2, 130);
@@ -280,21 +301,23 @@ public class PanelAgenda extends PanelNavegable {
                     solicitudDePresupuesto.put(p.getIdPresupuesto(), p.getIdSolicitud());
                 }
             }
+            Resultado<Map<Integer, ContactoObraDTO>> contactosRes = controlador.contactosDeCitas(citas.valor());
+            Map<Integer, ContactoObraDTO> contactos = contactosRes.ok() ? contactosRes.valor() : Map.of();
             List<CitaDelDia> resultado = new ArrayList<>();
             for (Cita c : citas.valor()) {
                 Integer idSolicitud = solicitudDePresupuesto.get(c.getIdPresupuesto());
                 SolicitudAveria s = idSolicitud == null ? null : controlador.obtenerSolicitud(idSolicitud).valor();
-                resultado.add(new CitaDelDia(c, s));
+                resultado.add(new CitaDelDia(c, s, contactos.get(c.getIdCita())));
             }
             resultado.sort(Comparator.comparing(c -> c.cita().getHoraInicio()));
             return Resultado.ok(resultado);
         }, r -> {
+            if (!dia.equals(fecha)) {
+                return;
+            }
             if (r.esFallo()) {
                 Dialogos.error(this, r.mensaje());
                 pintar(List.of());
-                return;
-            }
-            if (!dia.equals(fecha)) {
                 return;
             }
             pintar(r.valor());
@@ -312,9 +335,10 @@ public class PanelAgenda extends PanelNavegable {
             if (ini.isAfter(cursor)) {
                 filas.add(filaLibre(cursor, ini));
             }
-            String cliente = "Cliente #" + c.cita().getIdCliente();
-            String detalle = c.solicitud() == null ? "Presupuesto #" + c.cita().getIdPresupuesto()
+            String cliente = c.nombreCliente();
+            String titulo = c.solicitud() == null ? "Presupuesto #" + c.cita().getIdPresupuesto()
                 : c.solicitud().getTitulo();
+            String detalle = titulo + " · " + c.direccion() + " · Tel. " + c.telefono();
             Object estado = c.solicitud() != null ? c.solicitud().getEstado() : c.cita().getEstado();
             filas.add(new Object[] {tramo(ini, c.cita().getHoraFin()),
                 new CeldaCliente(cliente, detalle, c.idSolicitud()), estado, "Seguimiento"});
@@ -359,10 +383,15 @@ public class PanelAgenda extends PanelNavegable {
         textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));
         Etiqueta hora = Etiqueta.codigo(c.cita().getHoraInicio().format(FORMATO_HORA));
         Etiqueta desc = new Etiqueta(AyudaVista.html(titulo, 230), Etiqueta.Estilo.NORMAL);
-        Etiqueta cli = Etiqueta.tenue("Cliente #" + c.cita().getIdCliente());
+        Etiqueta cli = Etiqueta.tenue(AyudaVista.html(c.nombreCliente() + " · Tel. " + c.telefono(), 230));
+        Etiqueta dir = Etiqueta.tenue(AyudaVista.html(c.direccion(), 230));
         textos.add(hora);
         textos.add(desc);
         textos.add(cli);
+        textos.add(dir);
+        if (!c.notas().equals("-")) {
+            textos.add(Etiqueta.tenue(AyudaVista.html("Acceso: " + c.notas(), 230)));
+        }
         fila.add(textos, BorderLayout.CENTER);
         return fila;
     }
@@ -489,7 +518,7 @@ public class PanelAgenda extends PanelNavegable {
                 g.fill(new RoundRectangle2D.Double(x1 + 1, yBarra, Math.max(8, x2 - x1 - 2), altoBarra, Tema.RADIO, Tema.RADIO));
                 g.setColor(Color.WHITE);
                 String t = c.solicitud() == null ? "Cita #" + c.cita().getIdCita()
-                    : "#" + c.solicitud().getIdSolicitud() + " · Cliente #" + c.cita().getIdCliente();
+                    : "#" + c.solicitud().getIdSolicitud() + " · " + c.nombreCliente();
                 g.setClip(x1 + 1, yBarra, Math.max(8, x2 - x1 - 2), altoBarra);
                 g.drawString(t, x1 + 8, yBarra + (altoBarra + fm.getAscent() - fm.getDescent()) / 2);
                 g.setClip(null);

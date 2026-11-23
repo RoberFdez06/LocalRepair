@@ -5,7 +5,9 @@ import com.localrepair.models.Cancelacion;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
+import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.Dialogos;
+import com.localrepair.views.components.GaleriaFotos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
 import com.localrepair.views.components.InsigniaUrgencia;
@@ -35,6 +37,7 @@ public class PanelMisSolicitudes extends PanelPagina {
     private final TablaFiltrable tabla = new TablaFiltrable("ID", "Avería", "Vivienda", "Urgencia", "Estado",
         "Presup.", "Fecha", "Solicitud");
     private final JButton btnComparar = new JButton("Comparar presupuestos");
+    private final JButton btnFotos = new JButton("Ver fotos");
     private final JButton btnCancelar = new JButton("Cancelar solicitud");
     private final JButton btnDisputa = new JButton("Abrir disputa");
     private final JButton btnConformidad = new JButton("Confirmar conformidad");
@@ -67,6 +70,7 @@ public class PanelMisSolicitudes extends PanelPagina {
 
         Formato.primario(btnComparar);
         btnComparar.addActionListener(e -> comparar());
+        btnFotos.addActionListener(e -> verFotos());
         btnCancelar.addActionListener(e -> cancelar());
         btnDisputa.addActionListener(e -> abrirDisputa());
         btnConformidad.addActionListener(e -> confirmarConformidad());
@@ -74,6 +78,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         botones.setOpaque(false);
         botones.add(btnComparar);
+        botones.add(btnFotos);
         botones.add(btnConformidad);
         botones.add(btnValorar);
         botones.add(btnDisputa);
@@ -123,11 +128,44 @@ public class PanelMisSolicitudes extends PanelPagina {
         SolicitudAveria s = seleccionada();
         EstadoSolicitud e = s == null ? null : s.getEstado();
         btnComparar.setEnabled(s != null && e != EstadoSolicitud.CANCELADO_CLIENTE);
+        btnFotos.setEnabled(s != null);
         btnCancelar.setEnabled(e != null && CANCELABLES.contains(e));
         btnDisputa.setEnabled(e != null && DISPUTABLES.contains(e));
         btnConformidad.setEnabled(e == EstadoSolicitud.FINALIZADO);
         btnValorar.setEnabled(s != null && (e == EstadoSolicitud.FINALIZADO || e == EstadoSolicitud.PAGADO)
             && !valoradas.contains(s.getIdSolicitud()));
+    }
+
+    private void verFotos() {
+        SolicitudAveria s = seleccionada();
+        if (s == null) {
+            return;
+        }
+        java.awt.Window ventana = SwingUtilities.getWindowAncestor(this);
+        javax.swing.JDialog dialogo = new javax.swing.JDialog(ventana, "Fotos de la solicitud #"
+            + s.getIdSolicitud(), java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        GaleriaFotos galeria = new GaleriaFotos(ctx.cliente()::fotosDe);
+        galeria.cargar(s.getIdSolicitud());
+        JButton cerrar = new JButton("Cerrar");
+        Botones.secundario(cerrar);
+        cerrar.addActionListener(e -> dialogo.dispose());
+        JPanel pie = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        pie.setOpaque(false);
+        pie.add(cerrar);
+        JPanel cuerpo = new JPanel(new java.awt.BorderLayout(0, 12));
+        cuerpo.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
+        cuerpo.add(Etiqueta.tenue("Pulsa una foto para verla grande."), java.awt.BorderLayout.NORTH);
+        cuerpo.add(galeria, java.awt.BorderLayout.CENTER);
+        cuerpo.add(pie, java.awt.BorderLayout.SOUTH);
+        dialogo.setContentPane(cuerpo);
+        dialogo.getRootPane().registerKeyboardAction(e -> dialogo.dispose(),
+            javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
+            javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
+        dialogo.getRootPane().setDefaultButton(cerrar);
+        dialogo.setMinimumSize(new java.awt.Dimension(380, 220));
+        dialogo.pack();
+        dialogo.setLocationRelativeTo(ventana);
+        dialogo.setVisible(true);
     }
 
     private void comparar() {

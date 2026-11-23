@@ -111,7 +111,7 @@ class ExpedienteCuenta extends Tarjeta {
                 Comparator.nullsFirst(Comparator.naturalOrder())))
             .orElse(null);
         if (ultima == null && pro.getEstadoCuenta() == EstadoCuenta.ACTIVO) {
-            contenido.add(izq(Etiqueta.tenue("Sin incidencias: la cuenta cumple los criterios de congelación automática.")));
+            contenido.add(izq(Etiqueta.tenue("Sin incidencias: la cuenta no cumple ningún criterio de congelación automática.")));
             contenido.add(Box.createVerticalStrut(10));
             return;
         }

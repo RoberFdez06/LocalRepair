@@ -17,6 +17,7 @@ import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.CampoValidado;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
+import com.localrepair.views.components.GaleriaFotos;
 import com.localrepair.views.components.Iconos;
 import com.localrepair.views.components.Tarjeta;
 import com.localrepair.views.components.Tema;
@@ -59,6 +60,7 @@ public class FormularioPresupuesto extends PanelNavegable {
 
     private final Etiqueta lblTitulo = Etiqueta.titulo("Emitir presupuesto");
     private final Etiqueta lblSubtitulo = Etiqueta.tenue(" ");
+    private final GaleriaFotos fotos;
     private final CajaAviso cajaLicencia = new CajaAviso(Tema::verde);
     private final CampoValidado campoHoras = new CampoValidado("Horas estimadas", "0", false);
     private final CampoValidado campoTarifa = new CampoValidado("Tarifa base (€/h)", "0", false);
@@ -96,6 +98,7 @@ public class FormularioPresupuesto extends PanelNavegable {
     public FormularioPresupuesto(ContextoApp contexto, Navegador navegador) {
         this.controlador = contexto.profesional();
         this.navegador = navegador;
+        this.fotos = new GaleriaFotos(controlador::fotosDe);
         retardoCalculo.setRepeats(false);
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
@@ -109,6 +112,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         izquierda.setOpaque(false);
         izquierda.setLayout(new BoxLayout(izquierda, BoxLayout.Y_AXIS));
         alinear(izquierda, cajaLicencia, 14);
+        alinear(izquierda, crearFotos(), 14);
         alinear(izquierda, crearManoDeObra(), 14);
         alinear(izquierda, crearMateriales(), 14);
         alinear(izquierda, crearNotas(), 0);
@@ -138,6 +142,13 @@ public class FormularioPresupuesto extends PanelNavegable {
         if (separacionDespues > 0) {
             panel.add(AyudaVista.espacio(separacionDespues));
         }
+    }
+
+    private Tarjeta crearFotos() {
+        Tarjeta t = new Tarjeta(new BorderLayout(0, 10));
+        t.add(AyudaVista.seccion("Fotos de la avería"), BorderLayout.NORTH);
+        t.add(fotos, BorderLayout.CENTER);
+        return t;
     }
 
     private Tarjeta crearManoDeObra() {
@@ -322,6 +333,7 @@ public class FormularioPresupuesto extends PanelNavegable {
             return;
         }
         reiniciarFormulario();
+        fotos.cargar(id);
         cargando = true;
         com.localrepair.views.components.TareaAsync.ejecutar(this, "Cargando solicitud...", () -> {
             Resultado<SolicitudAveria> s = controlador.obtenerSolicitud(id);

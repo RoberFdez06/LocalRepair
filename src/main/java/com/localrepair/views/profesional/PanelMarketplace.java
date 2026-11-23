@@ -15,6 +15,7 @@ import com.localrepair.views.Navegador;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
+import com.localrepair.views.components.GaleriaFotos;
 import com.localrepair.views.components.Iconos;
 import com.localrepair.views.components.InsigniaUrgencia;
 import com.localrepair.views.components.TablaFiltrable;
@@ -84,6 +85,7 @@ public class PanelMarketplace extends PanelNavegable {
     private final Etiqueta lblZonaDetalle = Etiqueta.tenue("");
     private final JLabel lblDescripcion = new JLabel();
     private final CajaAviso cajaAcreditacion = new CajaAviso(Tema::verde);
+    private final GaleriaFotos fotos;
     private final JButton btnDetalle = AyudaVista.boton("Ver Detalle", false);
     private final JButton btnOfertar = AyudaVista.boton("Ofertar", true);
 
@@ -97,6 +99,7 @@ public class PanelMarketplace extends PanelNavegable {
     public PanelMarketplace(ContextoApp contexto, Navegador navegador) {
         this.controlador = contexto.profesional();
         this.navegador = navegador;
+        this.fotos = new GaleriaFotos(controlador::fotosDe, 78);
         setLayout(new BorderLayout());
         setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
 
@@ -233,7 +236,9 @@ public class PanelMarketplace extends PanelNavegable {
         izquierda(contenido, filaInsignia, 8);
         izquierda(contenido, lblTituloDetalle, 4);
         izquierda(contenido, lblZonaDetalle, 10);
-        izquierda(contenido, lblDescripcion, 14);
+        izquierda(contenido, lblDescripcion, 10);
+        izquierda(contenido, Etiqueta.tenue("Fotos de la avería"), 4);
+        izquierda(contenido, fotos, 14);
         izquierda(contenido, cajaAcreditacion, 0);
 
         JPanel botones = new JPanel();
@@ -389,6 +394,7 @@ public class PanelMarketplace extends PanelNavegable {
         }
         idSeleccionada = id;
         mostrarDetalle(porId.get(id));
+        fotos.cargar(id);
         TareaAsync.ejecutarSilencioso(() -> controlador.obtenerSolicitud(id), res -> {
             if (idSeleccionada != id) {
                 return;
@@ -410,6 +416,9 @@ public class PanelMarketplace extends PanelNavegable {
         if (!hay) {
             idSeleccionada = -1;
             solicitudActual = null;
+            if (fotos != null) {
+                fotos.limpiar();
+            }
             return;
         }
         lblCodigoDetalle.setText("Solicitud #" + r.idSolicitud());

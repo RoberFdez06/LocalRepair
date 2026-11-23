@@ -1,5 +1,7 @@
 package com.localrepair.views.profesional;
 
+import com.localrepair.dto.ContactoObraDTO;
+import com.localrepair.views.components.GaleriaFotos;
 import com.localrepair.views.components.Scroll;
 import com.localrepair.views.components.TextosEnum;
 import com.localrepair.controllers.ProfesionalController;
@@ -62,6 +64,7 @@ public class PanelObraActiva extends PanelNavegable {
     private static final List<EstadoSolicitud> CANCELABLES = List.of(EstadoSolicitud.CITA_CONFIRMADA,
         EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO, EstadoSolicitud.PENDIENTE_REPUESTO);
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     private record Carga(List<SolicitudAveria> obras, Map<Integer, String> categorias,
                          Map<Integer, Presupuesto> presupuestos, Map<Integer, Cita> citas) {
@@ -85,6 +88,13 @@ public class PanelObraActiva extends PanelNavegable {
     private final JButton btnAgenda = AyudaVista.boton("Agenda", false);
     private final Etiqueta lblSinAccion = Etiqueta.tenue("");
     private final Etiqueta valCategoria = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final Etiqueta lblMeta = Etiqueta.tenue("");
+    private final Etiqueta valCliente = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final javax.swing.JTextField valTelefono = new javax.swing.JTextField("-");
+    private final Etiqueta valDireccion = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final Etiqueta valNotas = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final JButton btnLlamar = AyudaVista.boton("Llamar cliente", false);
+    private final GaleriaFotos fotos;
     private final Etiqueta valVivienda = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
     private final Etiqueta valFranja = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
     private final Etiqueta valPresupuesto = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
@@ -103,6 +113,7 @@ public class PanelObraActiva extends PanelNavegable {
     public PanelObraActiva(ContextoApp contexto, Navegador navegador) {
         this.controlador = contexto.profesional();
         this.navegador = navegador;
+        this.fotos = new GaleriaFotos(controlador::fotosDe);
         setLayout(new BorderLayout(16, 0));
         setBorder(BorderFactory.createEmptyBorder(24, 28, 20, 28));
         add(crearLista(), BorderLayout.WEST);
@@ -235,9 +246,100 @@ public class PanelObraActiva extends PanelNavegable {
         JPanel centro = new JPanel(new BorderLayout(0, 12));
         centro.setOpaque(false);
         centro.add(rejilla, BorderLayout.NORTH);
-        centro.add(lblDescripcion, BorderLayout.CENTER);
+        JPanel medio = new JPanel();
+        medio.setOpaque(false);
+        medio.setLayout(new BoxLayout(medio, BoxLayout.Y_AXIS));
+        lblDescripcion.setAlignmentX(Component.LEFT_ALIGNMENT);
+        medio.add(lblDescripcion);
+        medio.add(AyudaVista.espacio(10));
+        Etiqueta tFotos = Etiqueta.tenue("Fotos de la avería");
+        tFotos.setAlignmentX(Component.LEFT_ALIGNMENT);
+        medio.add(tFotos);
+        medio.add(AyudaVista.espacio(6));
+        fotos.setAlignmentX(Component.LEFT_ALIGNMENT);
+        medio.add(fotos);
+        medio.add(AyudaVista.espacio(12));
+        medio.add(crearContacto());
+        centro.add(medio, BorderLayout.CENTER);
         t.add(centro, BorderLayout.CENTER);
         return t;
+    }
+
+    private JPanel crearContacto() {
+        JPanel caja = new JPanel(new BorderLayout(0, 10));
+        caja.setOpaque(false);
+        caja.setAlignmentX(Component.LEFT_ALIGNMENT);
+        caja.add(AyudaVista.seccion("Datos del cliente"), BorderLayout.NORTH);
+        valTelefono.setEditable(false);
+        valTelefono.setBorder(null);
+        valTelefono.setOpaque(false);
+        valTelefono.setFont(valCliente.getFont());
+        valTelefono.getAccessibleContext().setAccessibleName("Teléfono del cliente, se puede copiar");
+        JPanel rejilla = new JPanel(new GridLayout(2, 2, 16, 12));
+        rejilla.setOpaque(false);
+        rejilla.add(campoFicha("Cliente", valCliente));
+        JPanel tel = new JPanel();
+        tel.setOpaque(false);
+        tel.setLayout(new BoxLayout(tel, BoxLayout.Y_AXIS));
+        Etiqueta tTel = Etiqueta.tenue("Teléfono");
+        tTel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        valTelefono.setAlignmentX(Component.LEFT_ALIGNMENT);
+        tel.add(tTel);
+        tel.add(valTelefono);
+        rejilla.add(tel);
+        rejilla.add(campoFicha("Dirección", valDireccion));
+        rejilla.add(campoFicha("Notas de acceso", valNotas));
+        caja.add(rejilla, BorderLayout.CENTER);
+        btnLlamar.setVisible(false);
+        btnLlamar.addActionListener(e -> copiarTelefono());
+        JPanel pie = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        pie.setOpaque(false);
+        pie.add(btnLlamar);
+        caja.add(pie, BorderLayout.SOUTH);
+        return caja;
+    }
+
+    /** No se lanza ninguna llamada: se copia el número al portapapeles para marcarlo. */
+    private void copiarTelefono() {
+        String telefono = valTelefono.getText();
+        if (telefono == null || telefono.isBlank() || telefono.equals("-")) {
+            return;
+        }
+        try {
+            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                .setContents(new java.awt.datatransfer.StringSelection(telefono), null);
+            Dialogos.info(this, "Llamar al cliente", "Teléfono " + telefono + " copiado. Márcalo desde tu móvil.");
+        } catch (IllegalStateException e) {
+            Dialogos.info(this, "Llamar al cliente", "Teléfono del cliente: " + telefono);
+        }
+    }
+
+    private void cargarContacto(int idSolicitud) {
+        valCliente.setText("-");
+        valTelefono.setText("-");
+        valDireccion.setText("-");
+        valNotas.setText("-");
+        btnLlamar.setVisible(false);
+        TareaAsync.ejecutarSilencioso(() -> controlador.contactoDeSolicitud(idSolicitud), r -> {
+            if (actual == null || actual.getIdSolicitud() != idSolicitud) {
+                return;
+            }
+            if (r.esFallo()) {
+                lblMeta.setText("Datos del cliente no disponibles");
+                return;
+            }
+            ContactoObraDTO c = r.valor();
+            valCliente.setText(c.nombreCompleto());
+            valVivienda.setText(c.aliasVivienda() == null || c.aliasVivienda().isBlank() ? "-" : c.aliasVivienda());
+            lblMeta.setText(valVivienda.getText() + " · " + c.nombreCompleto());
+            boolean hayTelefono = c.telefono() != null && !c.telefono().isBlank();
+            valTelefono.setText(hayTelefono ? c.telefono() : "-");
+            valTelefono.setCaretPosition(0);
+            valDireccion.setText(AyudaVista.html(c.direccionCompleta(), 200));
+            valNotas.setText(c.notasAcceso() == null || c.notasAcceso().isBlank() ? "-"
+                : AyudaVista.html(c.notasAcceso(), 200));
+            btnLlamar.setVisible(hayTelefono);
+        });
     }
 
     private static JPanel campoFicha(String titulo, Etiqueta valor) {
@@ -281,12 +383,18 @@ public class PanelObraActiva extends PanelNavegable {
                     }
                 }
             }
-            // Solo se conoce la franja de las citas de hoy: la agenda se consulta por dia.
-            Resultado<List<Cita>> ra = controlador.miAgenda(LocalDate.now());
-            if (ra.ok()) {
-                for (Cita c : ra.valor()) {
-                    pres.values().stream().filter(p -> p.getIdPresupuesto() == c.getIdPresupuesto()).findFirst()
-                        .ifPresent(p -> cit.put(p.getIdSolicitud(), c));
+            // Citas del mes anterior, el actual y el siguiente, para saber la franja de cada obra.
+            java.time.YearMonth hoy = java.time.YearMonth.now();
+            for (java.time.YearMonth mes : List.of(hoy.minusMonths(1), hoy, hoy.plusMonths(1))) {
+                Resultado<List<Cita>> ra = controlador.miAgendaMes(mes);
+                if (ra.ok()) {
+                    for (Cita c : ra.valor()) {
+                        if (c.getEstado() == com.localrepair.enums.EstadoCita.CANCELADA) {
+                            continue;
+                        }
+                        pres.values().stream().filter(p -> p.getIdPresupuesto() == c.getIdPresupuesto()).findFirst()
+                            .ifPresent(p -> cit.put(p.getIdSolicitud(), c));
+                    }
                 }
             }
             return Resultado.ok(new Carga(obras.valor(), cats, pres, cit));
@@ -329,7 +437,8 @@ public class PanelObraActiva extends PanelNavegable {
         lblTitulo.setText(AyudaVista.html("Intervención #" + obra.getIdSolicitud() + " — " + obra.getTitulo(), 460));
         filaMeta.removeAll();
         filaMeta.add(new InsigniaUrgencia(obra.getUrgencia()));
-        filaMeta.add(Etiqueta.tenue("Vivienda #" + obra.getIdVivienda() + " · Cliente #" + obra.getIdCliente()));
+        lblMeta.setText("Cargando datos del cliente...");
+        filaMeta.add(lblMeta);
         filaMeta.add(btnAgenda);
         filaMeta.revalidate();
         filaMeta.repaint();
@@ -338,10 +447,10 @@ public class PanelObraActiva extends PanelNavegable {
             + "</b> · Transiciones secuenciales.</html>");
 
         valCategoria.setText(categorias.getOrDefault(obra.getIdCategoria(), "-"));
-        valVivienda.setText("Vivienda #" + obra.getIdVivienda());
+        valVivienda.setText("-");
         Cita cita = citas.get(obra.getIdSolicitud());
-        valFranja.setText(cita == null ? "-" : cita.getHoraInicio().format(FORMATO_HORA) + " - "
-            + cita.getHoraFin().format(FORMATO_HORA));
+        valFranja.setText(cita == null ? "-" : cita.getFechaIntervencion().format(FORMATO_FECHA) + ", "
+            + cita.getHoraInicio().format(FORMATO_HORA) + " - " + cita.getHoraFin().format(FORMATO_HORA));
         Presupuesto p = presupuestos.get(obra.getIdSolicitud());
         valPresupuesto.setText(p == null ? "-" : AyudaVista.euros(p.getImporteTotal()));
         BigDecimal neto = p == null ? null : p.getImporteTotal().subtract(p.getComisionPlataforma());
@@ -351,6 +460,8 @@ public class PanelObraActiva extends PanelNavegable {
 
         configurarAcciones(obra.getEstado());
         if (cambia) {
+            fotos.cargar(obra.getIdSolicitud());
+            cargarContacto(obra.getIdSolicitud());
             chat.reiniciar(obra);
         }
     }

@@ -4,6 +4,7 @@ import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
+import com.localrepair.views.components.GaleriaFotos;
 import com.localrepair.views.components.InsigniaEstado;
 import com.localrepair.views.components.InsigniaUrgencia;
 import com.localrepair.views.components.TablaFiltrable;
@@ -27,6 +28,8 @@ class PanelDisputas extends JPanel {
     private final TablaFiltrable tabla = new TablaFiltrable("ID", "Avería", "Urgencia", "Estado", "Creada");
     private final Map<String, SolicitudAveria> porId = new HashMap<>();
     private final Etiqueta aviso = Etiqueta.tenue("Cargando disputas...");
+    private final GaleriaFotos fotos;
+    private int fotosMostradas = -1;
     private final JButton btnReembolsar = new JButton("Reembolsar al cliente");
     private final JButton btnLiberar = new JButton("Liberar pago al profesional");
 
@@ -34,6 +37,7 @@ class PanelDisputas extends JPanel {
         super(new BorderLayout(0, 10));
         this.contexto = contexto;
         this.alContar = alContar;
+        this.fotos = new GaleriaFotos(contexto.admin()::fotosDe);
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
         tabla.setPlaceholderFiltro("Filtrar disputas...");
@@ -53,7 +57,15 @@ class PanelDisputas extends JPanel {
         btnLiberar.addActionListener(e -> resolver(false));
         botones.add(btnReembolsar);
         botones.add(btnLiberar);
-        add(botones, BorderLayout.SOUTH);
+        JPanel pie = new JPanel(new BorderLayout(0, 10));
+        pie.setOpaque(false);
+        JPanel bloqueFotos = new JPanel(new BorderLayout(0, 4));
+        bloqueFotos.setOpaque(false);
+        bloqueFotos.add(Etiqueta.tenue("Fotos de la avería seleccionada"), BorderLayout.NORTH);
+        bloqueFotos.add(fotos, BorderLayout.CENTER);
+        pie.add(bloqueFotos, BorderLayout.CENTER);
+        pie.add(botones, BorderLayout.SOUTH);
+        add(pie, BorderLayout.SOUTH);
         actualizarBotones();
     }
 
@@ -80,7 +92,15 @@ class PanelDisputas extends JPanel {
     }
 
     private void actualizarBotones() {
-        boolean hay = tabla.filaSeleccionada() != null;
+        Object[] seleccion = tabla.filaSeleccionada();
+        boolean hay = seleccion != null;
+        SolicitudAveria elegida = hay ? porId.get(seleccion[0].toString()) : null;
+        if (elegida == null) {
+            fotos.limpiar();
+        } else if (elegida.getIdSolicitud() != fotosMostradas) {
+            fotos.cargar(elegida.getIdSolicitud());
+        }
+        fotosMostradas = elegida == null ? -1 : elegida.getIdSolicitud();
         btnReembolsar.setEnabled(hay);
         btnLiberar.setEnabled(hay);
     }
