@@ -69,3 +69,10 @@ El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al 
 - **Servicios sin pantalla (comprobado el 16/11/2026)**: existen en servicios y controladores pero ninguna vista los usa: gestión de categorías por el administrador (CU-22, RF-29), mensajería entre cliente y profesional (RF-31), reprogramar cita, cambiar contraseña con sesión iniciada y editar el perfil del cliente. Quedan como P2.
 - **Tasa de aceptación de la IA (RF-27)**: `auditoria_ia.aceptado_por_usuario` guarda siempre el valor por defecto. Nadie llama a `AuditoriaIADAO.actualizarAceptado`, así que la métrica aún no refleja decisiones reales. Queda como P2.
 - **Triaje y redacción con IA**: tras corregir el cableado, `SolicitudService` y `PresupuestoService` usan el proveedor de `ai.provider` igual que ServiBot.
+
+## 6. Franjas y validaciones de entrada (23/11/2026)
+
+- **Reprogramar cita**: ahora exige la misma franja que reservar. Jornada de 08:00 a 20:00 y duración de 1 a 8 horas. La regla está en un solo sitio, `services/FranjaHoraria`. Antes solo pedía fecha futura e inicio antes que fin.
+- **Login**: valida el formato del email antes de consultar la base de datos.
+- **Registro**: limita nombre a 100, apellidos a 100 y email a 150 caracteres, como el DDL.
+- Decisiones derivadas de la sección 1.8 del v1 (datos incorrectos y valores fuera de rango).

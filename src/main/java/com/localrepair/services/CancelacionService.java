@@ -174,7 +174,7 @@ public class CancelacionService {
     // CU-11. Gratis si faltan más de 24 h para la cita actual; con menos hay que cancelar (RN-07).
     public Cita reprogramarCita(int idSolicitud, LocalDate nuevaFecha, LocalTime nuevoInicio, LocalTime nuevoFin) {
         Usuario u = Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL);
-        validarFranja(nuevaFecha, nuevoInicio, nuevoFin);
+        FranjaHoraria.validar(nuevaFecha, nuevoInicio, nuevoFin);
         Cita cita;
         Connection c = TransaccionUtil.abrir();
         try {
@@ -279,18 +279,6 @@ public class CancelacionService {
         cancelacion.setPorcentajeRetencion(BigDecimal.ZERO);
         cancelacion.setImporteRetenido(BigDecimal.ZERO);
         return cancelacion;
-    }
-
-    private void validarFranja(LocalDate fecha, LocalTime inicio, LocalTime fin) {
-        if (fecha == null || inicio == null || fin == null) {
-            throw new ValidationException("Indica la fecha, la hora de inicio y la hora de fin.");
-        }
-        if (!inicio.isBefore(fin)) {
-            throw new ValidationException("La hora de inicio debe ser anterior a la hora de fin.");
-        }
-        if (!fecha.atTime(inicio).isAfter(LocalDateTime.now())) {
-            throw new ValidationException("No se puede mover la cita a una fecha u hora pasada.");
-        }
     }
 
     private void exigirProfesionalAsignado(Usuario pro, Presupuesto p) {

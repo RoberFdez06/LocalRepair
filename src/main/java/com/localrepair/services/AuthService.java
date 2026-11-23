@@ -36,6 +36,13 @@ public class AuthService {
     static final int PASSWORD_MAX_BYTES = 71;
     static final int COSTE_BCRYPT = 12;
     private static final String MSG_LOGIN = "Correo o contraseña incorrectos.";
+    private static final String MSG_EMAIL_FORMATO = "El correo electrónico no tiene un formato válido.";
+    // Tamaños de columna del DDL del v1.
+    static final int NOMBRE_MAX = 100;
+    static final int APELLIDOS_MAX = 100;
+    static final int EMAIL_MAX = 150;
+    static final int DIRECCION_MAX = 255;
+    static final int CODIGO_POSTAL_MAX = 10;
     private static final String MSG_DUPLICADO = "Ya existe una cuenta con ese correo. Prueba a recuperar la contraseña.";
 
     private final UsuarioDAO usuarioDAO;
@@ -57,11 +64,12 @@ public class AuthService {
         if (dto == null) {
             throw new ValidationException("Faltan los datos del registro.");
         }
-        Validador.exigirNoVacio("nombre", dto.nombre());
-        Validador.exigirNoVacio("apellidos", dto.apellidos());
-        Validador.exigirNoVacio("correo electrónico", dto.email());
+        // Longitudes máximas según el DDL del v1 (usuarios, clientes y profesionales).
+        Validador.exigirTexto("nombre", dto.nombre(), NOMBRE_MAX);
+        Validador.exigirTexto("apellidos", dto.apellidos(), APELLIDOS_MAX);
+        Validador.exigirTexto("correo electrónico", dto.email(), EMAIL_MAX);
         if (!Validador.esEmailValido(dto.email())) {
-            throw new ValidationException("El correo electrónico no tiene un formato válido.");
+            throw new ValidationException(MSG_EMAIL_FORMATO);
         }
         validarPassword(dto.password());
         if (dto.rol() != RolUsuario.CLIENTE && dto.rol() != RolUsuario.PROFESIONAL) {
@@ -72,12 +80,17 @@ public class AuthService {
             if (!Validador.esTelefonoValido(dto.telefono())) {
                 throw new ValidationException("El teléfono solo puede tener números (9 a 15 dígitos).");
             }
+            // La dirección principal es opcional, pero si viene no puede pasar de VARCHAR(255).
+            if (dto.direccionPrincipal() != null && dto.direccionPrincipal().trim().length() > DIRECCION_MAX) {
+                throw new ValidationException("El campo \"dirección principal\" admite como máximo "
+                    + DIRECCION_MAX + " caracteres.");
+            }
         } else {
             Validador.exigirTarifaValida(dto.tarifaHoraBase());
             if (dto.radioCoberturaKm() == null || dto.radioCoberturaKm() <= 0) {
                 throw new ValidationException("El radio de cobertura debe ser mayor que cero.");
             }
-            Validador.exigirNoVacio("código postal base", dto.codigoPostalBase());
+            Validador.exigirTexto("código postal base", dto.codigoPostalBase(), CODIGO_POSTAL_MAX);
         }
 
         String email = dto.email().trim().toLowerCase();
@@ -136,6 +149,11 @@ public class AuthService {
     public Usuario login(String email, String password) {
         if (email == null || email.isBlank() || password == null || password.isEmpty()) {
             throw new ValidationException("Introduce el correo y la contraseña.");
+        }
+        // Sección 1.8: el formato se valida antes de llegar al DAO. Solo habla del formato,
+        // no dice si la cuenta existe.
+        if (!Validador.esEmailValido(email)) {
+            throw new ValidationException(MSG_EMAIL_FORMATO);
         }
         Usuario usuario = usuarioDAO.buscarPorEmail(email.trim().toLowerCase()).orElse(null);
         if (usuario == null) {

@@ -23,6 +23,7 @@ import com.localrepair.services.AsistenteService;
 import com.localrepair.services.CancelacionService;
 import com.localrepair.services.CategoriaService;
 import com.localrepair.services.EstadoObraService;
+import com.localrepair.services.FranjaHoraria;
 import com.localrepair.services.PresupuestoService;
 import com.localrepair.services.SolicitudService;
 import com.localrepair.services.UsuarioService;
@@ -35,6 +36,10 @@ import java.time.LocalTime;
 import java.util.List;
 
 public class ProfesionalController {
+    // Jornada de la agenda. La vista la lee de aquí para pintar el mismo horario que valida el servicio.
+    public static final LocalTime INICIO_JORNADA = FranjaHoraria.INICIO_JORNADA;
+    public static final LocalTime FIN_JORNADA = FranjaHoraria.FIN_JORNADA;
+
     private static final String MENSAJE_MODO_MANUAL =
         "El asistente no está disponible ahora. Puedes continuar en modo manual; no se ha perdido nada de lo escrito.";
 

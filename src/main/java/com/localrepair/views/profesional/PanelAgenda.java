@@ -58,8 +58,8 @@ public class PanelAgenda extends PanelNavegable {
     private static final Locale ES = new Locale("es", "ES");
     private static final DateTimeFormatter FORMATO_TITULO = DateTimeFormatter.ofPattern("EEEE, dd/MM/yyyy", ES);
     private static final DateTimeFormatter FORMATO_HORA = DateTimeFormatter.ofPattern("HH:mm");
-    private static final LocalTime INICIO_JORNADA = LocalTime.of(8, 0);
-    private static final LocalTime FIN_JORNADA = LocalTime.of(18, 0);
+    private static final LocalTime INICIO_JORNADA = ProfesionalController.INICIO_JORNADA;
+    private static final LocalTime FIN_JORNADA = ProfesionalController.FIN_JORNADA;
     private static final int COLUMNA_ACCION = 3;
 
     /** Una cita con los datos de su solicitud (puede ser null si no se pudo leer). */
@@ -414,7 +414,7 @@ public class PanelAgenda extends PanelNavegable {
         };
     }
 
-    /** Linea horaria 08:00-18:00: cada cita es un bloque cuyo ancho es su duracion. */
+    /** Linea horaria de la jornada: cada cita es un bloque cuyo ancho es su duracion. */
     private static final class LineaHoraria extends JPanel {
         private static final int MARGEN = 14;
         private List<CitaDelDia> citas = List.of();
@@ -445,8 +445,8 @@ public class PanelAgenda extends PanelNavegable {
             int yBarra = 24;
             int altoBarra = 30;
             g.setStroke(new BasicStroke(1f));
-            for (int h = 8; h <= 18; h++) {
-                int x = MARGEN + (h - 8) * 60 * ancho / total;
+            for (int h = INICIO_JORNADA.getHour(); h <= FIN_JORNADA.getHour(); h++) {
+                int x = MARGEN + (h - INICIO_JORNADA.getHour()) * 60 * ancho / total;
                 g.setColor(Tema.borde());
                 g.drawLine(x, yBarra - 4, x, yBarra + altoBarra + 6);
                 g.setColor(Tema.textoTenue());

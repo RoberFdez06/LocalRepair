@@ -1,7 +1,6 @@
 package com.localrepair.services;
 
 import java.sql.Connection;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -39,10 +38,6 @@ import com.localrepair.security.Rbac;
 public class AgendaService {
 
     private static final Logger LOG = LoggerConfig.getLogger(AgendaService.class);
-    private static final LocalTime INICIO_JORNADA = LocalTime.of(8, 0);
-    private static final LocalTime FIN_JORNADA = LocalTime.of(20, 0);
-    private static final long DURACION_MIN_HORAS = 1;
-    private static final long DURACION_MAX_HORAS = 8;
     private static final String MENSAJE_CONFLICTO =
         "La franja horaria seleccionada ya no está disponible. Por favor, elija otro horario.";
 
@@ -70,7 +65,7 @@ public class AgendaService {
     // Orden de bloqueo: solicitud, presupuesto y citas del profesional (el mismo en todos los servicios).
     public Cita reservarCita(int idPresupuesto, LocalDate fecha, LocalTime inicio, LocalTime fin) {
         Usuario cliente = Rbac.exigirRol(RolUsuario.CLIENTE);
-        validarFranja(fecha, inicio, fin);
+        FranjaHoraria.validar(fecha, inicio, fin);
         Presupuesto previo = comprobarVigenciaPresupuesto(idPresupuesto);
         Cita cita = ejecutarReservaTransaccional(cliente, previo, idPresupuesto, fecha, inicio, fin);
         LOG.info("Cita reservada: id " + cita.getIdCita() + ", solicitud " + previo.getIdSolicitud());
@@ -155,7 +150,7 @@ public class AgendaService {
         List<Cita> citas = citaDAO.listarPorProfesional(idProfesional, fecha);
         LocalDateTime ahora = LocalDateTime.now();
         List<FranjaDTO> franjas = new ArrayList<>();
-        for (LocalTime h = INICIO_JORNADA; h.isBefore(FIN_JORNADA); h = h.plusHours(1)) {
+        for (LocalTime h = FranjaHoraria.INICIO_JORNADA; h.isBefore(FranjaHoraria.FIN_JORNADA); h = h.plusHours(1)) {
             LocalTime finTramo = h.plusHours(1);
             boolean pasada = !fecha.atTime(h).isAfter(ahora);
             boolean libre = !pasada && !chocaCon(citas, h, finTramo);
@@ -181,27 +176,6 @@ public class AgendaService {
     public List<Cita> misCitas() {
         Usuario u = Rbac.exigirRol(RolUsuario.CLIENTE);
         return citaDAO.listarPorCliente(u.getIdUsuario());
-    }
-
-    private void validarFranja(LocalDate fecha, LocalTime inicio, LocalTime fin) {
-        if (fecha == null || inicio == null || fin == null) {
-            throw new ValidationException("Indica la fecha, la hora de inicio y la hora de fin.");
-        }
-        if (!inicio.isBefore(fin)) {
-            throw new ValidationException("La hora de inicio debe ser anterior a la hora de fin.");
-        }
-        if (inicio.isBefore(INICIO_JORNADA) || fin.isAfter(FIN_JORNADA)) {
-            throw new ValidationException("La cita debe estar dentro de la jornada, de " + INICIO_JORNADA
-                + " a " + FIN_JORNADA + ".");
-        }
-        long minutos = Duration.between(inicio, fin).toMinutes();
-        if (minutos < DURACION_MIN_HORAS * 60 || minutos > DURACION_MAX_HORAS * 60) {
-            throw new ValidationException("La cita debe durar entre " + DURACION_MIN_HORAS + " y "
-                + DURACION_MAX_HORAS + " horas.");
-        }
-        if (!fecha.atTime(inicio).isAfter(LocalDateTime.now())) {
-            throw new ValidationException("No se puede reservar una cita en una fecha u hora pasada.");
-        }
     }
 
     // Un profesional congelado o bloqueado no acepta trabajos nuevos (RN-04, CU-23 E-01).
