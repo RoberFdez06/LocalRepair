@@ -94,7 +94,7 @@ public class PanelDashboard extends PanelPagina {
         tabla.setAnchoColumna(4, 200);
         tabla.setAnchoColumna(6, 90);
         tabla.setAnchoColumna(5, 60);
-        tabla.setAnchoColumna(7, 110);
+        tabla.setAnchoColumna(7, 140);
         ColumnaAccion.instalar(tabla, 7,
             o -> ((SolicitudAveria) o).getEstado() == EstadoSolicitud.PRESUPUESTADA ? "Comparar" : "Ver en libro",
             o -> ((SolicitudAveria) o).getEstado() == EstadoSolicitud.PRESUPUESTADA,

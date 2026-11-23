@@ -52,8 +52,7 @@ class DialogoValorar extends JDialog {
         comentario.setLineWrap(true);
         comentario.setWrapStyleWord(true);
         comentario.getAccessibleContext().setAccessibleName("Comentario");
-        JScrollPane scroll = new JScrollPane(comentario);
-        Scroll.configurar(scroll);
+        JScrollPane scroll = Scroll.redondo(comentario);
         Etiqueta lblComentario = new Etiqueta("Comentario (opcional)", Etiqueta.Estilo.NEGRITA);
         error.setForeground(com.localrepair.views.components.Tema.rojoUrgencia());
         for (JComponent c : new JComponent[] {titulo, sub, estrellas, lblComentario, scroll, error}) {

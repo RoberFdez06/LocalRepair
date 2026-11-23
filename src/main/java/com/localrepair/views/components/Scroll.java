@@ -23,6 +23,17 @@ public final class Scroll {
         return configurar(new JScrollPane(vista));
     }
 
+    /** Scroll con borde y esquinas redondeadas para tablas, listas y áreas de texto. */
+    public static JScrollPane redondo(Component vista) {
+        return new ScrollRedondo(vista);
+    }
+
+    /** Igual que {@link #redondo(Component)} sin barra horizontal. */
+    public static JScrollPane redondoVertical(Component vista) {
+        return new ScrollRedondo(vista, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+    }
+
     /** Aplica velocidad normal y el reenvío de la rueda al scroll exterior. */
     public static JScrollPane configurar(JScrollPane scroll) {
         JScrollBar vertical = scroll.getVerticalScrollBar();

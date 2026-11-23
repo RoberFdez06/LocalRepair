@@ -2,14 +2,16 @@ package com.localrepair.views.cliente;
 
 import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.TablaFiltrable;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import javax.swing.JButton;
-import javax.swing.JLabel;
+import javax.swing.JPanel;
 import javax.swing.JTable;
-import javax.swing.border.EmptyBorder;
 import javax.swing.table.TableCellRenderer;
 
 /** Columna de tabla con un boton por fila. El valor de la celda es el objeto de la fila. */
@@ -27,22 +29,37 @@ final class ColumnaAccion {
         JTable t = tabla.getTabla();
         JButton boton = new JButton();
         boton.setFocusable(false);
-        JLabel vacio = new JLabel();
-        vacio.setBorder(new EmptyBorder(0, 0, 0, 0));
-        TableCellRenderer renderer = (tb, valor, sel, foco, fila, col) -> {
-            String texto = textoBoton.apply(valor);
-            if (texto == null) {
-                return vacio;
+        boton.setMargin(new Insets(3, 12, 3, 12));
+        // El renderer es un componente para que JTable.updateUI lo actualice al cambiar de tema.
+        class Celda extends JPanel implements TableCellRenderer {
+            Celda() {
+                // GridBagLayout sin relleno: el boton conserva su tamaño natural y queda centrado en vertical.
+                super(new GridBagLayout());
+                GridBagConstraints pos = new GridBagConstraints();
+                pos.anchor = GridBagConstraints.WEST;
+                pos.weightx = 1;
+                pos.insets = new Insets(0, 12, 0, 12);
+                add(boton, pos);
             }
-            boton.setText(texto);
-            if (destacado.apply(valor)) {
-                Botones.primario(boton);
-            } else {
-                Botones.secundario(boton);
+
+            @Override
+            public java.awt.Component getTableCellRendererComponent(JTable tb, Object valor, boolean sel,
+                                                                    boolean foco, int fila, int col) {
+                setBackground(sel ? tb.getSelectionBackground() : tb.getBackground());
+                String texto = textoBoton.apply(valor);
+                boton.setVisible(texto != null);
+                if (texto != null) {
+                    boton.setText(texto);
+                    if (destacado.apply(valor)) {
+                        Botones.primario(boton);
+                    } else {
+                        Botones.secundario(boton);
+                    }
+                }
+                return this;
             }
-            return boton;
-        };
-        tabla.setRenderer(columna, renderer);
+        }
+        tabla.setRenderer(columna, new Celda());
         t.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {

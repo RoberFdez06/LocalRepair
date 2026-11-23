@@ -113,9 +113,7 @@ public class TablaFiltrable extends JPanel {
             }
         });
 
-        JScrollPane scroll = new JScrollPane(tabla);
-        Scroll.configurar(scroll);
-        scroll.setBorder(new BordeTema());
+        JScrollPane scroll = Scroll.redondo(tabla);
         add(filtroTexto, BorderLayout.NORTH);
         add(scroll, BorderLayout.CENTER);
     }

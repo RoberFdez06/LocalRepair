@@ -13,7 +13,6 @@ import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.PanelNavegable;
-import com.localrepair.views.components.BordeTema;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -137,10 +136,7 @@ public class PanelObraActiva extends PanelNavegable {
                 mostrarObra(listaObras.getSelectedValue());
             }
         });
-        JScrollPane sp = new JScrollPane(listaObras, JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-            JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        Scroll.configurar(sp);
-        sp.setBorder(new BordeTema());
+        JScrollPane sp = Scroll.redondoVertical(listaObras);
         JPanel centro = new JPanel(new BorderLayout());
         centro.setOpaque(false);
         centro.add(sp, BorderLayout.CENTER);
@@ -433,7 +429,7 @@ public class PanelObraActiva extends PanelNavegable {
         panel.add(new JLabel("<html><body style='width:320px'>Indica el motivo. Si marcas la cancelación como "
             + "justificada, no cuenta para la congelación preventiva, pero un administrador puede revisarla."
             + "</body></html>"), BorderLayout.NORTH);
-        panel.add(Scroll.crear(motivo), BorderLayout.CENTER);
+        panel.add(Scroll.redondo(motivo), BorderLayout.CENTER);
         panel.add(justificada, BorderLayout.SOUTH);
         String[] opciones = {"Cancelar obra", "Volver"};
         int r = JOptionPane.showOptionDialog(this, panel, "Cancelar obra #" + id, JOptionPane.DEFAULT_OPTION,
@@ -614,11 +610,8 @@ public class PanelObraActiva extends PanelNavegable {
             JPanel envol = new JPanel(new BorderLayout());
             envol.setOpaque(false);
             envol.add(mensajes, BorderLayout.NORTH);
-            scroll = new JScrollPane(envol);
-            Scroll.configurar(scroll);
-            scroll.setBorder(new BordeTema());
+            scroll = Scroll.redondo(envol);
             scroll.getViewport().setOpaque(false);
-            scroll.setOpaque(false);
             add(scroll, BorderLayout.CENTER);
 
             chips.setOpaque(false);

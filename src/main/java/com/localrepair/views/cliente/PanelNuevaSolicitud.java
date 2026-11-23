@@ -171,8 +171,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
             java.util.Set.of(KeyStroke.getKeyStroke("TAB")));
         txtDescripcion.setFocusTraversalKeys(java.awt.KeyboardFocusManager.BACKWARD_TRAVERSAL_KEYS,
             java.util.Set.of(KeyStroke.getKeyStroke("shift TAB")));
-        JScrollPane scrollDescripcion = new JScrollPane(txtDescripcion);
-        Scroll.configurar(scrollDescripcion);
+        JScrollPane scrollDescripcion = Scroll.redondo(txtDescripcion);
         scrollDescripcion.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
 
         // Categoria

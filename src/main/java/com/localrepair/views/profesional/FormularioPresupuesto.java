@@ -15,7 +15,6 @@ import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.CampoValidado;
-import com.localrepair.views.components.BordeTema;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -185,10 +184,8 @@ public class FormularioPresupuesto extends PanelNavegable {
             }
         });
         tablaMateriales.getAccessibleContext().setAccessibleName("Materiales y repuestos");
-        JScrollPane sp = new JScrollPane(tablaMateriales);
-        Scroll.configurar(sp);
+        JScrollPane sp = Scroll.redondo(tablaMateriales);
         sp.setPreferredSize(new Dimension(300, 140));
-        sp.setBorder(new BordeTema());
         t.add(sp, BorderLayout.CENTER);
         return t;
     }
@@ -205,9 +202,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         txtNotas.setWrapStyleWord(true);
         txtNotas.getAccessibleContext().setAccessibleName("Notas técnicas");
         txtNotas.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
-        JScrollPane sp = new JScrollPane(txtNotas);
-        Scroll.configurar(sp);
-        sp.setBorder(new BordeTema());
+        JScrollPane sp = Scroll.redondo(txtNotas);
         t.add(sp, BorderLayout.CENTER);
         t.add(lblAvisoNotas, BorderLayout.SOUTH);
         lblAvisoNotas.setVisible(false);

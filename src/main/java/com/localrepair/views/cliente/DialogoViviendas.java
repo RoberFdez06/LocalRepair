@@ -151,8 +151,7 @@ class DialogoViviendas extends JDialog {
             notas.setLineWrap(true);
             notas.setWrapStyleWord(true);
             notas.getAccessibleContext().setAccessibleName("Notas de acceso");
-            JScrollPane scrollNotas = new JScrollPane(notas);
-            Scroll.configurar(scrollNotas);
+            JScrollPane scrollNotas = Scroll.redondo(notas);
             for (JComponent c : new JComponent[] {alias, direccion, codigoPostal, poblacion, lblNotas, scrollNotas}) {
                 c.setAlignmentX(LEFT_ALIGNMENT);
                 cuerpo.add(c);

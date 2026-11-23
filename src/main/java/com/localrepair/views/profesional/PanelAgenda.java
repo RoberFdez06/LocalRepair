@@ -580,6 +580,8 @@ public class PanelAgenda extends PanelNavegable {
         RendererAccion() {
             super(new FlowLayout(FlowLayout.LEFT, 12, 0));
             boton.setFocusable(false);
+            boton.setMargin(new java.awt.Insets(3, 12, 3, 12));
+            com.localrepair.views.components.Botones.secundario(boton);
         }
 
         @Override
