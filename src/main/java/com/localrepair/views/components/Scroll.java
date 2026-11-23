@@ -35,13 +35,16 @@ public final class Scroll {
     }
 
     private static void alRueda(JScrollPane scroll, MouseWheelEvent e) {
-        if (e.isConsumed() || e.getScrollType() != MouseWheelEvent.WHEEL_UNIT_SCROLL) {
+        if (e.isConsumed()) {
             return;
         }
         JScrollBar barra = e.isShiftDown() ? scroll.getHorizontalScrollBar() : scroll.getVerticalScrollBar();
         double giro = e.getPreciseWheelRotation();
         if (giro != 0 && barra.isVisible() && puedeMover(barra, giro)) {
-            double paso = giro * LINEAS_POR_PASO * barra.getUnitIncrement(giro > 0 ? 1 : -1);
+            int direccion = giro > 0 ? 1 : -1;
+            double paso = e.getScrollType() == MouseWheelEvent.WHEEL_BLOCK_SCROLL
+                    ? direccion * barra.getBlockIncrement(direccion)
+                    : giro * LINEAS_POR_PASO * barra.getUnitIncrement(direccion);
             int destino = barra.getValue() + (int) Math.round(paso);
             int maximo = barra.getMaximum() - barra.getVisibleAmount();
             barra.setValue(Math.max(barra.getMinimum(), Math.min(maximo, destino)));
