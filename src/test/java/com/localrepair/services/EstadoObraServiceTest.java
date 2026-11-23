@@ -108,6 +108,26 @@ class EstadoObraServiceTest {
     }
 
     @Test
+    void elAvisoAlClienteUsaNombresLegibles() {
+        obra.setEstado(EstadoSolicitud.EN_CAMINO);
+
+        service.avanzarEstado(ID_SOLICITUD, EstadoSolicitud.EN_PROCESO);
+
+        String texto = notificacionDAO.enviadas.get(0).getMensaje();
+        assertTrue(texto.contains("ha pasado de En camino a En proceso"), texto);
+        assertTrue(!texto.contains("_"), texto);
+    }
+
+    @Test
+    void elErrorDeSaltoDeEstadoUsaNombresLegibles() {
+        obra.setEstado(EstadoSolicitud.EN_CAMINO);
+
+        InvalidStateTransitionException e = assertThrows(InvalidStateTransitionException.class,
+            () -> service.avanzarEstado(ID_SOLICITUD, EstadoSolicitud.FINALIZADO));
+        assertEquals("No se puede pasar de En camino a Finalizado.", e.getMessage());
+    }
+
+    @Test
     void saltarDeEnCaminoAFinalizadoSeDeniega() {
         obra.setEstado(EstadoSolicitud.EN_CAMINO);
 

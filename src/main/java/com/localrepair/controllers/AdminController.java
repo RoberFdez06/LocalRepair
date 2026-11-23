@@ -1,6 +1,7 @@
 package com.localrepair.controllers;
 
 import com.localrepair.dto.AcreditacionPendienteDTO;
+import com.localrepair.dto.ContactoObraDTO;
 import com.localrepair.dto.MetricasDashboardDTO;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.enums.RolUsuario;
@@ -16,8 +17,10 @@ import com.localrepair.services.AcreditacionService;
 import com.localrepair.services.AdminService;
 import com.localrepair.services.AuditoriaIAService;
 import com.localrepair.services.CategoriaService;
+import com.localrepair.services.ContactoObraService;
 import com.localrepair.services.PagoService;
 import com.localrepair.services.PenalizacionService;
+import com.localrepair.services.SolicitudService;
 import com.localrepair.services.ValoracionService;
 import java.math.BigDecimal;
 import java.util.List;
@@ -30,11 +33,14 @@ public class AdminController {
     private final PagoService pagoService;
     private final AuditoriaIAService auditoriaIAService;
     private final ValoracionService valoracionService;
+    private final SolicitudService solicitudService;
+    private final ContactoObraService contactoObraService;
 
     public AdminController(AcreditacionService acreditacionService, CategoriaService categoriaService,
                            AdminService adminService, PenalizacionService penalizacionService,
                            PagoService pagoService, AuditoriaIAService auditoriaIAService,
-                           ValoracionService valoracionService) {
+                           ValoracionService valoracionService, SolicitudService solicitudService,
+                           ContactoObraService contactoObraService) {
         this.acreditacionService = acreditacionService;
         this.categoriaService = categoriaService;
         this.adminService = adminService;
@@ -42,6 +48,17 @@ public class AdminController {
         this.pagoService = pagoService;
         this.auditoriaIAService = auditoriaIAService;
         this.valoracionService = valoracionService;
+        this.solicitudService = solicitudService;
+        this.contactoObraService = contactoObraService;
+    }
+
+    // Constructor anterior, sin SolicitudService ni ContactoObraService: crea unos por defecto.
+    public AdminController(AcreditacionService acreditacionService, CategoriaService categoriaService,
+                           AdminService adminService, PenalizacionService penalizacionService,
+                           PagoService pagoService, AuditoriaIAService auditoriaIAService,
+                           ValoracionService valoracionService) {
+        this(acreditacionService, categoriaService, adminService, penalizacionService, pagoService,
+            auditoriaIAService, valoracionService, new SolicitudService(), new ContactoObraService());
     }
 
     // Constructor anterior, sin ValoracionService: crea uno por defecto.
@@ -151,6 +168,15 @@ public class AdminController {
 
     public Resultado<Void> resolverDisputa(int idSolicitud, boolean reembolsar, String motivo) {
         return Resultado.ejecutarVoid(() -> pagoService.resolverDisputa(idSolicitud, reembolsar, motivo));
+    }
+
+    // Para mediar: fotos de la avería y datos de contacto del cliente.
+    public Resultado<List<String>> fotosDe(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.fotosDe(idSolicitud));
+    }
+
+    public Resultado<ContactoObraDTO> contactoDeSolicitud(int idSolicitud) {
+        return Resultado.ejecutar(() -> contactoObraService.contactoDeSolicitud(idSolicitud));
     }
 
     // Dashboard y auditoría de IA

@@ -49,6 +49,7 @@ class CancelacionServiceTest {
     private DaosFalsos.Profesionales profesionalDAO;
     private DaosFalsos.Presupuestos presupuestoDAO;
     private DaosFalsos.PenalizacionEspia penalizacion;
+    private DaosFalsos.Notificaciones notificacionDAO;
     private CancelacionService service;
 
     @BeforeEach
@@ -85,8 +86,9 @@ class CancelacionServiceTest {
         cancelacionDAO = new DaosFalsos.Cancelaciones();
         profesionalDAO = new DaosFalsos.Profesionales();
         penalizacion = new DaosFalsos.PenalizacionEspia();
+        notificacionDAO = new DaosFalsos.Notificaciones();
         service = new CancelacionService(solicitudDAO, presupuestoDAO, citaDAO, pagoDAO, cancelacionDAO,
-            profesionalDAO, penalizacion, new NotificacionService(new DaosFalsos.Notificaciones()));
+            profesionalDAO, penalizacion, new NotificacionService(notificacionDAO));
     }
 
     @AfterEach
@@ -270,6 +272,27 @@ class CancelacionServiceTest {
         assertEquals(nueva, movida.getFechaIntervencion());
         assertEquals(1, citaDAO.fechaHoraActualizadas);
         assertEquals(1, conexion.commits);
+    }
+
+    @Test
+    void elAvisoDeReprogramacionLlevaFechaYHoraLegibles() {
+        LocalDate nueva = LocalDate.of(LocalDate.now().getYear() + 1, 3, 4);
+
+        service.reprogramarCita(ID_SOLICITUD, nueva, LocalTime.of(10, 0), LocalTime.of(12, 30));
+
+        String texto = notificacionDAO.enviadas.get(0).getMensaje();
+        assertTrue(texto.contains("pasa al 04/03/" + nueva.getYear() + " de 10:00 a 12:30"), texto);
+        assertEquals(ID_PRO, notificacionDAO.enviadas.get(0).getIdUsuario());
+    }
+
+    @Test
+    void cancelarEnUnEstadoNoPermitidoNoMuestraCodigosInternos() {
+        obra.setEstado(EstadoSolicitud.EN_PROCESO);
+
+        InvalidStateTransitionException e = assertThrows(InvalidStateTransitionException.class,
+            () -> service.cancelarComoCliente(ID_SOLICITUD, "Ya no hace falta"));
+        assertTrue(e.getMessage().contains("En proceso"), e.getMessage());
+        assertTrue(!e.getMessage().contains("EN_PROCESO"), e.getMessage());
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.localrepair.controllers;
 
+import com.localrepair.dto.ContactoObraDTO;
 import com.localrepair.dto.FiltroMarketplaceDTO;
 import com.localrepair.dto.FranjaDTO;
 import com.localrepair.dto.PresupuestoDTO;
@@ -8,7 +9,6 @@ import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.AIServiceUnavailableException;
 import com.localrepair.models.AcreditacionProfesional;
-import com.localrepair.models.AdjuntoSolicitud;
 import com.localrepair.models.Cancelacion;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
@@ -22,6 +22,7 @@ import com.localrepair.services.AgendaService;
 import com.localrepair.services.AsistenteService;
 import com.localrepair.services.CancelacionService;
 import com.localrepair.services.CategoriaService;
+import com.localrepair.services.ContactoObraService;
 import com.localrepair.services.EstadoObraService;
 import com.localrepair.services.FranjaHoraria;
 import com.localrepair.services.PresupuestoService;
@@ -34,6 +35,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 
 public class ProfesionalController {
     // Jornada de la agenda. La vista la lee de aquí para pintar el mismo horario que valida el servicio.
@@ -53,12 +55,14 @@ public class ProfesionalController {
     private final CancelacionService cancelacionService;
     private final ValoracionService valoracionService;
     private final AsistenteService asistenteService;
+    private final ContactoObraService contactoObraService;
 
     public ProfesionalController(UsuarioService usuarioService, AcreditacionService acreditacionService,
                                  CategoriaService categoriaService, SolicitudService solicitudService,
                                  PresupuestoService presupuestoService, AgendaService agendaService,
                                  EstadoObraService estadoObraService, CancelacionService cancelacionService,
-                                 ValoracionService valoracionService, AsistenteService asistenteService) {
+                                 ValoracionService valoracionService, AsistenteService asistenteService,
+                                 ContactoObraService contactoObraService) {
         this.usuarioService = usuarioService;
         this.acreditacionService = acreditacionService;
         this.categoriaService = categoriaService;
@@ -69,6 +73,18 @@ public class ProfesionalController {
         this.cancelacionService = cancelacionService;
         this.valoracionService = valoracionService;
         this.asistenteService = asistenteService;
+        this.contactoObraService = contactoObraService;
+    }
+
+    // Constructor anterior, sin ContactoObraService: crea uno por defecto.
+    public ProfesionalController(UsuarioService usuarioService, AcreditacionService acreditacionService,
+                                 CategoriaService categoriaService, SolicitudService solicitudService,
+                                 PresupuestoService presupuestoService, AgendaService agendaService,
+                                 EstadoObraService estadoObraService, CancelacionService cancelacionService,
+                                 ValoracionService valoracionService, AsistenteService asistenteService) {
+        this(usuarioService, acreditacionService, categoriaService, solicitudService, presupuestoService,
+            agendaService, estadoObraService, cancelacionService, valoracionService, asistenteService,
+            new ContactoObraService());
     }
 
     // Constructor anterior: envuelve el asistente en un AsistenteService (que audita las llamadas).
@@ -119,8 +135,24 @@ public class ProfesionalController {
         return Resultado.ejecutar(() -> solicitudService.obtener(idSolicitud));
     }
 
-    public Resultado<List<AdjuntoSolicitud>> adjuntosDe(int idSolicitud) {
-        return Resultado.ejecutar(() -> solicitudService.adjuntosDe(idSolicitud));
+    // Rutas de las fotos de la avería que siguen en disco (puede volver vacía).
+    public Resultado<List<String>> fotosDe(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.fotosDe(idSolicitud));
+    }
+
+    // Datos del cliente y de la vivienda de una obra asignada (nombre, teléfono, dirección, notas de acceso).
+
+    public Resultado<ContactoObraDTO> contactoDeSolicitud(int idSolicitud) {
+        return Resultado.ejecutar(() -> contactoObraService.contactoDeSolicitud(idSolicitud));
+    }
+
+    public Resultado<ContactoObraDTO> contactoDeCita(int idCita) {
+        return Resultado.ejecutar(() -> contactoObraService.contactoDeCita(idCita));
+    }
+
+    // Una sola consulta para todas las citas del mes. Clave: id de la cita.
+    public Resultado<Map<Integer, ContactoObraDTO>> contactosDeCitas(List<Cita> citas) {
+        return Resultado.ejecutar(() -> contactoObraService.contactosDeCitas(citas));
     }
 
     // Presupuestos

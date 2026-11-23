@@ -35,6 +35,7 @@ import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.security.Rbac;
 import com.localrepair.services.ai.AsistenteIA;
 import com.localrepair.services.ai.AIServiceFactory;
+import com.localrepair.util.TextosEnum;
 import com.localrepair.util.Validador;
 
 // Presupuestos (CU-14, RF-14, RF-06, RF-24). Aplica RN-01 (acreditación), RN-03 (importes) y RN-05 (72 h).
@@ -226,8 +227,8 @@ public class PresupuestoService {
     // CU-14 E-02: una cuenta congelada o bloqueada no emite presupuestos (RN-04).
     private void exigirCuentaActiva(Profesional pro) {
         if (pro.getEstadoCuenta() != EstadoCuenta.ACTIVO) {
-            throw new AccountFrozenException("Tu cuenta está en estado " + pro.getEstadoCuenta()
-                + ": no puedes emitir presupuestos.");
+            throw new AccountFrozenException(TextosEnum.avisoCuentaNoActiva(pro.getEstadoCuenta(),
+                "no puedes emitir presupuestos"));
         }
     }
 
@@ -245,7 +246,7 @@ public class PresupuestoService {
     private void exigirSolicitudPresupuestable(SolicitudAveria s) {
         if (s.getEstado() != EstadoSolicitud.SOLICITUD_ABIERTA && s.getEstado() != EstadoSolicitud.PRESUPUESTADA) {
             throw new InvalidStateTransitionException(
-                "La solicitud ya no admite presupuestos (estado " + s.getEstado() + ").");
+                "La solicitud ya no admite presupuestos (estado " + TextosEnum.solicitud(s.getEstado()) + ").");
         }
     }
 

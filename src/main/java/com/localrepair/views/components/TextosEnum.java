@@ -10,156 +10,49 @@ import com.localrepair.enums.NivelUrgencia;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.enums.TipoOperacionIA;
 
-/** Único sitio que traduce los enums a texto legible en español para la interfaz. */
+/** Atajo para las vistas: los textos están en com.localrepair.util.TextosEnum, que también usan los servicios. */
 public final class TextosEnum {
 
     private TextosEnum() {
     }
 
     public static String rol(RolUsuario r) {
-        if (r == null) {
-            return "-";
-        }
-        return switch (r) {
-            case CLIENTE -> "Cliente";
-            case PROFESIONAL -> "Profesional";
-            case ADMINISTRADOR -> "Administrador";
-        };
+        return com.localrepair.util.TextosEnum.rol(r);
     }
 
     public static String cuenta(EstadoCuenta e) {
-        if (e == null) {
-            return "-";
-        }
-        return switch (e) {
-            case ACTIVO -> "Activo";
-            case CONGELADO_REVISION -> "Congelada en revisión";
-            case BLOQUEADO -> "Bloqueado";
-        };
+        return com.localrepair.util.TextosEnum.cuenta(e);
     }
 
     public static String solicitud(EstadoSolicitud e) {
-        if (e == null) {
-            return "-";
-        }
-        return switch (e) {
-            case SOLICITUD_ABIERTA -> "Abierta";
-            case PRESUPUESTADA -> "Presupuestada";
-            case CITA_CONFIRMADA -> "Cita confirmada";
-            case EN_CAMINO -> "En camino";
-            case EN_PROCESO -> "En proceso";
-            case PENDIENTE_REPUESTO -> "Pendiente de repuesto";
-            case FINALIZADO -> "Finalizado";
-            case PAGADO -> "Pagado";
-            case CANCELADO_CLIENTE -> "Cancelado por el cliente";
-            case CANCELADO_PRO -> "Cancelado por el profesional";
-            case EN_DISPUTA -> "En disputa";
-        };
+        return com.localrepair.util.TextosEnum.solicitud(e);
     }
 
     public static String presupuesto(EstadoPresupuesto e) {
-        if (e == null) {
-            return "-";
-        }
-        return switch (e) {
-            case EMITIDO -> "Emitido";
-            case ACEPTADO -> "Aceptado";
-            case RECHAZADO -> "Rechazado";
-            case CADUCADO -> "Caducado";
-        };
+        return com.localrepair.util.TextosEnum.presupuesto(e);
     }
 
     public static String pago(EstadoPago e) {
-        if (e == null) {
-            return "-";
-        }
-        return switch (e) {
-            case RETENIDO -> "Retenido";
-            case LIBERADO -> "Liberado";
-            case REEMBOLSADO -> "Reembolsado";
-            case EN_DISPUTA -> "En disputa";
-        };
+        return com.localrepair.util.TextosEnum.pago(e);
     }
 
     public static String cita(EstadoCita e) {
-        if (e == null) {
-            return "-";
-        }
-        return switch (e) {
-            case PROGRAMADA -> "Programada";
-            case EN_EJECUCION -> "En ejecución";
-            case COMPLETADA -> "Completada";
-            case CANCELADA -> "Cancelada";
-        };
+        return com.localrepair.util.TextosEnum.cita(e);
     }
 
     public static String urgencia(NivelUrgencia n) {
-        if (n == null) {
-            return "-";
-        }
-        return switch (n) {
-            case NORMAL -> "Normal";
-            case URGENTE_24H -> "Urgente 24 h";
-            case EMERGENCIA -> "Emergencia";
-        };
+        return com.localrepair.util.TextosEnum.urgencia(n);
     }
 
     public static String validacion(EstadoValidacion e) {
-        if (e == null) {
-            return "-";
-        }
-        return switch (e) {
-            case PENDIENTE -> "Pendiente";
-            case VALIDADO -> "Validada";
-            case RECHAZADO -> "Rechazada";
-        };
+        return com.localrepair.util.TextosEnum.validacion(e);
     }
 
     public static String operacionIA(TipoOperacionIA t) {
-        if (t == null) {
-            return "-";
-        }
-        return switch (t) {
-            case TRIAJE -> "Triaje";
-            case MATCHING -> "Recomendación de técnicos";
-            case REDACCION_PRESUPUESTO -> "Redacción de presupuesto";
-            case SERVIBOT -> "ServiBot";
-        };
+        return com.localrepair.util.TextosEnum.operacionIA(t);
     }
 
-    /** Traduce cualquier enum de estado o rol conocido. Para otros devuelve el nombre sin guiones bajos. */
     public static String de(Enum<?> e) {
-        if (e == null) {
-            return "-";
-        }
-        if (e instanceof RolUsuario r) {
-            return rol(r);
-        }
-        if (e instanceof EstadoCuenta c) {
-            return cuenta(c);
-        }
-        if (e instanceof EstadoSolicitud s) {
-            return solicitud(s);
-        }
-        if (e instanceof EstadoPresupuesto p) {
-            return presupuesto(p);
-        }
-        if (e instanceof EstadoPago p) {
-            return pago(p);
-        }
-        if (e instanceof EstadoCita c) {
-            return cita(c);
-        }
-        if (e instanceof NivelUrgencia n) {
-            return urgencia(n);
-        }
-        if (e instanceof EstadoValidacion v) {
-            return validacion(v);
-        }
-        if (e instanceof TipoOperacionIA t) {
-            return operacionIA(t);
-        }
-        String s = e.name().replace('_', ' ').toLowerCase();
-        return Character.toUpperCase(s.charAt(0)) + s.substring(1);
+        return com.localrepair.util.TextosEnum.de(e);
     }
 }

@@ -30,6 +30,7 @@ import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
 import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.security.Rbac;
+import com.localrepair.util.TextosEnum;
 
 // Máquina de estados de la obra (CU-16, RF-17). Las transiciones válidas están en EstadoSolicitud.puedeIrA.
 // El profesional solo mueve la obra hacia delante o la pausa; PAGADO, cancelaciones y disputas van por otros servicios.
@@ -70,7 +71,7 @@ public class EstadoObraService {
         }
         if (!ESTADOS_DEL_PROFESIONAL.contains(nuevo)) {
             throw new InvalidStateTransitionException(
-                "El profesional no puede pasar la obra a " + nuevo + " desde aquí.");
+                "El profesional no puede pasar la obra a " + TextosEnum.solicitud(nuevo) + " desde aquí.");
         }
         // CU-23 E-01: una cuenta bloqueada no mueve ninguna obra.
         EstadoCuenta estadoCuenta = estadoCuentaNoBloqueada(u.getIdUsuario());
@@ -88,17 +89,19 @@ public class EstadoObraService {
             EstadoSolicitud anterior = s.getEstado();
             // CU-23 E-01 / RN-04: una cuenta congelada solo termina lo que ya empezó (no sale de CITA_CONFIRMADA).
             if (estadoCuenta == EstadoCuenta.CONGELADO_REVISION && !OBRAS_EMPEZADAS.contains(anterior)) {
-                throw new AccountFrozenException("Tu cuenta está en CONGELADO_REVISION: solo puedes terminar las "
-                    + "obras ya empezadas, no iniciar nuevas.");
+                throw new AccountFrozenException("Tu cuenta está congelada en revisión. Un administrador revisará "
+                    + "tu caso. Puedes terminar las obras ya empezadas, pero no iniciar nuevas.");
             }
             if (!anterior.puedeIrA(nuevo)) {
-                throw new InvalidStateTransitionException("No se puede pasar de " + anterior + " a " + nuevo + ".");
+                throw new InvalidStateTransitionException("No se puede pasar de " + TextosEnum.solicitud(anterior)
+                    + " a " + TextosEnum.solicitud(nuevo) + ".");
             }
             s.transicionarEstado(nuevo);
             solicitudDAO.actualizarEstado(idSolicitud, nuevo, c);
             actualizarCita(aceptado.getIdPresupuesto(), nuevo, c);
             notificacionService.notificar(s.getIdCliente(), "Avance de tu reparación",
-                "La obra \"" + s.getTitulo() + "\" ha pasado de " + anterior + " a " + nuevo + ".", c);
+                "La obra \"" + s.getTitulo() + "\" ha pasado de " + TextosEnum.solicitud(anterior) + " a "
+                    + TextosEnum.solicitud(nuevo) + ".", c);
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);

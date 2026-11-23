@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.localrepair.dto.ContactoObraDTO;
 import com.localrepair.dto.FiltroMarketplaceDTO;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.PresupuestoConProfesionalDTO;
@@ -22,8 +23,10 @@ import com.localrepair.enums.EstadoPago;
 import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.RolUsuario;
+import com.localrepair.models.AdjuntoSolicitud;
 import com.localrepair.models.AuditoriaAdmin;
 import com.localrepair.models.Cancelacion;
+import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
 import com.localrepair.models.Cliente;
 import com.localrepair.models.Notificacion;
@@ -34,10 +37,13 @@ import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.TokenRecuperacion;
 import com.localrepair.models.Usuario;
 import com.localrepair.models.Valoracion;
+import com.localrepair.repository.AdjuntoDAO;
 import com.localrepair.repository.AuditoriaAdminDAO;
 import com.localrepair.repository.CancelacionDAO;
+import com.localrepair.repository.CategoriaDAO;
 import com.localrepair.repository.CitaDAO;
 import com.localrepair.repository.ClienteDAO;
+import com.localrepair.repository.ContactoObraDAO;
 import com.localrepair.repository.NotificacionDAO;
 import com.localrepair.repository.PagoDAO;
 import com.localrepair.repository.PresupuestoDAO;
@@ -354,6 +360,42 @@ final class DaosFalsos {
         public int insertar(AuditoriaAdmin a, Connection c) { return insertar(a); }
         public List<AuditoriaAdmin> listar(int limite) { return insertadas; }
         public Optional<LocalDateTime> ultimaFechaAccion(int id, String accion) { return Optional.empty(); }
+    }
+
+    static class Contactos implements ContactoObraDAO {
+        final List<ContactoObraDTO> filas = new ArrayList<>();
+        int consultasPorCitas;
+
+        public Optional<ContactoObraDTO> buscarPorSolicitud(int id) {
+            return filas.stream().filter(c -> c.idSolicitud() == id).findFirst();
+        }
+        public List<ContactoObraDTO> listarPorCitas(List<Integer> ids) {
+            consultasPorCitas++;
+            return filas.stream().filter(c -> c.idCita() != null && ids.contains(c.idCita())).toList();
+        }
+    }
+
+    static class Adjuntos implements AdjuntoDAO {
+        final List<AdjuntoSolicitud> filas = new ArrayList<>();
+
+        public int insertar(AdjuntoSolicitud a) { filas.add(a); return filas.size(); }
+        public int insertar(AdjuntoSolicitud a, Connection c) { return insertar(a); }
+        public List<AdjuntoSolicitud> listarPorSolicitud(int id) {
+            return filas.stream().filter(a -> a.getIdSolicitud() == id).toList();
+        }
+    }
+
+    static class Categorias implements CategoriaDAO {
+        final Map<Integer, CategoriaServicio> filas = new HashMap<>();
+
+        void poner(CategoriaServicio c) { filas.put(c.getIdCategoria(), c); }
+
+        public int insertar(CategoriaServicio c) { poner(c); return c.getIdCategoria(); }
+        public boolean actualizar(CategoriaServicio c) { poner(c); return true; }
+        public boolean eliminar(int id) { return filas.remove(id) != null; }
+        public Optional<CategoriaServicio> buscarPorId(int id) { return Optional.ofNullable(filas.get(id)); }
+        public Optional<CategoriaServicio> buscarPorNombre(String nombre) { return Optional.empty(); }
+        public List<CategoriaServicio> listar() { return List.copyOf(filas.values()); }
     }
 
     // PenalizacionService sin DAOs: solo cuenta cuántas veces se le pide evaluar RN-04.

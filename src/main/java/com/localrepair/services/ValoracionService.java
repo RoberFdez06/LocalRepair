@@ -26,6 +26,7 @@ import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.repository.jdbc.ValoracionDAOJdbc;
 import com.localrepair.security.Rbac;
+import com.localrepair.util.TextosEnum;
 
 // Valoraciones (CU-09, RF-08). Tras cada valoración se revisa la RN-04.
 public class ValoracionService {
@@ -65,7 +66,7 @@ public class ValoracionService {
         Rbac.exigirPropietario(cliente, s.getIdCliente());
         if (s.getEstado() != EstadoSolicitud.FINALIZADO && s.getEstado() != EstadoSolicitud.PAGADO) {
             throw new InvalidStateTransitionException("Solo se puede valorar un servicio finalizado o pagado "
-                + "(estado actual " + s.getEstado() + ").");
+                + "(estado actual " + TextosEnum.solicitud(s.getEstado()) + ").");
         }
         if (valoracionDAO.existePorSolicitud(idSolicitud)) {
             throw new DuplicateKeyException("Ya has valorado este servicio.");

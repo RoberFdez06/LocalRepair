@@ -5,7 +5,6 @@ import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.PresupuestoConProfesionalDTO;
 import com.localrepair.dto.RecomendacionDTO;
 import com.localrepair.dto.TriajeResultadoDTO;
-import com.localrepair.models.AdjuntoSolicitud;
 import com.localrepair.models.Cancelacion;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
@@ -103,8 +102,9 @@ public class ClienteController {
         return Resultado.ejecutar(() -> solicitudService.obtener(idSolicitud));
     }
 
-    public Resultado<List<AdjuntoSolicitud>> adjuntosDe(int idSolicitud) {
-        return Resultado.ejecutar(() -> solicitudService.adjuntosDe(idSolicitud));
+    // Rutas de las fotos de la avería que siguen en disco (puede volver vacía).
+    public Resultado<List<String>> fotosDe(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.fotosDe(idSolicitud));
     }
 
     public Resultado<Void> exportarExpediente(int idVivienda, java.nio.file.Path destino) {

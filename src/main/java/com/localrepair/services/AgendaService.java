@@ -33,6 +33,7 @@ import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
 import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.security.Rbac;
+import com.localrepair.util.TextosEnum;
 
 // Agenda y reserva de citas (CU-07, RF-07, RF-15, RF-16). Aplica RN-02 (sin solapamientos).
 public class AgendaService {
@@ -96,7 +97,7 @@ public class AgendaService {
                 .orElseThrow(() -> new EntityNotFoundException("El presupuesto ya no está disponible."));
             if (p.getEstado() != EstadoPresupuesto.EMITIDO) {
                 throw new InvalidStateTransitionException(
-                    "El presupuesto ya no se puede aceptar (estado " + p.getEstado() + ").");
+                    "El presupuesto ya no se puede aceptar (estado " + TextosEnum.presupuesto(p.getEstado()) + ").");
             }
             exigirProfesionalActivo(p.getIdProfesional());
 
@@ -115,7 +116,8 @@ public class AgendaService {
 
             notificacionService.notificar(p.getIdProfesional(), "PRIORITARIA: nueva cita confirmada",
                 "El cliente ha aceptado tu presupuesto para \"" + solicitud.getTitulo() + "\". Cita el "
-                    + fecha + " de " + inicio + " a " + fin + ".", c);
+                    + TextosEnum.fecha(fecha) + " de " + TextosEnum.hora(inicio) + " a " + TextosEnum.hora(fin)
+                    + ".", c);
 
             TransaccionUtil.commit(c);
             return cita;

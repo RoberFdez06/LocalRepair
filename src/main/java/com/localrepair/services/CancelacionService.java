@@ -42,6 +42,7 @@ import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
 import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.security.Rbac;
+import com.localrepair.util.TextosEnum;
 import com.localrepair.util.Validador;
 
 // Cancelaciones y reprogramaciones (RF-10, RF-18, CU-11) con la política RN-07 de retención escalonada:
@@ -108,8 +109,8 @@ public class CancelacionService {
             } else if (CON_CITA_SIN_EMPEZAR.contains(s.getEstado())) {
                 aplicarCancelacionConCita(s, cancelacion, c);
             } else {
-                throw new InvalidStateTransitionException("No se puede cancelar una obra en estado " + s.getEstado()
-                    + ". Si hay un problema, abre una disputa.");
+                throw new InvalidStateTransitionException("No se puede cancelar una obra en estado "
+                    + TextosEnum.solicitud(s.getEstado()) + ". Si hay un problema, abre una disputa.");
             }
             s.transicionarEstado(EstadoSolicitud.CANCELADO_CLIENTE);
             solicitudDAO.actualizarEstado(idSolicitud, EstadoSolicitud.CANCELADO_CLIENTE, c);
@@ -140,7 +141,7 @@ public class CancelacionService {
             exigirProfesionalAsignado(pro, p);
             if (!CANCELABLES_POR_PROFESIONAL.contains(s.getEstado())) {
                 throw new InvalidStateTransitionException(
-                    "No se puede cancelar una obra en estado " + s.getEstado() + ".");
+                    "No se puede cancelar una obra en estado " + TextosEnum.solicitud(s.getEstado()) + ".");
             }
             Optional<Cita> cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c);
             cita.ifPresent(ci -> cancelacion.setHorasAntelacion(horasHasta(ci)));
@@ -187,7 +188,8 @@ public class CancelacionService {
             }
             if (s.getEstado() != EstadoSolicitud.CITA_CONFIRMADA) {
                 throw new InvalidStateTransitionException(
-                    "Solo se puede reprogramar una cita confirmada (estado actual " + s.getEstado() + ").");
+                    "Solo se puede reprogramar una cita confirmada (estado actual "
+                        + TextosEnum.solicitud(s.getEstado()) + ").");
             }
             cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c)
                 .orElseThrow(() -> new EntityNotFoundException("La cita ya no está disponible."));
@@ -209,8 +211,8 @@ public class CancelacionService {
             cita.setHoraFin(nuevoFin);
             int otraParte = u.getRol() == RolUsuario.CLIENTE ? p.getIdProfesional() : s.getIdCliente();
             notificacionService.notificar(otraParte, "Cita reprogramada",
-                "La cita de \"" + s.getTitulo() + "\" pasa al " + nuevaFecha + " de " + nuevoInicio + " a "
-                    + nuevoFin + ".", c);
+                "La cita de \"" + s.getTitulo() + "\" pasa al " + TextosEnum.fecha(nuevaFecha) + " de "
+                    + TextosEnum.hora(nuevoInicio) + " a " + TextosEnum.hora(nuevoFin) + ".", c);
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);
@@ -247,8 +249,8 @@ public class CancelacionService {
         citaDAO.actualizarEstado(cita.getIdCita(), EstadoCita.CANCELADA, c);
         reembolsarSiRetenido(p.getIdPresupuesto(), cancelacion.getImporteRetenido(), c);
         notificacionService.notificar(p.getIdProfesional(), "El cliente ha cancelado la cita",
-            "La cita del " + cita.getFechaIntervencion() + " para \"" + s.getTitulo() + "\" ha sido cancelada. "
-                + "Retención aplicada: " + porcentaje + " %.", c);
+            "La cita del " + TextosEnum.fecha(cita.getFechaIntervencion()) + " para \"" + s.getTitulo()
+                + "\" ha sido cancelada. Retención aplicada: " + porcentaje.toPlainString() + " %.", c);
     }
 
     // RN-07: si el cliente ya pagó, se le devuelve el importe bruto menos la retención (0 = reembolso total).

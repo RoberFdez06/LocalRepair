@@ -35,6 +35,7 @@ import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.repository.jdbc.UsuarioDAOJdbc;
 import com.localrepair.security.Rbac;
+import com.localrepair.util.TextosEnum;
 import com.localrepair.util.Validador;
 
 // Pagos con retención (CU-08, RF-11) y disputas (CU-24). No hay pasarela real: solo registro y estado.
@@ -87,7 +88,8 @@ public class PagoService {
             Rbac.exigirPropietario(cliente, s.getIdCliente());
             if (!ESTADOS_PAGABLES.contains(s.getEstado())) {
                 throw new InvalidStateTransitionException(
-                    "No se puede registrar el pago con la obra en estado " + s.getEstado() + ".");
+                    "No se puede registrar el pago con la obra en estado "
+                        + TextosEnum.solicitud(s.getEstado()) + ".");
             }
             Presupuesto p = presupuestoDAO.buscarPorIdParaActualizar(idPresupuesto, c)
                 .orElseThrow(() -> new EntityNotFoundException("El presupuesto ya no está disponible."));
@@ -126,13 +128,15 @@ public class PagoService {
             Rbac.exigirPropietario(cliente, s.getIdCliente());
             if (s.getEstado() != EstadoSolicitud.FINALIZADO) {
                 throw new InvalidStateTransitionException(
-                    "Solo se puede dar la conformidad a una obra FINALIZADO (estado actual " + s.getEstado() + ").");
+                    "Solo se puede dar la conformidad a una obra finalizada (estado actual "
+                        + TextosEnum.solicitud(s.getEstado()) + ").");
             }
             Presupuesto p = aceptadoDe(idSolicitud, c);
             Pago pago = pagoDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c)
                 .orElseThrow(() -> new ValidationException("Primero tienes que registrar el pago del servicio."));
             if (pago.getEstado() != EstadoPago.RETENIDO) {
-                throw new ValidationException("El pago no está retenido (estado " + pago.getEstado() + ").");
+                throw new ValidationException("El pago no está retenido (estado "
+                    + TextosEnum.pago(pago.getEstado()) + ").");
             }
             pagoDAO.actualizarEstado(pago.getIdPago(), EstadoPago.LIBERADO, c);
             s.transicionarEstado(EstadoSolicitud.PAGADO);
@@ -159,7 +163,8 @@ public class PagoService {
             Rbac.exigirPropietario(cliente, s.getIdCliente());
             if (!ESTADOS_CON_DISPUTA.contains(s.getEstado())) {
                 throw new InvalidStateTransitionException(
-                    "No se puede abrir una disputa con la obra en estado " + s.getEstado() + ".");
+                    "No se puede abrir una disputa con la obra en estado "
+                        + TextosEnum.solicitud(s.getEstado()) + ".");
             }
             Presupuesto p = aceptadoDe(idSolicitud, c);
             s.transicionarEstado(EstadoSolicitud.EN_DISPUTA);

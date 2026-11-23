@@ -2,6 +2,7 @@ package com.localrepair.services;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.util.ArrayList;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
+import com.localrepair.config.AppConfig;
 import com.localrepair.config.LoggerConfig;
 import com.localrepair.dto.FiltroMarketplaceDTO;
 import com.localrepair.dto.HistorialViviendaDTO;
@@ -44,6 +46,7 @@ import com.localrepair.security.Rbac;
 import com.localrepair.services.ai.AsistenteIA;
 import com.localrepair.services.ai.AIServiceFactory;
 import com.localrepair.util.FileManager;
+import com.localrepair.util.TextosEnum;
 import com.localrepair.util.Validador;
 
 // Solicitudes de avería (CU-05, RF-05), marketplace (RF-13) y libro técnico de la vivienda (RF-09).
@@ -122,7 +125,7 @@ public class SolicitudService {
             for (Profesional pro : destinatarios) {
                 notificacionService.notificar(pro.getIdUsuario(), "Nueva avería en tu categoría",
                     "Se ha publicado la avería \"" + s.getTitulo() + "\" (" + categoria.getNombreCategoria()
-                        + ", urgencia " + s.getUrgencia() + ").", c);
+                        + ", urgencia " + TextosEnum.urgencia(s.getUrgencia()).toLowerCase() + ").", c);
             }
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
@@ -162,10 +165,65 @@ public class SolicitudService {
         return s;
     }
 
-    public List<AdjuntoSolicitud> adjuntosDe(int idSolicitud) {
+    // Rutas de las fotos (JPG o PNG) de la avería, en el orden en que se subieron. Los PDF no se incluyen.
+    // Pueden verlas el cliente dueño, un profesional acreditado en la categoría (o si la categoría no pide
+    // licencia, como en RN-01) con la cuenta sin bloquear, y un administrador.
+    // Si un archivo ya no está en disco se omite sin error.
+    public List<String> fotosDe(int idSolicitud) {
         Usuario u = Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL, RolUsuario.ADMINISTRADOR);
-        comprobarAcceso(u, buscar(idSolicitud));
-        return adjuntoDAO.listarPorSolicitud(idSolicitud);
+        SolicitudAveria s = buscar(idSolicitud);
+        switch (u.getRol()) {
+            case CLIENTE -> Rbac.exigirPropietario(u, s.getIdCliente());
+            case PROFESIONAL -> exigirProfesionalParaFotos(u, s);
+            case ADMINISTRADOR -> {
+                // El administrador puede ver las fotos de cualquier solicitud (disputas).
+            }
+        }
+        List<String> rutas = new ArrayList<>();
+        for (AdjuntoSolicitud a : adjuntoDAO.listarPorSolicitud(idSolicitud)) {
+            Path ruta = rutaSiExiste(a.getRutaArchivo());
+            if (ruta != null && FileManager.esFoto(ruta)) {
+                rutas.add(a.getRutaArchivo());
+            }
+        }
+        return rutas;
+    }
+
+    private void exigirProfesionalParaFotos(Usuario u, SolicitudAveria s) {
+        Profesional pro = profesionalDAO.buscarPorId(u.getIdUsuario())
+            .orElseThrow(() -> new EntityNotFoundException("No se encontró tu perfil profesional."));
+        if (pro.getEstadoCuenta() == EstadoCuenta.BLOQUEADO) {
+            throw new AccountFrozenException(TextosEnum.avisoCuentaNoActiva(pro.getEstadoCuenta(),
+                "no puedes ver las fotos de las averías"));
+        }
+        CategoriaServicio categoria = categoriaDAO.buscarPorId(s.getIdCategoria())
+            .orElseThrow(() -> new EntityNotFoundException("La categoría de la avería ya no existe."));
+        if (categoria.isRequiereLicencia()
+            && !profesionalDAO.estaAcreditadoEnCategoria(pro.getIdUsuario(), categoria.getIdCategoria())) {
+            LOG.warning("Acceso denegado: profesional id " + pro.getIdUsuario()
+                + " sin acreditación pidió las fotos de la solicitud id " + s.getIdSolicitud());
+            throw new AccessDeniedException("Necesitas la acreditación validada en esta categoría para ver las fotos.");
+        }
+    }
+
+    // Devuelve la ruta si el archivo sigue en disco; si falta o la ruta no es válida, null.
+    private Path rutaSiExiste(String ruta) {
+        if (ruta == null || ruta.isBlank()) {
+            return null;
+        }
+        try {
+            Path base = Path.of(AppConfig.getUploadsDir()).toAbsolutePath().normalize();
+            Path p = Path.of(ruta).toAbsolutePath().normalize();
+            // Solo archivos dentro de la carpeta de subidas: evita rutas con ".." o absolutas a otro sitio.
+            if (!p.startsWith(base)) {
+                LOG.warning("Ruta de adjunto fuera de la carpeta de subidas");
+                return null;
+            }
+            return Files.isRegularFile(p, java.nio.file.LinkOption.NOFOLLOW_LINKS) ? p : null;
+        } catch (InvalidPathException e) {
+            LOG.warning("Ruta de adjunto no válida en la base de datos");
+            return null;
+        }
     }
 
     // RF-13. Un profesional congelado o bloqueado no puede explorar el marketplace (RN-04).
@@ -177,8 +235,8 @@ public class SolicitudService {
         Profesional pro = profesionalDAO.buscarPorId(u.getIdUsuario())
             .orElseThrow(() -> new EntityNotFoundException("No se encontró tu perfil profesional."));
         if (pro.getEstadoCuenta() != EstadoCuenta.ACTIVO) {
-            throw new AccountFrozenException("Tu cuenta está en estado " + pro.getEstadoCuenta()
-                + ": no puedes explorar el marketplace.");
+            throw new AccountFrozenException(TextosEnum.avisoCuentaNoActiva(pro.getEstadoCuenta(),
+                "no puedes explorar el marketplace"));
         }
         FiltroMarketplaceDTO f = filtro == null ? new FiltroMarketplaceDTO(null, null, null, null) : filtro;
         if (f.codigoPostal() == null || f.codigoPostal().isBlank()) {
