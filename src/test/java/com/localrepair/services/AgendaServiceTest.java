@@ -205,13 +205,179 @@ class AgendaServiceTest {
         assertEquals(LocalDate.of(2026, 2, 28), citaDAO.hastaConsultado);
     }
 
+    // RN-02: solapamiento exacto, parcial y contiguo --------------------------
+
+    @Test
+    void rn02MismaFranjaExactaSeRechaza() {
+        citaDAO.existentes.add(citaReservada(INICIO, FIN));
+
+        assertThrows(AgendaConflictException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+        assertEquals(0, conexion.commits);
+    }
+
+    @Test
+    void rn02SolapamientoParcialSeRechaza() {
+        // Reservada de 11:00 a 13:00; se pide de 10:00 a 12:00.
+        citaDAO.existentes.add(citaReservada(LocalTime.of(11, 0), LocalTime.of(13, 0)));
+        assertThrows(AgendaConflictException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+
+        // Reservada de 10:30 a 11:00, dentro de la pedida.
+        citaDAO.existentes.clear();
+        citaDAO.existentes.add(citaReservada(LocalTime.of(10, 30), LocalTime.of(11, 0)));
+        assertThrows(AgendaConflictException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+
+        // Reservada de 9:00 a 14:00, que envuelve a la pedida.
+        citaDAO.existentes.clear();
+        citaDAO.existentes.add(citaReservada(LocalTime.of(9, 0), LocalTime.of(14, 0)));
+        assertThrows(AgendaConflictException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+        assertTrue(citaDAO.guardadas.isEmpty());
+    }
+
+    @Test
+    void rn02FranjaContiguaSePermite() {
+        // Termina justo cuando empieza la nueva (12:00) y empieza justo cuando acaba (10:00).
+        citaDAO.existentes.add(citaReservada(LocalTime.of(8, 0), INICIO));
+        citaDAO.existentes.add(citaReservada(FIN, LocalTime.of(14, 0)));
+
+        Cita cita = service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN);
+
+        assertEquals(INICIO, cita.getHoraInicio());
+        assertEquals(1, conexion.commits);
+    }
+
+    @Test
+    void rn02UnaCitaCanceladaNoOcupaLaFranja() {
+        Cita cancelada = citaReservada(INICIO, FIN);
+        cancelada.setEstado(EstadoCita.CANCELADA);
+        citaDAO.existentes.add(cancelada);
+
+        service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN);
+
+        assertEquals(1, citaDAO.guardadas.size());
+    }
+
+    @Test
+    void franjasLibresMarcaOcupadasLasQueChocanYLibresLasContiguas() {
+        citaDAO.existentes.add(citaReservada(LocalTime.of(10, 30), LocalTime.of(12, 0)));
+
+        List<com.localrepair.dto.FranjaDTO> franjas = service.franjasLibres(ID_PRO, FECHA);
+
+        assertEquals(12, franjas.size());
+        assertTrue(franja(franjas, 9).libre());
+        assertTrue(!franja(franjas, 10).libre());
+        assertTrue(!franja(franjas, 11).libre());
+        assertTrue(franja(franjas, 12).libre());
+    }
+
+    @Test
+    void franjasDeUnDiaPasadoEstanTodasOcupadas() {
+        List<com.localrepair.dto.FranjaDTO> franjas = service.franjasLibres(ID_PRO, LocalDate.now().minusDays(1));
+
+        assertTrue(franjas.stream().noneMatch(com.localrepair.dto.FranjaDTO::libre));
+        assertThrows(ValidationException.class, () -> service.franjasLibres(ID_PRO, null));
+    }
+
+    // Otros casos límite de la reserva ----------------------------------------
+
+    @Test
+    void duracionYDatosNulosFueraDeNorma() {
+        assertThrows(ValidationException.class,
+            () -> service.reservarCita(ID_PRESUPUESTO, FECHA, LocalTime.of(10, 0), LocalTime.of(10, 30)));
+        assertThrows(ValidationException.class,
+            () -> service.reservarCita(ID_PRESUPUESTO, FECHA, LocalTime.of(8, 0), LocalTime.of(17, 0)));
+        assertThrows(ValidationException.class,
+            () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, INICIO));
+        assertThrows(ValidationException.class, () -> service.reservarCita(ID_PRESUPUESTO, null, INICIO, FIN));
+        assertThrows(ValidationException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, null, FIN));
+        assertThrows(ValidationException.class,
+            () -> service.reservarCita(ID_PRESUPUESTO, LocalDate.now().minusDays(1), INICIO, FIN));
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void limitesDeJornadaYDuracionSeAceptan() {
+        // De 08:00 a 16:00 son justo 8 horas dentro de la jornada.
+        Cita cita = service.reservarCita(ID_PRESUPUESTO, FECHA, LocalTime.of(8, 0), LocalTime.of(16, 0));
+
+        assertEquals(LocalTime.of(16, 0), cita.getHoraFin());
+    }
+
+    @Test
+    void presupuestoInexistenteOYaAceptado() {
+        assertThrows(com.localrepair.exceptions.EntityNotFoundException.class,
+            () -> service.reservarCita(999, FECHA, INICIO, FIN));
+
+        presupuesto.setEstado(EstadoPresupuesto.ACEPTADO);
+        assertThrows(com.localrepair.exceptions.InvalidStateTransitionException.class,
+            () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+        presupuesto.setEstado(EstadoPresupuesto.RECHAZADO);
+        assertThrows(com.localrepair.exceptions.InvalidStateTransitionException.class,
+            () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+        assertTrue(citaDAO.guardadas.isEmpty());
+    }
+
+    @Test
+    void otroClienteNoReservaElPresupuestoAjeno() {
+        Usuario otro = new Usuario();
+        otro.setIdUsuario(11);
+        otro.setRol(RolUsuario.CLIENTE);
+        SessionManager.getInstance().iniciarSesion(otro);
+
+        assertThrows(AccessDeniedException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+        assertTrue(conexion.rollbacks >= 1);
+        assertTrue(citaDAO.guardadas.isEmpty());
+    }
+
+    @Test
+    void unProfesionalNoReservaCitas() {
+        Usuario profesional = new Usuario();
+        profesional.setIdUsuario(ID_PRO);
+        profesional.setRol(RolUsuario.PROFESIONAL);
+        SessionManager.getInstance().iniciarSesion(profesional);
+
+        assertThrows(AccessDeniedException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void profesionalBloqueadoNoRecibeCitas() {
+        pro.setEstadoCuenta(EstadoCuenta.BLOQUEADO);
+
+        assertThrows(AccountFrozenException.class, () -> service.reservarCita(ID_PRESUPUESTO, FECHA, INICIO, FIN));
+    }
+
+    private Cita citaReservada(LocalTime inicio, LocalTime fin) {
+        Cita c = new Cita();
+        c.setIdProfesional(ID_PRO);
+        c.setFechaIntervencion(FECHA);
+        c.setHoraInicio(inicio);
+        c.setHoraFin(fin);
+        c.setEstado(EstadoCita.PROGRAMADA);
+        return c;
+    }
+
+    private static com.localrepair.dto.FranjaDTO franja(List<com.localrepair.dto.FranjaDTO> franjas, int hora) {
+        return franjas.stream().filter(f -> f.inicio().getHour() == hora).findFirst().orElseThrow();
+    }
+
     // DAOs falsos en memoria -------------------------------------------------
 
     private static class CitaDAOFake implements CitaDAO {
         boolean haySolapamiento;
         final List<Cita> guardadas = new ArrayList<>();
 
+        // Citas ya reservadas. Se comprueban con la misma condición que la consulta real:
+        // mismo profesional y día, no CANCELADA, inicio < hora_fin AND fin > hora_inicio.
+        final List<Cita> existentes = new ArrayList<>();
+
         public boolean existeSolapamiento(int id, LocalDate f, LocalTime i, LocalTime fn, Connection c) {
+            for (Cita cita : existentes) {
+                if (cita.getIdProfesional() == id && f.equals(cita.getFechaIntervencion())
+                    && cita.getEstado() != EstadoCita.CANCELADA
+                    && i.isBefore(cita.getHoraFin()) && fn.isAfter(cita.getHoraInicio())) {
+                    return true;
+                }
+            }
             return haySolapamiento;
         }
         public int guardarConTransaccion(Cita cita, Connection c) {
@@ -224,7 +390,7 @@ class AgendaServiceTest {
         public Optional<Cita> buscarPorId(int id) { return Optional.empty(); }
         public Optional<Cita> buscarPorPresupuesto(int id) { return Optional.empty(); }
         public Optional<Cita> buscarPorPresupuesto(int id, Connection c) { return Optional.empty(); }
-        public List<Cita> listarPorProfesional(int id, LocalDate f) { return List.of(); }
+        public List<Cita> listarPorProfesional(int id, LocalDate f) { return existentes; }
         int consultasEntre;
         int idConsultado;
         LocalDate desdeConsultado;

@@ -2,6 +2,7 @@ package com.localrepair.services;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
@@ -64,6 +65,7 @@ class PenalizacionServiceTest {
 
     @AfterEach
     void limpiar() {
+        com.localrepair.security.SessionManager.getInstance().cerrarSesion();
         ConexionFalsa.restaurar();
     }
 
@@ -153,6 +155,125 @@ class PenalizacionServiceTest {
 
         assertFalse(service.evaluarPenalizacionAutomatica(ID_PRO));
         assertTrue(auditoriaDAO.insertadas.isEmpty());
+    }
+
+    // Más casos límite de RN-04 -------------------------------------------------
+
+    @Test
+    void unaBuenaLaMasRecienteRompeLaRacha() {
+        // La más reciente es un 5: las 3 últimas no son todas bajas aunque haya 3 bajas antes.
+        valorar(5, 1, 1, 1);
+
+        assertFalse(service.evaluarPenalizacionAutomatica(ID_PRO));
+    }
+
+    @Test
+    void cuatroBajasSeguidasTambienCongelan() {
+        valorar(1, 1, 1, 1);
+
+        assertTrue(service.evaluarPenalizacionAutomatica(ID_PRO));
+    }
+
+    @Test
+    void unaSolaCancelacionInjustificadaNoBasta() {
+        cancelar(false, 1);
+
+        assertFalse(service.evaluarPenalizacionAutomatica(ID_PRO));
+        assertEquals(EstadoCuenta.ACTIVO, pro.getEstadoCuenta());
+    }
+
+    @Test
+    void dosInjustificadasJustoDentroDeLosSieteDiasCongelan() {
+        cancelar(false, 0);
+        Cancelacion limite = new Cancelacion();
+        limite.setIdUsuario(ID_PRO);
+        limite.setRolCancela(RolUsuario.PROFESIONAL);
+        limite.setFechaCancelacion(LocalDateTime.now().minusDays(7).plusMinutes(5));
+        cancelaciones.add(limite);
+
+        assertTrue(service.evaluarPenalizacionAutomatica(ID_PRO));
+    }
+
+    @Test
+    void cancelacionesDelClienteNoCuentanParaElProfesional() {
+        cancelar(false, 1);
+        Cancelacion delCliente = new Cancelacion();
+        delCliente.setIdUsuario(ID_PRO);
+        delCliente.setRolCancela(RolUsuario.CLIENTE);
+        delCliente.setFechaCancelacion(LocalDateTime.now().minusDays(1));
+        cancelaciones.add(delCliente);
+
+        assertFalse(service.evaluarPenalizacionAutomatica(ID_PRO));
+    }
+
+    @Test
+    void profesionalInexistenteOBloqueadoNoSeEvalua() {
+        assertFalse(service.evaluarPenalizacionAutomatica(999));
+        pro.setEstadoCuenta(EstadoCuenta.BLOQUEADO);
+        valorar(1, 1, 1);
+        assertFalse(service.evaluarPenalizacionAutomatica(ID_PRO));
+        assertEquals(EstadoCuenta.BLOQUEADO, pro.getEstadoCuenta());
+    }
+
+    // Gestión manual de cuentas (CU-23) ------------------------------------------
+
+    @Test
+    void soloElAdministradorGestionaCuentas() {
+        sesion(ID_PRO, RolUsuario.PROFESIONAL);
+
+        assertThrows(com.localrepair.exceptions.AccessDeniedException.class,
+            () -> service.reactivar(ID_PRO, "Revisado"));
+        assertThrows(com.localrepair.exceptions.AccessDeniedException.class,
+            () -> service.bloquear(ID_PRO, "Mala praxis"));
+        com.localrepair.security.SessionManager.getInstance().cerrarSesion();
+        assertThrows(com.localrepair.exceptions.AccessDeniedException.class,
+            () -> service.congelar(ID_PRO, "Revisión"));
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void reactivarUnaCuentaActivaONoExistente() {
+        sesion(ID_ADMIN, RolUsuario.ADMINISTRADOR);
+
+        assertThrows(com.localrepair.exceptions.InvalidStateTransitionException.class,
+            () -> service.reactivar(ID_PRO, "Revisado"));
+        assertThrows(com.localrepair.exceptions.EntityNotFoundException.class,
+            () -> service.reactivar(999, "Revisado"));
+    }
+
+    @Test
+    void motivoObligatorioYConLimite() {
+        sesion(ID_ADMIN, RolUsuario.ADMINISTRADOR);
+
+        assertThrows(com.localrepair.exceptions.ValidationException.class, () -> service.bloquear(ID_PRO, " "));
+        assertThrows(com.localrepair.exceptions.ValidationException.class,
+            () -> service.bloquear(ID_PRO, "x".repeat(256)));
+        assertEquals(EstadoCuenta.ACTIVO, pro.getEstadoCuenta());
+    }
+
+    @Test
+    void congelarYReactivarPorElAdministrador() {
+        sesion(ID_ADMIN, RolUsuario.ADMINISTRADOR);
+
+        service.congelar(ID_PRO, "Quejas de clientes");
+        assertEquals(EstadoCuenta.CONGELADO_REVISION, pro.getEstadoCuenta());
+        assertThrows(com.localrepair.exceptions.InvalidStateTransitionException.class,
+            () -> service.congelar(ID_PRO, "Otra vez"));
+
+        service.reactivar(ID_PRO, "Alegaciones aceptadas");
+        assertEquals(EstadoCuenta.ACTIVO, pro.getEstadoCuenta());
+
+        service.bloquear(ID_PRO, "Mala praxis grave");
+        assertThrows(com.localrepair.exceptions.InvalidStateTransitionException.class,
+            () -> service.bloquear(ID_PRO, "Otra vez"));
+    }
+
+    private void sesion(int id, RolUsuario rol) {
+        Usuario u = new Usuario();
+        u.setIdUsuario(id);
+        u.setRol(rol);
+        u.setActivo(true);
+        com.localrepair.security.SessionManager.getInstance().iniciarSesion(u);
     }
 
     // Valoraciones de la más reciente a la más antigua, una por hora hacia atrás.

@@ -65,6 +65,7 @@ class SolicitudServiceTest {
     private SolicitudDAOFake solicitudDAO;
     private AdjuntoDAOFake adjuntoDAO;
     private SolicitudService service;
+    private boolean sinViviendas;
 
     @BeforeEach
     void preparar() {
@@ -175,6 +176,166 @@ class SolicitudServiceTest {
         assertEquals(0, conexion.abiertas);
     }
 
+    // Adjuntos: formato, firma y tamaño (RF-32, sección 1.8) ----------------------
+
+    @Test
+    void extensionNoPermitidaSeRechaza() throws IOException {
+        List<Path> adjuntos = List.of(archivo("uno.png", FIRMA_PNG), archivo("dos.png", FIRMA_PNG),
+            archivo("virus.exe", new byte[] {'M', 'Z', 0, 0}));
+
+        ValidationException e = assertThrows(ValidationException.class,
+            () -> service.registrarSolicitud(solicitudValida(), adjuntos));
+        assertTrue(e.getMessage().contains("Formato no permitido"));
+        assertEquals(0, conexion.abiertas);
+        assertTrue(adjuntoDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void extensionFalsaConContenidoDistintoSeRechaza() throws IOException {
+        // Un ejecutable renombrado a .png, y un PDF renombrado a .jpg.
+        List<Path> exeComoPng = List.of(archivo("uno.png", FIRMA_PNG),
+            archivo("foto.png", new byte[] {'M', 'Z', (byte) 0x90, 0, 3, 0, 0, 0}));
+        List<Path> pdfComoJpg = List.of(archivo("dos.png", FIRMA_PNG), archivo("foto.jpg", FIRMA_PDF));
+
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(solicitudValida(), exeComoPng));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(solicitudValida(), pdfComoJpg));
+        assertTrue(solicitudDAO.insertadas.isEmpty());
+    }
+
+    @Test
+    void dobleExtensionYArchivoSinExtensionOVacio() throws IOException {
+        List<Path> doble = List.of(archivo("uno.png", FIRMA_PNG), archivo("foto.png.exe", FIRMA_PNG));
+        List<Path> sinExtension = List.of(archivo("uno.png", FIRMA_PNG), archivo("foto", FIRMA_PNG));
+        List<Path> vacio = List.of(archivo("uno.png", FIRMA_PNG), archivo("vacia.png", new byte[0]));
+
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(solicitudValida(), doble));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(solicitudValida(), sinExtension));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(solicitudValida(), vacio));
+    }
+
+    @Test
+    void extensionEnMayusculasSeAcepta() throws IOException {
+        List<Path> adjuntos = List.of(archivo("UNO.PNG", FIRMA_PNG), archivo("DOS.JPG", FIRMA_JPG));
+
+        service.registrarSolicitud(solicitudValida(), adjuntos);
+
+        assertEquals(2, adjuntoDAO.insertados.size());
+    }
+
+    @Test
+    void archivoInexistenteOCarpetaSeRechaza() throws IOException {
+        List<Path> noExiste = List.of(archivo("uno.png", FIRMA_PNG), carpeta.resolve("no-existe.png"));
+        List<Path> esCarpeta = List.of(archivo("uno.png", FIRMA_PNG),
+            Files.createDirectory(carpeta.resolve("carpeta.png")));
+
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(solicitudValida(), noExiste));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(solicitudValida(), esCarpeta));
+    }
+
+    @Test
+    void archivoDeDiezMegasJustosSeAcepta() throws IOException {
+        List<Path> adjuntos = List.of(archivoDeTamano("grande.png", FIRMA_PNG, 10L * 1024 * 1024),
+            archivo("dos.jpg", FIRMA_JPG));
+
+        service.registrarSolicitud(solicitudValida(), adjuntos);
+
+        assertEquals(2, adjuntoDAO.insertados.size());
+    }
+
+    @Test
+    void archivoDeDiezMegasMasUnByteSeRechaza() throws IOException {
+        List<Path> adjuntos = List.of(archivoDeTamano("grande.png", FIRMA_PNG, 10L * 1024 * 1024 + 1),
+            archivo("dos.jpg", FIRMA_JPG), archivo("tres.jpg", FIRMA_JPG));
+
+        assertThrows(com.localrepair.exceptions.InvalidValueRangeException.class,
+            () -> service.registrarSolicitud(solicitudValida(), adjuntos));
+        assertTrue(solicitudDAO.insertadas.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    // Datos, viviendas y permisos ------------------------------------------------
+
+    @Test
+    void sinViviendasNoSePuedePublicar() throws IOException {
+        sinViviendas = true;
+        List<Path> adjuntos = List.of(archivo("uno.png", FIRMA_PNG), archivo("dos.png", FIRMA_PNG));
+
+        ValidationException e = assertThrows(ValidationException.class,
+            () -> service.registrarSolicitud(solicitudValida(), adjuntos));
+        assertTrue(e.getMessage().contains("vivienda"));
+    }
+
+    @Test
+    void viviendaDeOtroClienteSeDeniega() throws IOException {
+        vivienda.setIdCliente(99);
+        List<Path> adjuntos = List.of(archivo("uno.png", FIRMA_PNG), archivo("dos.png", FIRMA_PNG));
+
+        assertThrows(com.localrepair.exceptions.AccessDeniedException.class,
+            () -> service.registrarSolicitud(solicitudValida(), adjuntos));
+        assertTrue(solicitudDAO.insertadas.isEmpty());
+    }
+
+    @Test
+    void viviendaOCategoriaInexistentes() throws IOException {
+        List<Path> adjuntos = List.of(archivo("uno.png", FIRMA_PNG), archivo("dos.png", FIRMA_PNG));
+        SolicitudAveria sinVivienda = solicitudValida();
+        sinVivienda.setIdVivienda(999);
+        SolicitudAveria sinCategoria = solicitudValida();
+        sinCategoria.setIdCategoria(999);
+
+        assertThrows(com.localrepair.exceptions.EntityNotFoundException.class,
+            () -> service.registrarSolicitud(sinVivienda, adjuntos));
+        assertThrows(com.localrepair.exceptions.EntityNotFoundException.class,
+            () -> service.registrarSolicitud(sinCategoria, adjuntos));
+    }
+
+    @Test
+    void tituloVacioLargoUrgenciaNulaOSolicitudNula() throws IOException {
+        List<Path> adjuntos = List.of(archivo("uno.png", FIRMA_PNG), archivo("dos.png", FIRMA_PNG));
+        SolicitudAveria sinTitulo = solicitudValida();
+        sinTitulo.setTitulo("");
+        SolicitudAveria tituloLargo = solicitudValida();
+        tituloLargo.setTitulo("T".repeat(151));
+        SolicitudAveria sinUrgencia = solicitudValida();
+        sinUrgencia.setUrgencia(null);
+        SolicitudAveria sinDescripcion = solicitudValida();
+        sinDescripcion.setDescripcion(null);
+
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(sinTitulo, adjuntos));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(tituloLargo, adjuntos));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(sinUrgencia, adjuntos));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(sinDescripcion, adjuntos));
+        assertThrows(ValidationException.class, () -> service.registrarSolicitud(null, adjuntos));
+        assertTrue(solicitudDAO.insertadas.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void unProfesionalNoPublicaAverias() {
+        Profesional p = new Profesional();
+        p.setIdUsuario(20);
+        p.setRol(RolUsuario.PROFESIONAL);
+        SessionManager.getInstance().iniciarSesion(p);
+
+        assertThrows(com.localrepair.exceptions.AccessDeniedException.class,
+            () -> service.registrarSolicitud(solicitudValida(), List.of()));
+    }
+
+    @Test
+    void consultarUnaSolicitudInexistente() {
+        assertThrows(com.localrepair.exceptions.EntityNotFoundException.class, () -> service.obtener(12345));
+        assertThrows(com.localrepair.exceptions.EntityNotFoundException.class, () -> service.libroTecnico(12345));
+    }
+
+    private Path archivoDeTamano(String nombre, byte[] cabecera, long bytes) throws IOException {
+        Path p = carpeta.resolve(nombre);
+        try (java.io.RandomAccessFile f = new java.io.RandomAccessFile(p.toFile(), "rw")) {
+            f.write(cabecera);
+            f.setLength(bytes);
+        }
+        return p;
+    }
+
     private SolicitudAveria solicitudValida() {
         SolicitudAveria s = new SolicitudAveria();
         s.setIdVivienda(ID_VIVIENDA);
@@ -198,7 +359,9 @@ class SolicitudServiceTest {
         public Optional<Vivienda> buscarPorId(int id) {
             return id == ID_VIVIENDA ? Optional.of(vivienda) : Optional.empty();
         }
-        public List<Vivienda> listarPorCliente(int id) { return id == ID_CLIENTE ? List.of(vivienda) : List.of(); }
+        public List<Vivienda> listarPorCliente(int id) {
+            return id == ID_CLIENTE && !sinViviendas ? List.of(vivienda) : List.of();
+        }
     }
 
     private class CategoriaDAOFake implements CategoriaDAO {

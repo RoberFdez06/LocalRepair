@@ -219,6 +219,104 @@ class PresupuestoServiceTest {
         assertTrue(conexion.cerrada);
     }
 
+    // Casos límite de la sección 1.8 ---------------------------------------------
+
+    @Test
+    void cuentaBloqueadaNoEmitePresupuestos() {
+        profesionalDAO.acreditado = true;
+        pro.setEstadoCuenta(EstadoCuenta.BLOQUEADO);
+
+        assertThrows(AccountFrozenException.class, () -> service.emitirPresupuesto(dtoValido()));
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void horasCeroNegativasONulasAlEmitir() {
+        profesionalDAO.acreditado = true;
+
+        assertThrows(InvalidValueRangeException.class, () -> service.emitirPresupuesto(
+            new PresupuestoDTO(ID_SOLICITUD, BigDecimal.ZERO, new BigDecimal("40"), BigDecimal.ZERO, null)));
+        assertThrows(InvalidValueRangeException.class, () -> service.emitirPresupuesto(
+            new PresupuestoDTO(ID_SOLICITUD, new BigDecimal("-1"), new BigDecimal("40"), BigDecimal.ZERO, null)));
+        assertThrows(ValidationException.class, () -> service.emitirPresupuesto(
+            new PresupuestoDTO(ID_SOLICITUD, null, new BigDecimal("40"), BigDecimal.ZERO, null)));
+        assertTrue(presupuestoDAO.insertados.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void materialesNegativosOImporteDesorbitado() {
+        profesionalDAO.acreditado = true;
+
+        assertThrows(InvalidValueRangeException.class, () -> service.emitirPresupuesto(
+            new PresupuestoDTO(ID_SOLICITUD, BigDecimal.ONE, new BigDecimal("40"), new BigDecimal("-0.01"), null)));
+        assertThrows(InvalidValueRangeException.class, () -> service.emitirPresupuesto(
+            new PresupuestoDTO(ID_SOLICITUD, BigDecimal.ONE, new BigDecimal("500"), new BigDecimal("999999.99"),
+                null)));
+        assertThrows(InvalidValueRangeException.class, () -> service.emitirPresupuesto(
+            new PresupuestoDTO(ID_SOLICITUD, new BigDecimal("1000"), new BigDecimal("40"), BigDecimal.ZERO, null)));
+        assertTrue(presupuestoDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void datosNulosOSolicitudInexistente() {
+        profesionalDAO.acreditado = true;
+
+        assertThrows(ValidationException.class, () -> service.emitirPresupuesto(null));
+        assertThrows(com.localrepair.exceptions.EntityNotFoundException.class, () -> service.emitirPresupuesto(
+            new PresupuestoDTO(999, BigDecimal.ONE, new BigDecimal("40"), BigDecimal.ZERO, null)));
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void solicitudYaConCitaNoAdmitePresupuestos() {
+        profesionalDAO.acreditado = true;
+        solicitud.setEstado(EstadoSolicitud.CITA_CONFIRMADA);
+
+        assertThrows(com.localrepair.exceptions.InvalidStateTransitionException.class,
+            () -> service.emitirPresupuesto(dtoValido()));
+        assertTrue(presupuestoDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void unClienteNoPuedeEmitirPresupuestos() {
+        com.localrepair.models.Usuario cliente = new com.localrepair.models.Usuario();
+        cliente.setIdUsuario(ID_CLIENTE);
+        cliente.setRol(RolUsuario.CLIENTE);
+        SessionManager.getInstance().iniciarSesion(cliente);
+
+        assertThrows(com.localrepair.exceptions.AccessDeniedException.class,
+            () -> service.emitirPresupuesto(dtoValido()));
+        assertThrows(com.localrepair.exceptions.AccessDeniedException.class,
+            () -> service.calcularVistaPrevia(BigDecimal.ONE, BigDecimal.TEN, null, ID_CATEGORIA));
+    }
+
+    @Test
+    void rn05PresupuestosCaducadosReabrenLaSolicitud() {
+        solicitud.setEstado(EstadoSolicitud.PRESUPUESTADA);
+        presupuestoDAO.caducados = 2;
+        solicitudDAO.presupuestadasSinVigente.add(solicitud);
+
+        assertEquals(2, service.caducarVencidos());
+
+        assertEquals(EstadoSolicitud.SOLICITUD_ABIERTA, solicitudDAO.ultimoEstadoGuardado);
+        assertEquals(ID_CLIENTE, notificacionDAO.enviadas.get(0).getIdUsuario());
+        assertEquals(1, conexion.commits);
+    }
+
+    @Test
+    void rn05NoReabreSiEntretantoSeAceptoOtroPresupuesto() {
+        // La consulta la dio por presupuestada, pero al bloquearla ya tiene cita.
+        solicitud.setEstado(EstadoSolicitud.CITA_CONFIRMADA);
+        presupuestoDAO.caducados = 1;
+        solicitudDAO.presupuestadasSinVigente.add(solicitud);
+
+        service.caducarVencidos();
+
+        assertEquals(EstadoSolicitud.CITA_CONFIRMADA, solicitud.getEstado());
+        assertTrue(notificacionDAO.enviadas.isEmpty());
+    }
+
     private PresupuestoDTO dtoValido() {
         return new PresupuestoDTO(ID_SOLICITUD, new BigDecimal("2"), new BigDecimal("40.00"), BigDecimal.ZERO, null);
     }
@@ -276,7 +374,8 @@ class PresupuestoServiceTest {
         public List<SolicitudAveria> listarPorCliente(int id) { return List.of(); }
         public List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO f) { return List.of(); }
         public List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO f, int id) { return List.of(); }
-        public List<SolicitudAveria> listarPresupuestadasSinPresupuestoVigente() { return List.of(); }
+        final List<SolicitudAveria> presupuestadasSinVigente = new ArrayList<>();
+        public List<SolicitudAveria> listarPresupuestadasSinPresupuestoVigente() { return presupuestadasSinVigente; }
         public List<SolicitudAveria> listarFinalizadasAntesDe(LocalDateTime limite) { return List.of(); }
         public List<SolicitudAveria> listarPorEstadoYProfesional(int id, List<EstadoSolicitud> e) { return List.of(); }
         public boolean actualizarEstado(int id, EstadoSolicitud e) { return true; }
@@ -306,7 +405,8 @@ class PresupuestoServiceTest {
         public boolean actualizarEstado(int id, EstadoPresupuesto e) { return true; }
         public boolean actualizarEstado(int id, EstadoPresupuesto e, Connection c) { return true; }
         public int rechazarOtros(int idSolicitud, int idAceptado, Connection c) { return 0; }
-        public int marcarCaducados() { return 0; }
+        int caducados;
+        public int marcarCaducados() { return caducados; }
     }
 
     private static class NotificacionDAOFake implements NotificacionDAO {
