@@ -9,6 +9,7 @@ import com.localrepair.enums.EstadoValidacion;
 import com.localrepair.enums.NivelUrgencia;
 import com.localrepair.models.AcreditacionProfesional;
 import com.localrepair.models.CategoriaServicio;
+import com.localrepair.models.Profesional;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
@@ -35,6 +36,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
@@ -44,6 +47,9 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
+import javax.swing.Timer;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.table.DefaultTableCellRenderer;
 
 /** V-08. Tablero de averias abiertas con filtros y panel de detalle. Solo habla con ProfesionalController. */
@@ -60,8 +66,11 @@ public class PanelMarketplace extends PanelNavegable {
     }
 
     private record Datos(List<CategoriaServicio> categorias, Set<Integer> acreditadas,
-                         List<ResumenMarketplaceDTO> averias) {
+                         List<ResumenMarketplaceDTO> averias, Integer radioKm) {
     }
+
+    // Espera tras la última tecla antes de buscar por zona.
+    private static final int ESPERA_ZONA_MS = 400;
 
     private final ProfesionalController controlador;
     private final Navegador navegador;
@@ -84,10 +93,17 @@ public class PanelMarketplace extends PanelNavegable {
     private final Etiqueta lblTituloDetalle = new Etiqueta("", Etiqueta.Estilo.NEGRITA);
     private final Etiqueta lblZonaDetalle = Etiqueta.tenue("");
     private final JLabel lblDescripcion = new JLabel();
-    private final CajaAviso cajaAcreditacion = new CajaAviso(Tema::verde);
+    private boolean puedeOfertar = true;
+    private final CajaAviso cajaAcreditacion = new CajaAviso(() -> puedeOfertar ? Tema.verde() : Tema.naranja());
     private final GaleriaFotos fotos;
     private final JButton btnDetalle = AyudaVista.boton("Ver Detalle", false);
     private final JButton btnOfertar = AyudaVista.boton("Ofertar", true);
+
+    private final CajaAviso avisoSinAcreditar = new CajaAviso(Tema::naranja);
+    private final Etiqueta lblZonaAyuda = Etiqueta.tenue(" ");
+    private final Timer esperaZona = new Timer(ESPERA_ZONA_MS, e -> recargar(false));
+    private int numeroCarga;
+    private boolean tableroDisponible;
 
     private List<CategoriaServicio> categorias = new ArrayList<>();
     private Set<Integer> acreditadas = new HashSet<>();
@@ -109,7 +125,11 @@ public class PanelMarketplace extends PanelNavegable {
         JPanel cuerpo = new JPanel(new BorderLayout(16, 0));
         cuerpo.setOpaque(false);
         cuerpo.add(crearFiltros(), BorderLayout.WEST);
-        cuerpo.add(crearCentro(), BorderLayout.CENTER);
+        JPanel columnaCentral = new JPanel(new BorderLayout(0, 12));
+        columnaCentral.setOpaque(false);
+        columnaCentral.add(crearAvisoSinAcreditar(), BorderLayout.NORTH);
+        columnaCentral.add(crearCentro(), BorderLayout.CENTER);
+        cuerpo.add(columnaCentral, BorderLayout.CENTER);
         cuerpo.add(crearDetalle(), BorderLayout.EAST);
         add(cuerpo, BorderLayout.CENTER);
         mostrarDetalle(null);
@@ -128,9 +148,27 @@ public class PanelMarketplace extends PanelNavegable {
         txtZona.putClientProperty("JTextField.placeholderText", "41749");
         txtZona.getAccessibleContext().setAccessibleName("Zona o código postal");
         txtZona.setMaximumSize(new Dimension(Integer.MAX_VALUE, txtZona.getPreferredSize().height + 6));
-        txtZona.addActionListener(e -> recargar());
+        txtZona.addActionListener(e -> recargar(true));
+        esperaZona.setRepeats(false);
+        txtZona.getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                esperaZona.restart();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                esperaZona.restart();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                esperaZona.restart();
+            }
+        });
         izquierda(t, txtZona, 10);
-        izquierda(t, Etiqueta.tenue("Radio: se usa tu código postal"), 14);
+        ponerAyudaZona(null);
+        izquierda(t, lblZonaAyuda, 14);
 
         izquierda(t, new Etiqueta("Categoría", Etiqueta.Estilo.NEGRITA), 4);
         listaCategorias.setOpaque(false);
@@ -150,15 +188,36 @@ public class PanelMarketplace extends PanelNavegable {
         t.add(AyudaVista.espacio(10));
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         botones.setOpaque(false);
-        JButton aplicar = AyudaVista.boton("Aplicar", true);
         JButton limpiar = AyudaVista.boton("Limpiar", false);
-        aplicar.addActionListener(e -> recargar());
         limpiar.addActionListener(e -> limpiarFiltros());
-        botones.add(aplicar);
         botones.add(limpiar);
-        botones.setMaximumSize(new Dimension(Integer.MAX_VALUE, aplicar.getPreferredSize().height + 4));
+        botones.setMaximumSize(new Dimension(Integer.MAX_VALUE, limpiar.getPreferredSize().height + 4));
         izquierda(t, botones, 0);
         return t;
+    }
+
+    // El servicio filtra la zona por código postal; el radio del perfil todavía no calcula distancias.
+    private void ponerAyudaZona(Integer radioKm) {
+        String texto = "Si lo dejas vacío, se usan los 3 primeros dígitos de tu código postal.";
+        if (radioKm != null && radioKm > 0) {
+            texto += " Tu radio de " + radioKm + " km todavía no filtra por distancia.";
+        }
+        lblZonaAyuda.setText(AyudaVista.html(texto, 200));
+    }
+
+    private CajaAviso crearAvisoSinAcreditar() {
+        avisoSinAcreditar.poner(Iconos.candado(20, Tema::naranja), "No puedes ofertar en estas averías",
+            AyudaVista.html("Te falta la acreditación validada en sus categorías. Pídela en Mi perfil y podrás "
+                + "ofertar cuando un administrador la apruebe.", 300));
+        JButton pedir = AyudaVista.boton("Pedir acreditación", true);
+        pedir.addActionListener(e -> navegador.irA("perfil"));
+        JPanel pie = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        pie.setOpaque(false);
+        pie.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        pie.add(pedir);
+        avisoSinAcreditar.add(pie, BorderLayout.SOUTH);
+        avisoSinAcreditar.setVisible(false);
+        return avisoSinAcreditar;
     }
 
     private static void izquierda(JPanel panel, JComponent c, int separacionDespues) {
@@ -210,7 +269,7 @@ public class PanelMarketplace extends PanelNavegable {
         izquierda(textos, new Etiqueta("No puedes ver el tablero ahora", Etiqueta.Estilo.NEGRITA), 4);
         izquierda(textos, lblAviso, 10);
         JButton reintentar = AyudaVista.boton("Reintentar", false);
-        reintentar.addActionListener(e -> recargar());
+        reintentar.addActionListener(e -> recargar(true));
         izquierda(textos, reintentar, 0);
         caja.add(textos, BorderLayout.CENTER);
         JPanel avisoPanel = new JPanel(new BorderLayout());
@@ -238,8 +297,7 @@ public class PanelMarketplace extends PanelNavegable {
         izquierda(contenido, lblZonaDetalle, 10);
         izquierda(contenido, lblDescripcion, 10);
         izquierda(contenido, Etiqueta.tenue("Fotos de la avería"), 4);
-        izquierda(contenido, fotos, 14);
-        izquierda(contenido, cajaAcreditacion, 0);
+        izquierda(contenido, fotos, 0);
 
         JPanel botones = new JPanel();
         botones.setOpaque(false);
@@ -247,6 +305,8 @@ public class PanelMarketplace extends PanelNavegable {
         for (JButton b : new JButton[] {btnOfertar, btnDetalle}) {
             b.setMaximumSize(new Dimension(Integer.MAX_VALUE, b.getPreferredSize().height + 6));
         }
+        // El motivo va pegado al botón para que se vea aunque la descripción sea larga.
+        izquierda(botones, cajaAcreditacion, 10);
         izquierda(botones, btnOfertar, 8);
         izquierda(botones, btnDetalle, 0);
         btnOfertar.addActionListener(e -> ofertar());
@@ -264,13 +324,16 @@ public class PanelMarketplace extends PanelNavegable {
 
     @Override
     public void alMostrarse(Object parametro) {
-        recargar();
+        recargar(true);
     }
 
-    private void recargar() {
+    // Sin diálogo cuando se busca al escribir la zona: el modal quitaría el foco del campo.
+    private void recargar(boolean conDialogo) {
+        esperaZona.stop();
+        int numero = ++numeroCarga;
         String cp = txtZona.getText().trim();
         FiltroMarketplaceDTO filtro = new FiltroMarketplaceDTO(null, null, cp.isEmpty() ? null : cp, null);
-        TareaAsync.ejecutar(this, "Cargando averías...", () -> {
+        Supplier<Resultado<Datos>> tarea = () -> {
             Resultado<List<ResumenMarketplaceDTO>> averias = controlador.listarMarketplace(filtro);
             if (averias.esFallo()) {
                 return Resultado.<Datos>error(averias.mensaje());
@@ -285,25 +348,48 @@ public class PanelMarketplace extends PanelNavegable {
                     }
                 }
             }
-            return Resultado.ok(new Datos(cats == null ? List.of() : cats, validadas, averias.valor()));
-        }, r -> {
-            if (r.esFallo()) {
-                // Cuenta congelada (RN-04) u otro error: se avisa en lugar de la tabla.
-                lblAviso.setText(AyudaVista.html(r.mensaje(), 360));
-                lblSubtitulo.setText("Tablero no disponible");
-                cartas.show(centro, AVISO);
-                mostrarDetalle(null);
-                return;
+            Integer radio = controlador.obtenerPerfilProfesional().valor() instanceof Profesional p
+                ? p.getRadioCoberturaKm() : null;
+            return Resultado.ok(new Datos(cats == null ? List.of() : cats, validadas, averias.valor(), radio));
+        };
+        Consumer<Resultado<Datos>> alTerminar = r -> {
+            // Si mientras tanto se ha lanzado otra búsqueda, esta respuesta ya no vale.
+            if (numero == numeroCarga) {
+                mostrarResultado(r);
             }
-            categorias = new ArrayList<>(r.valor().categorias());
-            acreditadas = r.valor().acreditadas();
-            todas = new ArrayList<>(r.valor().averias());
+        };
+        if (conDialogo) {
+            TareaAsync.ejecutar(this, "Cargando averías...", tarea, alTerminar);
+        } else {
+            lblSubtitulo.setText("Cargando averías...");
+            TareaAsync.ejecutarSilencioso(tarea, alTerminar);
+        }
+    }
+
+    private void mostrarResultado(Resultado<Datos> r) {
+        tableroDisponible = !r.esFallo();
+        if (r.esFallo()) {
+            // Cuenta congelada o bloqueada (RN-04) u otro error: se avisa en lugar de la tabla y no queda
+            // ninguna avería seleccionable.
+            todas = new ArrayList<>();
             porId.clear();
-            todas.forEach(a -> porId.put(a.idSolicitud(), a));
-            reconstruirCategorias();
-            cartas.show(centro, TABLA);
-            pintarTabla();
-        });
+            tabla.limpiar();
+            avisoSinAcreditar.setVisible(false);
+            lblAviso.setText(AyudaVista.html(r.mensaje(), 360));
+            lblSubtitulo.setText("Tablero no disponible");
+            cartas.show(centro, AVISO);
+            mostrarDetalle(null);
+            return;
+        }
+        categorias = new ArrayList<>(r.valor().categorias());
+        acreditadas = r.valor().acreditadas();
+        todas = new ArrayList<>(r.valor().averias());
+        porId.clear();
+        todas.forEach(a -> porId.put(a.idSolicitud(), a));
+        ponerAyudaZona(r.valor().radioKm());
+        reconstruirCategorias();
+        cartas.show(centro, TABLA);
+        pintarTabla();
     }
 
     private void reconstruirCategorias() {
@@ -342,6 +428,9 @@ public class PanelMarketplace extends PanelNavegable {
     }
 
     private void pintarTabla() {
+        if (!tableroDisponible) {
+            return;
+        }
         Set<String> cats = new HashSet<>();
         casillasCategoria.forEach((n, c) -> {
             if (c.isSelected()) {
@@ -371,6 +460,8 @@ public class PanelMarketplace extends PanelNavegable {
                 a.poblacion(), a.urgencia()});
         }
         tabla.setFilas(filas);
+        avisoSinAcreditar.setVisible(!visibles.isEmpty()
+            && visibles.stream().noneMatch(ResumenMarketplaceDTO::acreditado));
         lblSubtitulo.setText(visibles.size() + " solicitudes abiertas en tu zona de cobertura");
         mostrarDetalle(null);
         if (!filas.isEmpty()) {
@@ -382,7 +473,7 @@ public class PanelMarketplace extends PanelNavegable {
         txtZona.setText("");
         casillasUrgencia.values().forEach(c -> c.setSelected(false));
         casillasCategoria.values().forEach(c -> c.setSelected(false));
-        recargar();
+        recargar(true);
     }
 
     // ---- Detalle ----
@@ -432,14 +523,16 @@ public class PanelMarketplace extends PanelNavegable {
         lblZonaDetalle.setIcon(Iconos.ubicacion(14, Tema::textoTenue));
         lblZonaDetalle.setText(r.poblacion() + " · " + r.nombreCategoria());
         lblDescripcion.setText(textoAjustado("Cargando descripción..."));
-        CategoriaServicio cat = categorias.stream()
-            .filter(c -> c.getNombreCategoria().equals(r.nombreCategoria())).findFirst().orElse(null);
-        if (cat == null || estaAcreditado(cat)) {
-            cajaAcreditacion.poner(Iconos.checkCirculo(20, Tema::verde), "Acreditado en " + r.nombreCategoria(),
-                null);
+        // RN-01: la acreditación llega calculada en cada fila del marketplace.
+        puedeOfertar = r.acreditado();
+        btnOfertar.setEnabled(puedeOfertar);
+        if (puedeOfertar) {
+            cajaAcreditacion.poner(Iconos.checkCirculo(20, Tema::verde),
+                textoCaja("Acreditado en " + r.nombreCategoria()), null);
         } else {
-            cajaAcreditacion.poner(Iconos.candado(20, Tema::naranja), "No acreditado en " + r.nombreCategoria(),
-                "Solicita tu acreditación en Mi perfil para poder ofertar.");
+            cajaAcreditacion.poner(Iconos.candado(20, Tema::naranja), textoCaja("No puedes ofertar"),
+                textoCaja("Te falta la acreditación validada en " + r.nombreCategoria()
+                    + ". Pídela en Mi perfil."));
         }
         filaInsignia.revalidate();
         detalle.revalidate();
@@ -450,8 +543,14 @@ public class PanelMarketplace extends PanelNavegable {
         return AyudaVista.html(texto, 230);
     }
 
+    private static String textoCaja(String texto) {
+        return AyudaVista.html(texto, 160);
+    }
+
+    // También llega aquí el doble clic en la tabla, así que se vuelve a mirar la acreditación.
     private void ofertar() {
-        if (idSeleccionada > 0) {
+        ResumenMarketplaceDTO r = porId.get(idSeleccionada);
+        if (r != null && r.acreditado()) {
             navegador.irA("emitir", idSeleccionada);
         }
     }
