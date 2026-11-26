@@ -11,6 +11,7 @@ import com.localrepair.security.SessionManager;
 import com.localrepair.services.AcreditacionService;
 import com.localrepair.services.AdminService;
 import com.localrepair.services.AgendaService;
+import com.localrepair.services.FichaSolicitudService;
 import com.localrepair.services.AsistenteService;
 import com.localrepair.services.AuditoriaIAService;
 import com.localrepair.services.AuthService;
@@ -120,7 +121,7 @@ public final class App {
         return new ContextoApp(
             new AuthController(auth, recuperacion),
             new ClienteController(viviendas, solicitudes, categorias, presupuestos, agenda, pagos, valoraciones,
-                cancelaciones, matching, pdf),
+                cancelaciones, matching, pdf, new FichaSolicitudService()),
             new ProfesionalController(usuarios, acreditaciones, categorias, solicitudes, presupuestos, agenda,
                 estadoObra, cancelaciones, valoraciones, asistente),
             new AdminController(acreditaciones, categorias, admin, penalizacion, pagos, auditoriaIA, valoraciones),

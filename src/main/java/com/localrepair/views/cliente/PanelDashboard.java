@@ -96,18 +96,32 @@ public class PanelDashboard extends PanelPagina {
         tabla.setAnchoColumna(5, 60);
         tabla.setAnchoColumna(7, 140);
         ColumnaAccion.instalar(tabla, 7,
-            o -> ((SolicitudAveria) o).getEstado() == EstadoSolicitud.PRESUPUESTADA ? "Comparar" : "Ver en libro",
+            o -> textoAccion((SolicitudAveria) o),
             o -> ((SolicitudAveria) o).getEstado() == EstadoSolicitud.PRESUPUESTADA,
             o -> abrirFila((SolicitudAveria) o));
         tabla.setAlDobleClic(fila -> abrirFila((SolicitudAveria) fila[7]));
         agregar(tabla);
     }
 
+    // El libro técnico solo muestra obras terminadas. Para el resto se abre la ficha de seguimiento.
+    private static boolean estaEnLibro(SolicitudAveria s) {
+        return s.getEstado() == EstadoSolicitud.FINALIZADO || s.getEstado() == EstadoSolicitud.PAGADO;
+    }
+
+    private static String textoAccion(SolicitudAveria s) {
+        if (s.getEstado() == EstadoSolicitud.PRESUPUESTADA) {
+            return "Comparar";
+        }
+        return estaEnLibro(s) ? "Ver en libro" : "Ver detalle";
+    }
+
     private void abrirFila(SolicitudAveria s) {
         if (s.getEstado() == EstadoSolicitud.PRESUPUESTADA) {
             nav.irA("comparador", s.getIdSolicitud());
-        } else {
+        } else if (estaEnLibro(s)) {
             nav.irA("libro", s.getIdVivienda());
+        } else {
+            DialogoFichaSolicitud.abrir(this, ctx.cliente(), s.getIdSolicitud());
         }
     }
 

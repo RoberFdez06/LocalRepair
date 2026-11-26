@@ -1,5 +1,6 @@
 package com.localrepair.controllers;
 
+import com.localrepair.dto.FichaSolicitudDTO;
 import com.localrepair.dto.FranjaDTO;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.PresupuestoConProfesionalDTO;
@@ -16,6 +17,7 @@ import com.localrepair.models.Vivienda;
 import com.localrepair.services.AgendaService;
 import com.localrepair.services.CancelacionService;
 import com.localrepair.services.CategoriaService;
+import com.localrepair.services.FichaSolicitudService;
 import com.localrepair.services.MatchingService;
 import com.localrepair.services.PagoService;
 import com.localrepair.services.PdfService;
@@ -41,12 +43,14 @@ public class ClienteController {
     private final CancelacionService cancelacionService;
     private final MatchingService matchingService;
     private final PdfService pdfService;
+    private final FichaSolicitudService fichaService;
 
     public ClienteController(ViviendaService viviendaService, SolicitudService solicitudService,
                              CategoriaService categoriaService, PresupuestoService presupuestoService,
                              AgendaService agendaService, PagoService pagoService,
                              ValoracionService valoracionService, CancelacionService cancelacionService,
-                             MatchingService matchingService, PdfService pdfService) {
+                             MatchingService matchingService, PdfService pdfService,
+                             FichaSolicitudService fichaService) {
         this.viviendaService = viviendaService;
         this.solicitudService = solicitudService;
         this.categoriaService = categoriaService;
@@ -57,6 +61,7 @@ public class ClienteController {
         this.cancelacionService = cancelacionService;
         this.matchingService = matchingService;
         this.pdfService = pdfService;
+        this.fichaService = fichaService;
     }
 
     // Viviendas
@@ -102,6 +107,11 @@ public class ClienteController {
 
     public Resultado<SolicitudAveria> obtenerSolicitud(int idSolicitud) {
         return Resultado.ejecutar(() -> solicitudService.obtener(idSolicitud));
+    }
+
+    // Ficha de seguimiento: estado, pasos de la obra, cita y profesional.
+    public Resultado<FichaSolicitudDTO> fichaSolicitud(int idSolicitud) {
+        return Resultado.ejecutar(() -> fichaService.fichaDe(idSolicitud));
     }
 
     // Rutas de las fotos de la avería que siguen en disco (puede volver vacía).

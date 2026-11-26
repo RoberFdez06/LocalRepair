@@ -9,7 +9,6 @@ import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.Dialogos;
-import com.localrepair.views.components.GaleriaFotos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
 import com.localrepair.views.components.InsigniaUrgencia;
@@ -27,7 +26,7 @@ import javax.swing.JButton;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
 
-/** V-05 (lista): mis solicitudes con acceso al comparador, cancelacion, disputa, conformidad y valoracion. */
+/** V-05 (lista): mis solicitudes con detalle, comparador, pago, cancelacion, disputa, conformidad y valoracion. */
 public class PanelMisSolicitudes extends PanelPagina {
     private static final Set<EstadoSolicitud> CANCELABLES = EnumSet.of(EstadoSolicitud.SOLICITUD_ABIERTA,
         EstadoSolicitud.PRESUPUESTADA, EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO);
@@ -40,7 +39,7 @@ public class PanelMisSolicitudes extends PanelPagina {
     private final TablaFiltrable tabla = new TablaFiltrable("ID", "Avería", "Vivienda", "Urgencia", "Estado",
         "Presup.", "Fecha", "Solicitud");
     private final JButton btnComparar = new JButton("Comparar presupuestos");
-    private final JButton btnFotos = new JButton("Ver fotos");
+    private final JButton btnDetalle = new JButton("Ver detalle");
     private final JButton btnCancelar = new JButton("Cancelar solicitud");
     private final JButton btnDisputa = new JButton("Abrir disputa");
     private final JButton btnConformidad = new JButton("Confirmar conformidad");
@@ -73,18 +72,18 @@ public class PanelMisSolicitudes extends PanelPagina {
         tabla.setAnchoColumna(6, 90);
         tabla.setAnchoColumna(5, 60);
         tabla.setAlSeleccionar(fila -> actualizarBotones());
-        tabla.setAlDobleClic(fila -> comparar());
+        tabla.setAlDobleClic(fila -> verDetalle());
         agregar(tabla);
         espacio(12);
 
         Botones.primario(btnComparar);
         Botones.primario(btnPagar);
-        for (JButton b : List.of(btnFotos, btnConformidad, btnValorar, btnDisputa, btnCancelar)) {
+        for (JButton b : List.of(btnDetalle, btnConformidad, btnValorar, btnDisputa, btnCancelar)) {
             Botones.secundario(b);
         }
         btnPagar.addActionListener(e -> pagar());
         btnComparar.addActionListener(e -> comparar());
-        btnFotos.addActionListener(e -> verFotos());
+        btnDetalle.addActionListener(e -> verDetalle());
         btnCancelar.addActionListener(e -> cancelar());
         btnDisputa.addActionListener(e -> abrirDisputa());
         btnConformidad.addActionListener(e -> confirmarConformidad());
@@ -93,7 +92,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         botones.setOpaque(false);
         botones.add(btnComparar);
         botones.add(btnPagar);
-        botones.add(btnFotos);
+        botones.add(btnDetalle);
         botones.add(btnConformidad);
         botones.add(btnValorar);
         botones.add(btnDisputa);
@@ -101,7 +100,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         botones.setMaximumSize(new java.awt.Dimension(Integer.MAX_VALUE, 40));
         agregar(botones);
         espacio(6);
-        agregar(Etiqueta.tenue("Selecciona una solicitud. Doble clic o Enter abren el comparador."));
+        agregar(Etiqueta.tenue("Selecciona una solicitud. Doble clic o Enter abren el detalle con la cita, los pasos de la obra y las fotos."));
         actualizarBotones();
     }
 
@@ -155,7 +154,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         EstadoSolicitud e = s == null ? null : s.getEstado();
         btnComparar.setEnabled(s != null && e != EstadoSolicitud.CANCELADO_CLIENTE);
         btnPagar.setEnabled(s != null && pendientesDePago.containsKey(s.getIdSolicitud()));
-        btnFotos.setEnabled(s != null);
+        btnDetalle.setEnabled(s != null);
         btnCancelar.setEnabled(e != null && CANCELABLES.contains(e));
         btnDisputa.setEnabled(e != null && DISPUTABLES.contains(e));
         btnConformidad.setEnabled(e == EstadoSolicitud.FINALIZADO);
@@ -163,36 +162,12 @@ public class PanelMisSolicitudes extends PanelPagina {
             && !valoradas.contains(s.getIdSolicitud()));
     }
 
-    private void verFotos() {
+    // La ficha incluye las fotos, así que sustituye al antiguo botón "Ver fotos".
+    private void verDetalle() {
         SolicitudAveria s = seleccionada();
-        if (s == null) {
-            return;
+        if (s != null) {
+            DialogoFichaSolicitud.abrir(this, ctx.cliente(), s.getIdSolicitud());
         }
-        java.awt.Window ventana = SwingUtilities.getWindowAncestor(this);
-        javax.swing.JDialog dialogo = new javax.swing.JDialog(ventana, "Fotos de la solicitud #"
-            + s.getIdSolicitud(), java.awt.Dialog.ModalityType.APPLICATION_MODAL);
-        GaleriaFotos galeria = new GaleriaFotos(ctx.cliente()::fotosDe);
-        galeria.cargar(s.getIdSolicitud());
-        JButton cerrar = new JButton("Cerrar");
-        Botones.secundario(cerrar);
-        cerrar.addActionListener(e -> dialogo.dispose());
-        JPanel pie = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        pie.setOpaque(false);
-        pie.add(cerrar);
-        JPanel cuerpo = new JPanel(new java.awt.BorderLayout(0, 12));
-        cuerpo.setBorder(javax.swing.BorderFactory.createEmptyBorder(16, 16, 16, 16));
-        cuerpo.add(Etiqueta.tenue("Pulsa una foto para verla grande."), java.awt.BorderLayout.NORTH);
-        cuerpo.add(galeria, java.awt.BorderLayout.CENTER);
-        cuerpo.add(pie, java.awt.BorderLayout.SOUTH);
-        dialogo.setContentPane(cuerpo);
-        dialogo.getRootPane().registerKeyboardAction(e -> dialogo.dispose(),
-            javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0),
-            javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
-        dialogo.getRootPane().setDefaultButton(cerrar);
-        dialogo.setMinimumSize(new java.awt.Dimension(380, 220));
-        dialogo.pack();
-        dialogo.setLocationRelativeTo(ventana);
-        dialogo.setVisible(true);
     }
 
     // Reintento del pago si falló al reservar la cita. PagoService vuelve a comprobarlo todo y evita el pago doble.

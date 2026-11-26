@@ -37,6 +37,7 @@ import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.TokenRecuperacion;
 import com.localrepair.models.Usuario;
 import com.localrepair.models.Valoracion;
+import com.localrepair.models.Vivienda;
 import com.localrepair.repository.AdjuntoDAO;
 import com.localrepair.repository.AuditoriaAdminDAO;
 import com.localrepair.repository.CancelacionDAO;
@@ -52,6 +53,7 @@ import com.localrepair.repository.SolicitudDAO;
 import com.localrepair.repository.TokenRecuperacionDAO;
 import com.localrepair.repository.UsuarioDAO;
 import com.localrepair.repository.ValoracionDAO;
+import com.localrepair.repository.ViviendaDAO;
 
 // DAOs falsos en memoria compartidos por las pruebas de casos límite.
 // Imitan el contrato de las consultas reales (por ejemplo, el solapamiento o los tokens vigentes) sin MySQL.
@@ -398,6 +400,20 @@ final class DaosFalsos {
         public Optional<CategoriaServicio> buscarPorId(int id) { return Optional.ofNullable(filas.get(id)); }
         public Optional<CategoriaServicio> buscarPorNombre(String nombre) { return Optional.empty(); }
         public List<CategoriaServicio> listar() { return List.copyOf(filas.values()); }
+    }
+
+    static class Viviendas implements ViviendaDAO {
+        final Map<Integer, Vivienda> filas = new HashMap<>();
+
+        void poner(Vivienda v) { filas.put(v.getIdVivienda(), v); }
+
+        public int insertar(Vivienda v) { poner(v); return v.getIdVivienda(); }
+        public boolean actualizar(Vivienda v) { poner(v); return true; }
+        public boolean eliminar(int id) { return filas.remove(id) != null; }
+        public Optional<Vivienda> buscarPorId(int id) { return Optional.ofNullable(filas.get(id)); }
+        public List<Vivienda> listarPorCliente(int id) {
+            return filas.values().stream().filter(v -> v.getIdCliente() == id).toList();
+        }
     }
 
     // PenalizacionService sin DAOs: solo cuenta cuántas veces se le pide evaluar RN-04.
