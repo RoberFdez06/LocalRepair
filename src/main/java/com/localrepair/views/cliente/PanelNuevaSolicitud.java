@@ -19,6 +19,7 @@ import com.localrepair.views.components.Iconos;
 import com.localrepair.views.components.InsigniaUrgencia;
 import com.localrepair.views.components.Tarjeta;
 import com.localrepair.views.components.TareaAsync;
+import com.localrepair.views.components.TextoAjustable;
 import com.localrepair.views.components.Tema;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
@@ -285,9 +286,8 @@ public class PanelNuevaSolicitud extends PanelPagina {
         p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         Etiqueta titulo = new Etiqueta("Triaje asistido por IA", Iconos.chispa(18, Tema::azul), Etiqueta.Estilo.NEGRITA);
-        JLabel texto = new Etiqueta("<html>Pulsa «Verificar con IA» para obtener la categoría sugerida, una "
-            + "estimación de urgencia y los repuestos asociados. Tú decides si la aceptas.</html>",
-            Etiqueta.Estilo.TENUE);
+        JComponent texto = new TextoAjustable("Pulsa «Verificar con IA» para obtener la categoría sugerida, una "
+            + "estimación de urgencia y los repuestos asociados. Tú decides si la aceptas.", Etiqueta.Estilo.TENUE);
         Formato.primario(btnTriaje);
         btnTriaje.addActionListener(e -> verificarConIA());
         lblResultadoIA.setVerticalAlignment(JLabel.TOP);

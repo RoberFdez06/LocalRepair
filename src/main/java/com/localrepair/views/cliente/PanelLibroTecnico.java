@@ -12,6 +12,7 @@ import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
 import com.localrepair.views.components.Tarjeta;
 import com.localrepair.views.components.TareaAsync;
+import com.localrepair.views.components.TextoAjustable;
 import com.localrepair.views.components.Tema;
 import com.localrepair.views.components.Iconos;
 import java.awt.BasicStroke;
@@ -47,8 +48,8 @@ import javax.swing.SwingUtilities;
 public class PanelLibroTecnico extends PanelPagina {
     private final ContextoApp ctx;
     private final JComboBox<Vivienda> cmbVivienda = new JComboBox<>();
-    private final Etiqueta lblAlias = new Etiqueta("", Etiqueta.Estilo.NEGRITA);
-    private final Etiqueta lblDireccion = new Etiqueta("", Etiqueta.Estilo.TENUE);
+    private final TextoAjustable lblAlias = new TextoAjustable("", Etiqueta.Estilo.NEGRITA);
+    private final TextoAjustable lblDireccion = new TextoAjustable("", Etiqueta.Estilo.TENUE);
     private final Etiqueta lblCp = new Etiqueta("", Etiqueta.Estilo.NORMAL);
     private final Etiqueta lblIntervenciones = new Etiqueta("", Etiqueta.Estilo.NORMAL);
     private final Etiqueta lblInversion = new Etiqueta("", Etiqueta.Estilo.NORMAL);
@@ -161,11 +162,15 @@ public class PanelLibroTecnico extends PanelPagina {
         p.add(izq(Etiqueta.seccion("INVERSIÓN TOTAL")));
         p.add(izq(lblInversion));
         t.add(p, BorderLayout.CENTER);
-        t.setPreferredSize(new Dimension(250, 250));
-        JPanel arriba = new JPanel(new BorderLayout());
+        // Ancho fijo de 250 px y alto según el contenido, para que la ficha nunca se corte.
+        JPanel arriba = new JPanel(new BorderLayout()) {
+            @Override
+            public Dimension getPreferredSize() {
+                return new Dimension(250, super.getPreferredSize().height);
+            }
+        };
         arriba.setOpaque(false);
         arriba.add(t, BorderLayout.NORTH);
-        arriba.setPreferredSize(new Dimension(250, 10));
         return arriba;
     }
 
@@ -298,7 +303,7 @@ public class PanelLibroTecnico extends PanelPagina {
             Tarjeta t = new Tarjeta(new BorderLayout(0, 6));
             JPanel cab = new JPanel(new BorderLayout(12, 0));
             cab.setOpaque(false);
-            cab.add(new Etiqueta(h.solicitud().getTitulo(), Etiqueta.Estilo.NEGRITA), BorderLayout.CENTER);
+            cab.add(new TextoAjustable(h.solicitud().getTitulo(), Etiqueta.Estilo.NEGRITA), BorderLayout.CENTER);
             cab.add(new Etiqueta(Formato.euros(h.importeTotal()), Etiqueta.Estilo.NEGRITA), BorderLayout.EAST);
             t.add(cab, BorderLayout.NORTH);
             JPanel detalle = new JPanel();
@@ -319,8 +324,7 @@ public class PanelLibroTecnico extends PanelPagina {
                 extra.append(h.descripcionPresupuesto());
             }
             if (extra.length() > 0) {
-                Etiqueta e = new Etiqueta("<html>" + Formato.escapar(extra.toString()) + "</html>",
-                    Etiqueta.Estilo.PEQUENA);
+                TextoAjustable e = new TextoAjustable(extra.toString(), Etiqueta.Estilo.PEQUENA);
                 e.setAlignmentX(LEFT_ALIGNMENT);
                 detalle.add(Box.createVerticalStrut(4));
                 detalle.add(e);

@@ -18,6 +18,7 @@ import com.localrepair.views.components.InsigniaUrgencia;
 import com.localrepair.views.components.Tarjeta;
 import com.localrepair.views.components.TarjetaPresupuesto;
 import com.localrepair.views.components.TareaAsync;
+import com.localrepair.views.components.TextoAjustable;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
@@ -197,8 +198,7 @@ public class PanelComparador extends PanelPagina {
         datos.add(Etiqueta.tenue("Distancia aproximada: " + Math.round(rec.distanciaKm()) + " km"));
         datos.add(Etiqueta.tenue("Puntuación: " + rec.puntuacionCalculada() + " de 100"));
         t.add(datos, BorderLayout.CENTER);
-        t.add(new Etiqueta("<html>" + Formato.escapar(rec.motivo()) + "</html>", Etiqueta.Estilo.PEQUENA),
-            BorderLayout.SOUTH);
+        t.add(new TextoAjustable(rec.motivo(), Etiqueta.Estilo.PEQUENA), BorderLayout.SOUTH);
         return t;
     }
 

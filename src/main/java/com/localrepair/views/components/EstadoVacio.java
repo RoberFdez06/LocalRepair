@@ -39,7 +39,7 @@ public class EstadoVacio extends JPanel {
         add(lblTitulo);
         add(Box.createVerticalStrut(6));
 
-        Etiqueta lblFrase = Etiqueta.tenue("<html><div style='text-align:center;width:340px'>" + frase + "</div></html>");
+        Etiqueta lblFrase = Etiqueta.tenue("<html><div style='text-align:center;width:300px'>" + frase + "</div></html>");
         lblFrase.setHorizontalAlignment(JLabel.CENTER);
         centrar(lblFrase);
         add(lblFrase);
