@@ -5,13 +5,13 @@ import com.localrepair.views.ContextoApp;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.GaleriaFotos;
-import com.localrepair.views.components.InsigniaEstado;
 import com.localrepair.views.components.InsigniaUrgencia;
 import com.localrepair.views.components.TablaFiltrable;
 import com.localrepair.views.components.TareaAsync;
 import com.localrepair.views.components.Tema;
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,9 +25,10 @@ import javax.swing.JPanel;
 class PanelDisputas extends JPanel {
     private final ContextoApp contexto;
     private final Consumer<Integer> alContar;
-    private final TablaFiltrable tabla = new TablaFiltrable("ID", "Avería", "Urgencia", "Estado", "Creada");
+    private final TablaFiltrable tabla = new TablaFiltrable("ID", "Avería", "Urgencia", "Creada");
     private final Map<String, SolicitudAveria> porId = new HashMap<>();
     private final Etiqueta aviso = Etiqueta.tenue("Cargando disputas...");
+    private final DetalleDisputa detalle;
     private final GaleriaFotos fotos;
     private int fotosMostradas = -1;
     private final JButton btnReembolsar = new JButton("Reembolsar al cliente");
@@ -37,17 +38,24 @@ class PanelDisputas extends JPanel {
         super(new BorderLayout(0, 10));
         this.contexto = contexto;
         this.alContar = alContar;
+        this.detalle = new DetalleDisputa(contexto);
         this.fotos = new GaleriaFotos(contexto.admin()::fotosDe);
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
         tabla.setPlaceholderFiltro("Filtrar disputas...");
         tabla.setRenderer(2, InsigniaUrgencia.renderer());
-        tabla.setRenderer(3, InsigniaEstado.renderer());
-        tabla.setAnchoColumna(0, 60);
-        tabla.setAnchoColumna(1, 260);
+        tabla.setAnchoColumna(0, 50);
+        tabla.setAnchoColumna(1, 180);
+        tabla.setAnchoColumna(2, 130);
+        tabla.setAnchoColumna(3, 120);
         tabla.setAlSeleccionar(fila -> actualizarBotones());
         add(aviso, BorderLayout.NORTH);
-        add(tabla, BorderLayout.CENTER);
+        // Lista a la izquierda y detalle de la disputa elegida a la derecha.
+        JPanel centro = new JPanel(new GridLayout(1, 2, 12, 0));
+        centro.setOpaque(false);
+        centro.add(tabla);
+        centro.add(detalle);
+        add(centro, BorderLayout.CENTER);
 
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         botones.setOpaque(false);
@@ -80,7 +88,7 @@ class PanelDisputas extends JPanel {
             for (SolicitudAveria s : r.valor()) {
                 String id = "#" + s.getIdSolicitud();
                 porId.put(id, s);
-                filas.add(new Object[] {id, s.getTitulo(), s.getUrgencia(), s.getEstado(),
+                filas.add(new Object[] {id, s.getTitulo(), s.getUrgencia(),
                     CeldasAdmin.fecha(s.getFechaCreacion())});
             }
             tabla.setFilas(filas);
@@ -96,9 +104,13 @@ class PanelDisputas extends JPanel {
         boolean hay = seleccion != null;
         SolicitudAveria elegida = hay ? porId.get(seleccion[0].toString()) : null;
         if (elegida == null) {
+            detalle.limpiar();
             fotos.limpiar();
-        } else if (elegida.getIdSolicitud() != fotosMostradas) {
-            fotos.cargar(elegida.getIdSolicitud());
+        } else {
+            detalle.cargar(elegida.getIdSolicitud());
+            if (elegida.getIdSolicitud() != fotosMostradas) {
+                fotos.cargar(elegida.getIdSolicitud());
+            }
         }
         fotosMostradas = elegida == null ? -1 : elegida.getIdSolicitud();
         btnReembolsar.setEnabled(hay);
@@ -112,8 +124,10 @@ class PanelDisputas extends JPanel {
             return;
         }
         String decision = reembolsar ? "reembolsar el pago al cliente" : "liberar el pago al profesional";
+        int maximo = contexto.admin().maxMotivoDisputa();
         String motivo = Dialogos.pedirTexto(this, "Resolver disputa",
-            "Vas a " + decision + " en «" + s.getTitulo() + "».\nMotivo de la resolución (obligatorio):");
+            "Vas a " + decision + " en «" + s.getTitulo() + "».\nMotivo de la resolución (obligatorio, máximo "
+                + maximo + " caracteres):");
         if (motivo == null) {
             return;
         }
@@ -121,9 +135,18 @@ class PanelDisputas extends JPanel {
             Dialogos.aviso(this, "El motivo es obligatorio.");
             return;
         }
+        if (motivo.trim().length() > maximo) {
+            Dialogos.aviso(this, "El motivo admite como máximo " + maximo + " caracteres. Ahora tiene "
+                + motivo.trim().length() + ". Resúmelo un poco.");
+            return;
+        }
         int id = s.getIdSolicitud();
+        // Evita una segunda resolución con doble clic mientras se guarda la primera.
+        btnReembolsar.setEnabled(false);
+        btnLiberar.setEnabled(false);
         TareaAsync.ejecutar(this, "Resolviendo disputa...", () -> contexto.admin().resolverDisputa(id, reembolsar,
             motivo.trim()), r -> {
+                actualizarBotones();
                 if (r.ok()) {
                     Dialogos.exito(this, "Disputa resuelta.");
                     cargar();

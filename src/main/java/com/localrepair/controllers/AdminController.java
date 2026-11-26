@@ -2,6 +2,7 @@ package com.localrepair.controllers;
 
 import com.localrepair.dto.AcreditacionPendienteDTO;
 import com.localrepair.dto.ContactoObraDTO;
+import com.localrepair.dto.DetalleDisputaDTO;
 import com.localrepair.dto.MetricasDashboardDTO;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.enums.RolUsuario;
@@ -18,6 +19,7 @@ import com.localrepair.services.AdminService;
 import com.localrepair.services.AuditoriaIAService;
 import com.localrepair.services.CategoriaService;
 import com.localrepair.services.ContactoObraService;
+import com.localrepair.services.DisputaService;
 import com.localrepair.services.PagoService;
 import com.localrepair.services.PenalizacionService;
 import com.localrepair.services.SolicitudService;
@@ -35,12 +37,13 @@ public class AdminController {
     private final ValoracionService valoracionService;
     private final SolicitudService solicitudService;
     private final ContactoObraService contactoObraService;
+    private final DisputaService disputaService;
 
     public AdminController(AcreditacionService acreditacionService, CategoriaService categoriaService,
                            AdminService adminService, PenalizacionService penalizacionService,
                            PagoService pagoService, AuditoriaIAService auditoriaIAService,
                            ValoracionService valoracionService, SolicitudService solicitudService,
-                           ContactoObraService contactoObraService) {
+                           ContactoObraService contactoObraService, DisputaService disputaService) {
         this.acreditacionService = acreditacionService;
         this.categoriaService = categoriaService;
         this.adminService = adminService;
@@ -50,15 +53,17 @@ public class AdminController {
         this.valoracionService = valoracionService;
         this.solicitudService = solicitudService;
         this.contactoObraService = contactoObraService;
+        this.disputaService = disputaService;
     }
 
-    // Constructor anterior, sin SolicitudService ni ContactoObraService: crea unos por defecto.
+    // Constructor anterior, sin SolicitudService, ContactoObraService ni DisputaService: crea unos por defecto.
     public AdminController(AcreditacionService acreditacionService, CategoriaService categoriaService,
                            AdminService adminService, PenalizacionService penalizacionService,
                            PagoService pagoService, AuditoriaIAService auditoriaIAService,
                            ValoracionService valoracionService) {
         this(acreditacionService, categoriaService, adminService, penalizacionService, pagoService,
-            auditoriaIAService, valoracionService, new SolicitudService(), new ContactoObraService());
+            auditoriaIAService, valoracionService, new SolicitudService(), new ContactoObraService(),
+            new DisputaService());
     }
 
     // Constructor anterior, sin ValoracionService: crea uno por defecto.
@@ -164,6 +169,15 @@ public class AdminController {
 
     public Resultado<List<SolicitudAveria>> listarDisputas() {
         return Resultado.ejecutar(pagoService::listarDisputas);
+    }
+
+    public Resultado<DetalleDisputaDTO> detalleDisputa(int idSolicitud) {
+        return Resultado.ejecutar(() -> disputaService.detalle(idSolicitud));
+    }
+
+    // Límite del motivo de una disputa, para que la vista lo pueda avisar antes de enviar.
+    public int maxMotivoDisputa() {
+        return PagoService.MAX_MOTIVO_DISPUTA;
     }
 
     public Resultado<Void> resolverDisputa(int idSolicitud, boolean reembolsar, String motivo) {
