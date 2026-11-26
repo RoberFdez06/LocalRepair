@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -138,6 +139,52 @@ class PagoServiceTest {
         assertEquals(0, conexion.abiertas);
     }
 
+    // Pagos pendientes (reintento con "Pagar ahora") ---------------------------
+
+    @Test
+    void obraConCitaSinPagoQuedaPendienteConSuPresupuesto() {
+        obra.setEstado(EstadoSolicitud.CITA_CONFIRMADA);
+
+        Map<Integer, Presupuesto> pendientes = service.pendientesDePago();
+
+        assertEquals(1, pendientes.size());
+        assertEquals(ID_PRESUPUESTO, pendientes.get(ID_SOLICITUD).getIdPresupuesto());
+    }
+
+    @Test
+    void trasPagarDejaDeEstarPendienteYNoSePagaDosVeces() {
+        obra.setEstado(EstadoSolicitud.CITA_CONFIRMADA);
+        service.registrarPago(ID_PRESUPUESTO);
+
+        assertTrue(service.pendientesDePago().isEmpty());
+        assertThrows(DuplicateKeyException.class, () -> service.registrarPago(ID_PRESUPUESTO));
+        assertEquals(1, pagoDAO.insertados.size());
+    }
+
+    @Test
+    void sinCitaCanceladaPagadaOSinPresupuestoAceptadoNoHayPendiente() {
+        for (EstadoSolicitud e : List.of(EstadoSolicitud.SOLICITUD_ABIERTA, EstadoSolicitud.PRESUPUESTADA,
+            EstadoSolicitud.PAGADO, EstadoSolicitud.CANCELADO_CLIENTE, EstadoSolicitud.CANCELADO_PRO,
+            EstadoSolicitud.EN_DISPUTA)) {
+            obra.setEstado(e);
+            assertTrue(service.pendientesDePago().isEmpty(), "estado " + e);
+        }
+        obra.setEstado(EstadoSolicitud.CITA_CONFIRMADA);
+        presupuesto.setEstado(EstadoPresupuesto.RECHAZADO);
+        assertTrue(service.pendientesDePago().isEmpty());
+    }
+
+    @Test
+    void pendientesSoloDelClienteDueno() {
+        obra.setEstado(EstadoSolicitud.CITA_CONFIRMADA);
+
+        sesion(11, RolUsuario.CLIENTE);
+        assertTrue(service.pendientesDePago().isEmpty());
+
+        sesion(ID_PRO, RolUsuario.PROFESIONAL);
+        assertThrows(AccessDeniedException.class, () -> service.pendientesDePago());
+    }
+
     // Conformidad -----------------------------------------------------------
 
     @Test
@@ -192,6 +239,21 @@ class PagoServiceTest {
             assertThrows(InvalidStateTransitionException.class, () -> service.abrirDisputa(ID_SOLICITUD, "Motivo"));
         }
         assertTrue(auditoriaDAO.insertadas.isEmpty());
+    }
+
+    @Test
+    void motivoDeDisputaConElLimiteExactoSeGuardaEnteroYUnoMasSeRechaza() {
+        String largo = "x".repeat(PagoService.MAX_MOTIVO_DISPUTA + 1);
+        assertThrows(ValidationException.class, () -> service.abrirDisputa(ID_SOLICITUD, largo));
+        assertTrue(auditoriaDAO.insertadas.isEmpty());
+        assertEquals(0, conexion.abiertas);
+
+        String justo = "x".repeat(PagoService.MAX_MOTIVO_DISPUTA);
+        service.abrirDisputa(ID_SOLICITUD, justo);
+
+        String guardado = auditoriaDAO.insertadas.get(0).getMotivo();
+        assertEquals("Solicitud " + ID_SOLICITUD + ": " + justo, guardado);
+        assertTrue(guardado.length() <= 255);
     }
 
     @Test

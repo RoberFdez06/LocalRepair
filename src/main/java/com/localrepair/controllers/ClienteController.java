@@ -9,6 +9,7 @@ import com.localrepair.models.Cancelacion;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
 import com.localrepair.models.Pago;
+import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Valoracion;
 import com.localrepair.models.Vivienda;
@@ -26,6 +27,7 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class ClienteController {
@@ -149,8 +151,18 @@ public class ClienteController {
         return Resultado.ejecutar(() -> pagoService.registrarPago(idPresupuesto));
     }
 
+    // Solicitudes con cita y presupuesto aceptado que aún no tienen pago. Clave: id de la solicitud.
+    public Resultado<Map<Integer, Presupuesto>> pendientesDePago() {
+        return Resultado.ejecutar(pagoService::pendientesDePago);
+    }
+
     public Resultado<Void> confirmarConformidad(int idSolicitud) {
         return Resultado.ejecutarVoid(() -> pagoService.confirmarConformidad(idSolicitud));
+    }
+
+    // Límite del motivo de una disputa, para que la vista lo pueda avisar antes de enviar.
+    public int maxMotivoDisputa() {
+        return PagoService.MAX_MOTIVO_DISPUTA;
     }
 
     public Resultado<Void> abrirDisputa(int idSolicitud, String motivo) {

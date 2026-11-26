@@ -111,8 +111,8 @@ public class PanelReservaCita extends PanelPagina {
 
         Caja escrow = Caja.verde(new BorderLayout(8, 0));
         escrow.add(new JLabel(Iconos.escudo(20, Tema::verde)), BorderLayout.WEST);
-        escrow.add(new Etiqueta("<html><b>Pago en garantía (Escrow):</b> el importe queda retenido y solo se libera "
-            + "al técnico cuando la obra pasa a <b>FINALIZADO</b> y la confirmas.</html>", Etiqueta.Estilo.NORMAL),
+        escrow.add(new Etiqueta("<html><b>Pago en garantía:</b> se paga al técnico cuando la obra termine y tú "
+            + "la confirmes.</html>", Etiqueta.Estilo.NORMAL),
             BorderLayout.CENTER);
 
         Formato.primario(btnConfirmar);
@@ -265,12 +265,15 @@ public class PanelReservaCita extends PanelPagina {
         TareaAsync.ejecutar(this, "Registrando el pago en garantía...",
             () -> ctx.cliente().registrarPago(idPresupuesto), r -> {
                 if (r.esFallo()) {
+                    // La cita ya está guardada: se lleva al cliente a la lista, donde puede reintentar el pago.
                     Dialogos.aviso(this, "La cita está confirmada, pero el pago no se ha podido registrar: "
-                        + r.mensaje());
-                } else {
-                    Dialogos.exito(this, "Cita confirmada y pago registrado. El importe queda retenido hasta que "
-                        + "confirmes la obra.");
+                        + r.mensaje() + " Puedes pagar más tarde desde \"Mis solicitudes\" con el botón "
+                        + "\"Pagar ahora\".");
+                    nav.irA("presupuestos");
+                    return;
                 }
+                Dialogos.exito(this, "Cita confirmada y pago registrado. El importe queda retenido hasta que "
+                    + "confirmes la obra.");
                 nav.irA("dashboard");
             });
     }

@@ -1,7 +1,9 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.models.Cancelacion;
+import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
@@ -19,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import javax.swing.JButton;
 import javax.swing.JPanel;
@@ -42,10 +45,16 @@ public class PanelMisSolicitudes extends PanelPagina {
     private final JButton btnDisputa = new JButton("Abrir disputa");
     private final JButton btnConformidad = new JButton("Confirmar conformidad");
     private final JButton btnValorar = new JButton("Valorar");
+    private final JButton btnPagar = new JButton("Pagar ahora");
     private Set<Integer> valoradas = Set.of();
+    // Lo decide PagoService: solicitudes con cita y presupuesto aceptado sin pago. Clave: id de la solicitud.
+    private Map<Integer, Presupuesto> pendientesDePago = Map.of();
+
+    private record Carga(DatosCliente datos, Map<Integer, Presupuesto> pendientes) {
+    }
 
     public PanelMisSolicitudes(ContextoApp ctx, Navegador nav) {
-        super("Presupuestos", "Tus solicitudes y los presupuestos recibidos de los técnicos.");
+        super("Mis solicitudes", "Tus solicitudes y los presupuestos recibidos de los técnicos.");
         this.ctx = ctx;
         this.nav = nav;
         construir();
@@ -68,7 +77,12 @@ public class PanelMisSolicitudes extends PanelPagina {
         agregar(tabla);
         espacio(12);
 
-        Formato.primario(btnComparar);
+        Botones.primario(btnComparar);
+        Botones.primario(btnPagar);
+        for (JButton b : List.of(btnFotos, btnConformidad, btnValorar, btnDisputa, btnCancelar)) {
+            Botones.secundario(b);
+        }
+        btnPagar.addActionListener(e -> pagar());
         btnComparar.addActionListener(e -> comparar());
         btnFotos.addActionListener(e -> verFotos());
         btnCancelar.addActionListener(e -> cancelar());
@@ -78,6 +92,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         botones.setOpaque(false);
         botones.add(btnComparar);
+        botones.add(btnPagar);
         botones.add(btnFotos);
         botones.add(btnConformidad);
         botones.add(btnValorar);
@@ -96,12 +111,13 @@ public class PanelMisSolicitudes extends PanelPagina {
     }
 
     private void cargar() {
-        TareaAsync.ejecutar(this, "Cargando tus solicitudes...", () -> DatosCliente.cargar(ctx.cliente()), r -> {
+        TareaAsync.ejecutar(this, "Cargando tus solicitudes...", this::cargarDatos, r -> {
             if (r.esFallo()) {
                 Dialogos.error(this, r.mensaje());
                 return;
             }
-            DatosCliente d = r.valor();
+            DatosCliente d = r.valor().datos();
+            pendientesDePago = r.valor().pendientes();
             valoradas = d.valoradas();
             List<SolicitudAveria> orden = new ArrayList<>(d.solicitudes());
             orden.sort(Comparator.comparing(SolicitudAveria::getFechaCreacion,
@@ -119,6 +135,16 @@ public class PanelMisSolicitudes extends PanelPagina {
         });
     }
 
+    // Fuera del hilo de eventos. Si falla la consulta de pagos pendientes, la lista se muestra igual.
+    private Resultado<Carga> cargarDatos() {
+        Resultado<DatosCliente> rDatos = DatosCliente.cargar(ctx.cliente());
+        if (rDatos.esFallo()) {
+            return Resultado.error(rDatos.mensaje());
+        }
+        Resultado<Map<Integer, Presupuesto>> rPend = ctx.cliente().pendientesDePago();
+        return Resultado.ok(new Carga(rDatos.valor(), rPend.ok() ? rPend.valor() : Map.of()));
+    }
+
     private SolicitudAveria seleccionada() {
         Object[] fila = tabla.filaSeleccionada();
         return fila == null ? null : (SolicitudAveria) fila[7];
@@ -128,6 +154,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         SolicitudAveria s = seleccionada();
         EstadoSolicitud e = s == null ? null : s.getEstado();
         btnComparar.setEnabled(s != null && e != EstadoSolicitud.CANCELADO_CLIENTE);
+        btnPagar.setEnabled(s != null && pendientesDePago.containsKey(s.getIdSolicitud()));
         btnFotos.setEnabled(s != null);
         btnCancelar.setEnabled(e != null && CANCELABLES.contains(e));
         btnDisputa.setEnabled(e != null && DISPUTABLES.contains(e));
@@ -166,6 +193,27 @@ public class PanelMisSolicitudes extends PanelPagina {
         dialogo.pack();
         dialogo.setLocationRelativeTo(ventana);
         dialogo.setVisible(true);
+    }
+
+    // Reintento del pago si falló al reservar la cita. PagoService vuelve a comprobarlo todo y evita el pago doble.
+    private void pagar() {
+        SolicitudAveria s = seleccionada();
+        Presupuesto p = s == null ? null : pendientesDePago.get(s.getIdSolicitud());
+        if (p == null || !Dialogos.confirmar(this, "Pagar ahora",
+            "Vas a pagar " + Formato.euros(p.getImporteTotal()) + " por \"" + s.getTitulo() + "\". El importe "
+                + "queda retenido y se paga al técnico cuando la obra termine y tú la confirmes. ¿Continuar?")) {
+            return;
+        }
+        btnPagar.setEnabled(false);
+        TareaAsync.ejecutar(this, "Registrando el pago...", () -> ctx.cliente().registrarPago(p.getIdPresupuesto()),
+            r -> {
+                if (r.esFallo()) {
+                    Dialogos.error(this, r.mensaje());
+                } else {
+                    Dialogos.exito(this, "Pago registrado. El importe queda retenido hasta que confirmes la obra.");
+                }
+                cargar();
+            });
     }
 
     private void comparar() {
@@ -207,7 +255,8 @@ public class PanelMisSolicitudes extends PanelPagina {
             return;
         }
         String motivo = Dialogos.pedirTexto(this, "Abrir disputa",
-            "Cuéntanos qué ha pasado con la solicitud #" + s.getIdSolicitud() + ". Un administrador la revisará:");
+            "Cuéntanos qué ha pasado con la solicitud #" + s.getIdSolicitud() + ". Un administrador la revisará. "
+                + "Máximo " + ctx.cliente().maxMotivoDisputa() + " caracteres:");
         if (motivo == null) {
             return;
         }

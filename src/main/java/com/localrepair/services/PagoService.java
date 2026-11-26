@@ -3,7 +3,9 @@ package com.localrepair.services;
 import java.sql.Connection;
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.logging.Level;
@@ -42,7 +44,11 @@ import com.localrepair.util.Validador;
 public class PagoService {
 
     private static final Logger LOG = LoggerConfig.getLogger(PagoService.class);
+    // Tamaño de la columna motivo de auditoria_admin.
     private static final int MAX_MOTIVO = 255;
+    // El motivo de una disputa se guarda como "Solicitud N: motivo". El prefijo ocupa como mucho 22
+    // caracteres (12 de texto fijo y 10 del id), así que con 230 el conjunto siempre cabe en 255.
+    public static final int MAX_MOTIVO_DISPUTA = 230;
     // Mientras la obra esté en marcha o terminada se puede registrar el pago.
     private static final Set<EstadoSolicitud> ESTADOS_PAGABLES = EnumSet.of(
         EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO,
@@ -119,6 +125,24 @@ public class PagoService {
         return pago;
     }
 
+    // Solicitudes del cliente en sesión que tienen cita confirmada o posterior, presupuesto aceptado y aún
+    // ningún pago registrado. Sirve para reintentar el pago si falló al reservar. Clave: id de la solicitud.
+    public Map<Integer, Presupuesto> pendientesDePago() {
+        Usuario cliente = Rbac.exigirRol(RolUsuario.CLIENTE);
+        Map<Integer, Presupuesto> pendientes = new HashMap<>();
+        for (SolicitudAveria s : solicitudDAO.listarPorCliente(cliente.getIdUsuario())) {
+            if (s.getIdCliente() != cliente.getIdUsuario() || !ESTADOS_PAGABLES.contains(s.getEstado())) {
+                continue;
+            }
+            Optional<Presupuesto> aceptado = presupuestoDAO.buscarAceptadoPorSolicitud(s.getIdSolicitud());
+            if (aceptado.isPresent()
+                && pagoDAO.buscarPorPresupuesto(aceptado.get().getIdPresupuesto()).isEmpty()) {
+                pendientes.put(s.getIdSolicitud(), aceptado.get());
+            }
+        }
+        return pendientes;
+    }
+
     // El cliente da el visto bueno a la obra terminada: se libera el dinero y la obra pasa a PAGADO.
     public void confirmarConformidad(int idSolicitud) {
         Usuario cliente = Rbac.exigirRol(RolUsuario.CLIENTE);
@@ -156,7 +180,7 @@ public class PagoService {
     // CU-24: el cliente abre una disputa; el pago (si lo hay) queda congelado en EN_DISPUTA.
     public void abrirDisputa(int idSolicitud, String motivo) {
         Usuario cliente = Rbac.exigirRol(RolUsuario.CLIENTE);
-        Validador.exigirTexto("motivo", motivo, MAX_MOTIVO);
+        validarMotivoDisputa(motivo);
         Connection c = TransaccionUtil.abrir();
         try {
             SolicitudAveria s = bloquearSolicitud(idSolicitud, c);
@@ -200,7 +224,7 @@ public class PagoService {
     // CU-24: el administrador decide reembolsar al cliente o liberar el pago al profesional.
     public void resolverDisputa(int idSolicitud, boolean reembolsar, String motivo) {
         Usuario admin = Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
-        Validador.exigirTexto("motivo", motivo, MAX_MOTIVO);
+        validarMotivoDisputa(motivo);
         EstadoSolicitud destino = reembolsar ? EstadoSolicitud.CANCELADO_CLIENTE : EstadoSolicitud.PAGADO;
         Connection c = TransaccionUtil.abrir();
         try {
@@ -305,6 +329,15 @@ public class PagoService {
             Rbac.exigirPropietario(u, s.getIdCliente());
         }
         return pagoDAO.buscarPorPresupuesto(idPresupuesto);
+    }
+
+    // Así el texto "Solicitud N: motivo" cabe entero en la auditoría y no se corta.
+    private void validarMotivoDisputa(String motivo) {
+        Validador.exigirNoVacio("motivo", motivo);
+        if (motivo.trim().length() > MAX_MOTIVO_DISPUTA) {
+            throw new ValidationException("El motivo de la disputa admite como máximo " + MAX_MOTIVO_DISPUTA
+                + " caracteres. Ahora tiene " + motivo.trim().length() + ". Resúmelo un poco.", List.of("motivo"));
+        }
     }
 
     private SolicitudAveria bloquearSolicitud(int idSolicitud, Connection c) {

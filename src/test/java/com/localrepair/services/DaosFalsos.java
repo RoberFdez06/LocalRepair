@@ -81,7 +81,9 @@ final class DaosFalsos {
         public List<SolicitudAveria> listarPorEstado(EstadoSolicitud e) {
             return filas.values().stream().filter(s -> s.getEstado() == e).toList();
         }
-        public List<SolicitudAveria> listarPorCliente(int id) { return List.of(); }
+        public List<SolicitudAveria> listarPorCliente(int id) {
+            return filas.values().stream().filter(s -> s.getIdCliente() == id).toList();
+        }
         public List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO f) { return List.of(); }
         public List<ResumenMarketplaceDTO> listarAbiertasParaProfesional(FiltroMarketplaceDTO f, int id) { return List.of(); }
         public List<SolicitudAveria> listarPresupuestadasSinPresupuestoVigente() { return presupuestadasSinVigente; }
