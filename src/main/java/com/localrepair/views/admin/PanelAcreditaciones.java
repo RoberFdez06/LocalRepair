@@ -4,6 +4,7 @@ import com.localrepair.dto.AcreditacionPendienteDTO;
 import com.localrepair.models.AcreditacionProfesional;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.PanelNavegable;
+import com.localrepair.views.components.CampoValidado;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -37,6 +38,7 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.SwingWorker;
@@ -279,12 +281,17 @@ public class PanelAcreditaciones extends PanelNavegable {
             return;
         }
         int id = seleccionada.acreditacion().getIdAcreditacion();
-        String motivo = Dialogos.pedirTexto(this, "Aprobar acreditación",
-            "Vas a aprobar la acreditación de " + seleccionada.nombreProfesional() + " en "
-                + seleccionada.nombreCategoria() + ".\nMotivo (opcional). Pulsa Aceptar para confirmar:");
-        if (motivo == null) {
+        CampoValidado campoMotivo = new CampoValidado("Motivo (opcional)", "Puedes dejarlo vacío", false);
+        Object[] contenido = {"¿Aprobar la acreditación de " + seleccionada.nombreProfesional() + " en "
+            + seleccionada.nombreCategoria() + "?\nPodrá emitir presupuestos en esta categoría.", campoMotivo};
+        String[] opciones = {"Aprobar", "Cancelar"};
+        int eleccion = JOptionPane.showOptionDialog(this, contenido, "Aprobar acreditación",
+            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::azul),
+            opciones, opciones[0]);
+        if (eleccion != 0) {
             return;
         }
+        String motivo = campoMotivo.getTexto().trim();
         TareaAsync.ejecutar(this, "Aprobando acreditación...", () -> contexto.admin().aprobar(id, motivo), r -> {
             if (r.ok()) {
                 Dialogos.exito(this, "Acreditación aprobada. El profesional ya puede emitir presupuestos en "

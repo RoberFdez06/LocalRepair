@@ -444,7 +444,7 @@ public class PanelObraActiva extends PanelNavegable {
         filaMeta.repaint();
         pasos.setEstado(obra.getEstado());
         lblActual.setText("<html>Actual: <b>" + InsigniaEstado.texto(obra.getEstado())
-            + "</b> · Transiciones secuenciales.</html>");
+            + "</b> · Los pasos van en orden.</html>");
 
         valCategoria.setText(categorias.getOrDefault(obra.getIdCategoria(), "-"));
         valVivienda.setText("-");
@@ -498,8 +498,8 @@ public class PanelObraActiva extends PanelNavegable {
             }
             if (destinoAvance == null && destinoPausa == null) {
                 lblSinAccion.setText(estado == EstadoSolicitud.FINALIZADO
-                    ? "Obra finalizada: el pago lo registra el cliente."
-                    : "No hay más transiciones disponibles para ti en este estado.");
+                    ? "Esperando a que el cliente confirme el trabajo para liberar el pago."
+                    : "No hay más pasos para ti en este estado.");
             }
             btnAvanzar.getParent().revalidate();
         });

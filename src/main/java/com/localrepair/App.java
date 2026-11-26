@@ -61,7 +61,7 @@ public final class App {
         Tema.instalarClaro();
         while (!Database.probarConexion()) {
             int opcion = JOptionPane.showConfirmDialog(null,
-                "No se pudo conectar con la base de datos.\nComprueba que MySQL está en marcha (docker compose up -d).\n¿Reintentar?",
+                "No se pudo conectar con la base de datos.\nComprueba que está en marcha (docker compose up -d).\n¿Reintentar?",
                 "LocalRepair", JOptionPane.YES_NO_OPTION, JOptionPane.ERROR_MESSAGE);
             if (opcion != JOptionPane.YES_OPTION) {
                 System.exit(1);

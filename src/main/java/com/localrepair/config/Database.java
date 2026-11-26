@@ -20,7 +20,7 @@ public final class Database {
         } catch (SQLException e) {
             LOG.log(Level.SEVERE, "Fallo al conectar con la base de datos (SQLState " + e.getSQLState() + ", codigo " + e.getErrorCode() + ")");
             throw new LocalRepairException(
-                "No se pudo conectar con la base de datos. Comprueba que MySQL está en marcha.", e);
+                "No se pudo conectar con la base de datos. Comprueba que está en marcha.", e);
         }
     }
 

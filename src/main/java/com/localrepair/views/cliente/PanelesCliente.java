@@ -13,7 +13,7 @@ public final class PanelesCliente {
         RolUsuario rol = RolUsuario.CLIENTE;
         v.registrarPanel("dashboard", "Dashboard", new PanelDashboard(ctx, v), rol, true);
         v.registrarPanel("publicar", "Publicar avería", new PanelNuevaSolicitud(ctx, v), rol, true);
-        v.registrarPanel("presupuestos", "Presupuestos", new PanelMisSolicitudes(ctx, v), rol, true);
+        v.registrarPanel("presupuestos", "Mis solicitudes", new PanelMisSolicitudes(ctx, v), rol, true);
         v.registrarPanel("comparador", "Comparador", new PanelComparador(ctx, v), rol, false);
         v.registrarPanel("agendar", "Agendar", new PanelReservaCita(ctx, v), rol, false);
         v.registrarPanel("libro", "Libro técnico", new PanelLibroTecnico(ctx, v), rol, true);

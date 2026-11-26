@@ -237,7 +237,7 @@ public class VistaLogin extends PanelNavegable {
         return b;
     }
 
-    private static void hacerEnlace(Etiqueta etiqueta, Runnable accion) {
+    static void hacerEnlace(Etiqueta etiqueta, Runnable accion) {
         etiqueta.setFocusable(true);
         etiqueta.addMouseListener(new MouseAdapter() {
             @Override

@@ -33,6 +33,10 @@ class PanelRegistroAdmin extends JPanel {
         add(tabla, BorderLayout.CENTER);
     }
 
+    private static String conMayuscula(String texto) {
+        return texto.isEmpty() ? texto : Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
+    }
+
     void cargar() {
         TareaAsync.ejecutar(this, "Cargando registro de acciones...",
             () -> contexto.admin().listarAuditoriaAdmin(LIMITE), r -> {
@@ -43,7 +47,7 @@ class PanelRegistroAdmin extends JPanel {
                 List<Object[]> filas = new ArrayList<>();
                 for (AuditoriaAdmin a : r.valor()) {
                     filas.add(new Object[] {CeldasAdmin.fecha(a.getFechaRegistro()),
-                        a.getAccion() == null ? "-" : a.getAccion().replace('_', ' '),
+                        a.getAccion() == null ? "-" : conMayuscula(ExpedienteCuenta.nombreAccion(a.getAccion())),
                         a.getIdAdmin() == null ? "Sistema" : "#" + a.getIdAdmin(),
                         a.getIdUsuarioAfectado() == null ? "-" : "#" + a.getIdUsuarioAfectado(),
                         a.getMotivo() == null ? "" : a.getMotivo()});

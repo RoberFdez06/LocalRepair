@@ -117,9 +117,9 @@ class ExpedienteCuenta extends Tarjeta {
         }
         String texto;
         if (ultima == null) {
-            texto = "Disparador: sin expediente registrado.";
+            texto = "Motivo: sin expediente registrado.";
         } else {
-            texto = "Disparador: " + nombreAccion(ultima.getAccion())
+            texto = "Motivo: " + nombreAccion(ultima.getAccion())
                 + (ultima.getMotivo() == null || ultima.getMotivo().isBlank() ? "" : " · " + ultima.getMotivo());
         }
         Etiqueta lbl = new Etiqueta("<html><div style='width:280px'>" + escapar(texto) + "</div></html>",
@@ -292,6 +292,15 @@ class ExpedienteCuenta extends Tarjeta {
         String estado = u.isActivo() ? "La cuenta puede iniciar sesión." : "La cuenta está suspendida y no puede "
             + "iniciar sesión.";
         contenido.add(izq(Etiqueta.tenue(estado)));
+        contenido.add(Box.createVerticalStrut(4));
+        String ayuda = "Suspender corta el acceso al momento, aunque tenga la sesión abierta. Se deshace con "
+            + "Activar cuenta.";
+        if (u instanceof Profesional) {
+            ayuda += " Bloquear es una sanción por mala praxis: no puede volver a entrar ni trabajar hasta que "
+                + "lo reactives.";
+        }
+        contenido.add(izq(new Etiqueta("<html><div style=\"width:280px\">" + ayuda + "</div></html>",
+            Etiqueta.Estilo.PEQUENA)));
         contenido.add(Box.createVerticalStrut(6));
         JButton boton = new JButton(u.isActivo() ? "Suspender cuenta" : "Activar cuenta");
         if (u.isActivo()) {
@@ -375,7 +384,7 @@ class ExpedienteCuenta extends Tarjeta {
         return c;
     }
 
-    private static String nombreAccion(String accion) {
+    static String nombreAccion(String accion) {
         if (accion == null) {
             return "acción administrativa";
         }
@@ -384,6 +393,14 @@ class ExpedienteCuenta extends Tarjeta {
             case "CONGELACION_MANUAL" -> "congelación manual";
             case "REACTIVACION" -> "reactivación";
             case "BLOQUEO" -> "bloqueo";
+            case "REVISION_CANCELACION" -> "revisión de cancelación";
+            case "SUSPENDER_USUARIO" -> "suspensión de cuenta";
+            case "ACTIVAR_USUARIO" -> "activación de cuenta";
+            case "APROBAR_ACREDITACION" -> "aprobación de acreditación";
+            case "RECHAZAR_ACREDITACION" -> "rechazo de acreditación";
+            case "APERTURA_DISPUTA" -> "apertura de disputa";
+            case "DISPUTA_REEMBOLSO" -> "disputa: reembolso al cliente";
+            case "DISPUTA_LIBERACION" -> "disputa: pago al profesional";
             default -> accion.toLowerCase().replace('_', ' ');
         };
     }

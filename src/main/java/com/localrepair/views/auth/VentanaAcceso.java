@@ -39,7 +39,8 @@ public class VentanaAcceso extends JFrame {
 
         login = new VistaLogin(contexto, alIniciarSesion, () -> mostrar(REGISTRO, null),
             () -> mostrar(RECUPERAR, null));
-        registro = new VistaRegistro(contexto, () -> mostrar(LOGIN, null), correo -> mostrar(LOGIN, correo));
+        registro = new VistaRegistro(contexto, () -> mostrar(LOGIN, null), correo -> mostrar(LOGIN, correo),
+            correo -> mostrar(RECUPERAR, correo));
         recuperar = new VistaRecuperar(contexto, () -> mostrar(LOGIN, null), correo -> mostrar(LOGIN, correo));
         zona.add(login, LOGIN);
         zona.add(registro, REGISTRO);

@@ -62,7 +62,7 @@ public class VistaRecuperar extends PanelNavegable {
         fondo.add(barra, BorderLayout.NORTH);
 
         Tarjeta tarjeta = new Tarjeta(new BorderLayout(0, 12));
-        tarjeta.setPreferredSize(new Dimension(440, 380));
+        tarjeta.setPreferredSize(new Dimension(440, 430));
         JPanel cabecera = new JPanel();
         cabecera.setOpaque(false);
         cabecera.setLayout(new BoxLayout(cabecera, BoxLayout.Y_AXIS));
@@ -128,7 +128,8 @@ public class VistaRecuperar extends PanelNavegable {
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         p.add(alineado(mensajeNeutro));
         p.add(Box.createVerticalStrut(4));
-        p.add(alineado(Etiqueta.tenue("En esta versión de demostración el código queda en logs/correo_simulado.txt.")));
+        p.add(alineado(Etiqueta.tenue("<html><div style='width:360px'>Versión de demostración: el código no llega "
+            + "por correo. Se guarda en el archivo de prueba logs/correo_simulado.txt.</div></html>")));
         p.add(Box.createVerticalStrut(10));
         p.add(alineado(codigo));
         p.add(Box.createVerticalStrut(8));
@@ -175,6 +176,7 @@ public class VistaRecuperar extends PanelNavegable {
             }
             // Mensaje neutro del controlador: no dice si el correo existe.
             mensajeNeutro.setText("<html><div style='width:360px'>" + r.valor() + "</div></html>");
+            alineado(mensajeNeutro); // recalcula el alto para que no se corte el texto
             pasos.show(contenedorPasos, PASO_CODIGO);
             var raiz = SwingUtilities.getRootPane(this);
             if (raiz != null) {

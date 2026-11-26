@@ -52,7 +52,7 @@ public final class Tema {
     }
 
     public static String nombre() {
-        return oscuro ? "FlatLaf Oscuro" : "FlatLaf Claro";
+        return oscuro ? "Tema oscuro" : "Tema claro";
     }
 
     /** Avisa cuando cambia el modo (por ejemplo para actualizar un texto). */

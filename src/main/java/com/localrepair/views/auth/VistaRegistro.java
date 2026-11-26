@@ -39,6 +39,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
 /** V-02 Crear cuenta (cliente o profesional). Solo habla con AuthController. */
 public class VistaRegistro extends PanelNavegable {
@@ -61,11 +63,32 @@ public class VistaRegistro extends PanelNavegable {
     private final JPanel zonaProfesional = new JPanel();
     private final JButton btnCrear = new JButton("Crear cuenta");
     private final JButton btnVolver = new JButton("Volver");
+    private final Etiqueta enlaceRecuperar = new Etiqueta("¿Has olvidado la contraseña?", Etiqueta.Estilo.ENLACE);
 
-    public VistaRegistro(ContextoApp contexto, Runnable volver, Consumer<String> alRegistrar) {
+    public VistaRegistro(ContextoApp contexto, Runnable volver, Consumer<String> alRegistrar,
+                         Consumer<String> irRecuperar) {
         this.contexto = contexto;
         this.alRegistrar = alRegistrar;
         setLayout(new BorderLayout());
+        // Solo se ve cuando el correo ya tiene cuenta; al cambiar el correo se oculta.
+        enlaceRecuperar.setVisible(false);
+        VistaLogin.hacerEnlace(enlaceRecuperar, () -> irRecuperar.accept(email.getTexto().trim()));
+        email.getCampo().getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                enlaceRecuperar.setVisible(false);
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                enlaceRecuperar.setVisible(false);
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                enlaceRecuperar.setVisible(false);
+            }
+        });
 
         JPanel dividido = new JPanel(new GridLayout(1, 2));
         dividido.add(crearPanelIzquierdo());
@@ -118,7 +141,7 @@ public class VistaRegistro extends PanelNavegable {
         azul.setBorder(BorderFactory.createEmptyBorder(40, 40, 28, 40));
         azul.setPreferredSize(new Dimension(520, 600));
 
-        azul.add(textoBlanco("LocalRepair · Desktop Client · Swing + FlatLaf", 11, false, 170), BorderLayout.NORTH);
+        azul.add(textoBlanco("LocalRepair", 11, false, 170), BorderLayout.NORTH);
 
         JPanel centro = new JPanel();
         centro.setOpaque(false);
@@ -231,6 +254,7 @@ public class VistaRegistro extends PanelNavegable {
         form.add(alineado(fila(nombre, apellidos)));
         form.add(Box.createVerticalStrut(8));
         form.add(alineado(email));
+        form.add(alineado(enlaceRecuperar));
         form.add(Box.createVerticalStrut(8));
         form.add(alineado(telefono));
         form.add(Box.createVerticalStrut(8));
@@ -294,6 +318,7 @@ public class VistaRegistro extends PanelNavegable {
         for (CampoValidado c : todos()) {
             c.limpiar();
         }
+        enlaceRecuperar.setVisible(false);
         revalidate();
         repaint();
     }
@@ -308,6 +333,7 @@ public class VistaRegistro extends PanelNavegable {
         for (CampoValidado c : todos()) {
             c.limpiar();
         }
+        enlaceRecuperar.setVisible(false);
         RolUsuario rol = rolElegido();
         List<String> faltan = new ArrayList<>();
         exigir(nombre, "Introduce tu nombre.", faltan);
@@ -342,7 +368,12 @@ public class VistaRegistro extends PanelNavegable {
             btnCrear.setEnabled(true);
             if (r.ok()) {
                 password.setTexto("");
-                Dialogos.exito(this, "Cuenta creada. Ya puedes iniciar sesión.");
+                String mensaje = "Cuenta creada. Ya puedes iniciar sesión.";
+                if (dto.rol() == RolUsuario.PROFESIONAL) {
+                    mensaje += "\nAntes de poder ofertar, pide una acreditación en \"Mi perfil\"."
+                        + "\nUn administrador tiene que validarla.";
+                }
+                Dialogos.exito(this, mensaje);
                 alRegistrar.accept(dto.email());
             } else {
                 resaltarFallo(r);
@@ -383,6 +414,7 @@ public class VistaRegistro extends PanelNavegable {
         String mensaje = r.mensaje() == null ? "" : r.mensaje();
         if (mensaje.toLowerCase(Locale.ROOT).contains("ya existe una cuenta")) {
             email.marcarError(mensaje);
+            enlaceRecuperar.setVisible(true);
             return;
         }
         List<String> pistas = new ArrayList<>();

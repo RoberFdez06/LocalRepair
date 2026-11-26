@@ -66,7 +66,7 @@ public class FormularioPresupuesto extends PanelNavegable {
     private final CampoValidado campoTarifa = new CampoValidado("Tarifa base (€/h)", "0", false);
     private final Etiqueta lblManoObra = new Etiqueta("= 0,00 €", Etiqueta.Estilo.NEGRITA);
     private final DefaultTableModel modeloMateriales = new DefaultTableModel(
-        new Object[] {"CONCEPTO", "PRECIO UNITARIO (€)", ""}, 0) {
+        new Object[] {"CONCEPTO", "PRECIO (€)", ""}, 0) {
         @Override
         public boolean isCellEditable(int fila, int columna) {
             return columna != COLUMNA_PAPELERA;
@@ -311,7 +311,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         btnCancelar.addActionListener(e -> navegador.irA("marketplace"));
         btnEnviar.addActionListener(e -> enviar());
         btnAsistente.addActionListener(e -> redactarConAsistente());
-        // Esc vuelve al marketplace (RNF-13); Enter en los campos numericos envia.
+        // Esc vuelve al marketplace (RNF-13); Enter en los campos numericos pasa al siguiente.
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(javax.swing.KeyStroke.getKeyStroke("ESCAPE"), "volver");
         getActionMap().put("volver", new javax.swing.AbstractAction() {
             @Override
@@ -321,8 +321,8 @@ public class FormularioPresupuesto extends PanelNavegable {
                 }
             }
         });
-        campoHoras.alEnter(this::enviar);
-        campoTarifa.alEnter(this::enviar);
+        campoHoras.alEnter(() -> campoHoras.getCampo().transferFocus());
+        campoTarifa.alEnter(() -> campoTarifa.getCampo().transferFocus());
     }
 
     // ---- Carga ----
@@ -366,8 +366,11 @@ public class FormularioPresupuesto extends PanelNavegable {
             lblSubtitulo.setText(solicitud.getTitulo());
             String nombreCat = categoria == null ? "esta categoría" : categoria.getNombreCategoria();
             if (c.acreditado()) {
-                cajaLicencia.poner(Iconos.escudo(22, Tema::verde), "Verificación de licencia: VALIDADO — " + nombreCat,
-                    "Tu acreditación está validada por un administrador.");
+                boolean sinLicencia = categoria != null && !categoria.isRequiereLicencia();
+                cajaLicencia.poner(Iconos.escudo(22, Tema::verde),
+                    sinLicencia ? nombreCat + " no necesita licencia" : "Licencia validada para " + nombreCat,
+                    sinLicencia ? "Puedes enviar tu presupuesto."
+                        : "Tu acreditación está validada por un administrador.");
                 bloquear(false);
             } else {
                 mostrarDenegado();
@@ -505,9 +508,30 @@ public class FormularioPresupuesto extends PanelNavegable {
             Dialogos.aviso(this, "Hay un precio de materiales que no es un número. Corrígelo antes de enviar.");
             return;
         }
-        PresupuestoDTO dto = new PresupuestoDTO(solicitud.getIdSolicitud(),
-            AyudaVista.aDecimal(campoHoras.getTexto()), AyudaVista.aDecimal(campoTarifa.getTexto()),
-            sumaMateriales(), textoNotasConMateriales());
+        BigDecimal horas = AyudaVista.aDecimal(campoHoras.getTexto());
+        BigDecimal tarifa = AyudaVista.aDecimal(campoTarifa.getTexto());
+        BigDecimal materiales = sumaMateriales();
+        int idCategoria = solicitud.getIdCategoria();
+        PresupuestoDTO dto = new PresupuestoDTO(solicitud.getIdSolicitud(), horas, tarifa, materiales,
+            textoNotasConMateriales());
+        btnEnviar.setEnabled(false);
+        // El importe de la confirmacion se pide al controlador (RN-03).
+        com.localrepair.views.components.TareaAsync.ejecutar(this, "Calculando importe...",
+            () -> controlador.calcularVistaPrevia(horas, tarifa, materiales, idCategoria), r -> {
+                btnEnviar.setEnabled(!bloqueado);
+                if (r.esFallo()) {
+                    mostrarFallo(r.mensaje(), r.camposInvalidos());
+                    return;
+                }
+                if (Dialogos.confirmar(this, "Enviar presupuesto", "Vas a enviar un presupuesto de "
+                    + AyudaVista.euros(r.valor().getImporteTotal()) + ".\nDespués no podrás cambiarlo. "
+                    + "¿Quieres enviarlo?")) {
+                    emitir(dto);
+                }
+            });
+    }
+
+    private void emitir(PresupuestoDTO dto) {
         btnEnviar.setEnabled(false);
         com.localrepair.views.components.TareaAsync.ejecutar(this, "Enviando presupuesto...",
             () -> controlador.emitirPresupuesto(dto), r -> {
@@ -517,13 +541,17 @@ public class FormularioPresupuesto extends PanelNavegable {
                     navegador.irA("marketplace");
                     return;
                 }
-                marcarCamposInvalidos(r.camposInvalidos());
-                String msg = r.mensaje() == null ? "" : r.mensaje();
-                if (msg.toLowerCase().contains("acredit")) {
-                    mostrarDenegado();
-                }
-                Dialogos.error(this, msg);
+                mostrarFallo(r.mensaje(), r.camposInvalidos());
             });
+    }
+
+    private void mostrarFallo(String mensaje, List<String> camposInvalidos) {
+        marcarCamposInvalidos(camposInvalidos);
+        String msg = mensaje == null ? "" : mensaje;
+        if (msg.toLowerCase().contains("acredit")) {
+            mostrarDenegado();
+        }
+        Dialogos.error(this, msg);
     }
 
     private void marcarCamposInvalidos(List<String> campos) {
