@@ -76,3 +76,8 @@ El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al 
 - **Login**: valida el formato del email antes de consultar la base de datos.
 - **Registro**: limita nombre a 100, apellidos a 100 y email a 150 caracteres, como el DDL.
 - Decisiones derivadas de la sección 1.8 del v1 (datos incorrectos y valores fuera de rango).
+
+## 7. Marketplace y disputas (26/11/2026)
+
+- **Filtro de zona del marketplace, RF-12 y RF-13**: compara los 3 primeros dígitos del código postal. Si el profesional no escribe ninguno se usa su código postal base. El radio en km de RF-12 no filtra porque no hay coordenadas. La pantalla lo explica junto al campo de zona y busca sola al dejar de escribir.
+- **Motivo de la disputa, CU-24**: no tiene columna propia. Se guarda en `auditoria_admin` como "Solicitud N: motivo" al abrir la disputa y también al resolverla. El texto se limita a 230 caracteres para que con el prefijo quepa en los 255 de la columna `motivo` sin cortarse. El cliente y el administrador ven el límite antes de escribir. El detalle que ve el administrador muestra el motivo sin el prefijo.
