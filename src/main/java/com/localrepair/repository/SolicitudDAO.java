@@ -8,6 +8,7 @@ import java.util.Optional;
 import com.localrepair.dto.FiltroMarketplaceDTO;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.ResumenMarketplaceDTO;
+import com.localrepair.dto.TrabajoProfesionalDTO;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.models.SolicitudAveria;
 
@@ -45,6 +46,10 @@ public interface SolicitudDAO {
     // Obras del profesional (las que tienen un presupuesto ACEPTADO suyo) en los estados indicados.
     // Si estados es null o vacío usa CITA_CONFIRMADA, EN_CAMINO, EN_PROCESO, PENDIENTE_REPUESTO y FINALIZADO.
     List<SolicitudAveria> listarPorEstadoYProfesional(int idProfesional, List<EstadoSolicitud> estados);
+
+    // Matching: todas las solicitudes con presupuesto ACEPTADO de esos profesionales, en cualquier estado,
+    // marcando si hay una cancelación del cliente y si hay una cancelación injustificada del profesional.
+    List<TrabajoProfesionalDTO> listarTrabajosDeProfesionales(List<Integer> idsProfesional);
 
     // Cambia el estado y pone fecha_actualizacion = NOW().
     boolean actualizarEstado(int idSolicitud, EstadoSolicitud estado);

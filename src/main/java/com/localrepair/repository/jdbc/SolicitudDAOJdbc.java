@@ -17,6 +17,7 @@ import com.localrepair.config.LoggerConfig;
 import com.localrepair.dto.FiltroMarketplaceDTO;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.ResumenMarketplaceDTO;
+import com.localrepair.dto.TrabajoProfesionalDTO;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.NivelUrgencia;
 import com.localrepair.exceptions.DuplicateKeyException;
@@ -263,6 +264,43 @@ public class SolicitudDAOJdbc implements SolicitudDAO {
             return solicitudes;
         } catch (SQLException e) {
             throw error("No se pudo listar las obras del profesional.", e);
+        }
+    }
+
+    @Override
+    public List<TrabajoProfesionalDTO> listarTrabajosDeProfesionales(List<Integer> idsProfesional) {
+        List<TrabajoProfesionalDTO> trabajos = new ArrayList<>();
+        if (idsProfesional == null || idsProfesional.isEmpty()) {
+            return trabajos;
+        }
+        // Un "?" por cada profesional; los valores van siempre como parámetros.
+        StringBuilder marcas = new StringBuilder();
+        for (int i = 0; i < idsProfesional.size(); i++) {
+            marcas.append(i == 0 ? "?" : ", ?");
+        }
+        String sql = "SELECT p.id_profesional, s.id_solicitud, s.estado_solicitud, "
+            + "EXISTS (SELECT 1 FROM cancelaciones c WHERE c.id_solicitud = s.id_solicitud "
+            + "AND c.rol_cancela = 'CLIENTE') AS cancelada_por_cliente, "
+            + "EXISTS (SELECT 1 FROM cancelaciones c WHERE c.id_solicitud = s.id_solicitud "
+            + "AND c.rol_cancela = 'PROFESIONAL' AND c.id_usuario = p.id_profesional "
+            + "AND c.justificada = FALSE) AS cancelacion_pro_injustificada "
+            + "FROM solicitudes_averia s "
+            + "JOIN presupuestos p ON p.id_solicitud = s.id_solicitud AND p.estado_presupuesto = 'ACEPTADO' "
+            + "WHERE p.id_profesional IN (" + marcas + ")";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            for (int i = 0; i < idsProfesional.size(); i++) {
+                ps.setInt(i + 1, idsProfesional.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    trabajos.add(new TrabajoProfesionalDTO(rs.getInt("id_profesional"), rs.getInt("id_solicitud"),
+                        EstadoSolicitud.valueOf(rs.getString("estado_solicitud")),
+                        rs.getBoolean("cancelada_por_cliente"), rs.getBoolean("cancelacion_pro_injustificada")));
+                }
+            }
+            return trabajos;
+        } catch (SQLException e) {
+            throw error("No se pudo cargar el historial de los profesionales.", e);
         }
     }
 

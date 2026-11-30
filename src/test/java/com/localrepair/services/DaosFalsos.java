@@ -17,6 +17,7 @@ import com.localrepair.dto.FiltroMarketplaceDTO;
 import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.PresupuestoConProfesionalDTO;
 import com.localrepair.dto.ResumenMarketplaceDTO;
+import com.localrepair.dto.TrabajoProfesionalDTO;
 import com.localrepair.enums.EstadoCita;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.enums.EstadoPago;
@@ -67,6 +68,8 @@ final class DaosFalsos {
         final Map<Integer, EstadoSolicitud> estadosGuardados = new HashMap<>();
         final List<SolicitudAveria> finalizadasAntiguas = new ArrayList<>();
         final List<SolicitudAveria> presupuestadasSinVigente = new ArrayList<>();
+        // Lo que devuelve listarTrabajosDeProfesionales (filtrado por los ids pedidos).
+        final List<TrabajoProfesionalDTO> trabajos = new ArrayList<>();
 
         void poner(SolicitudAveria s) { filas.put(s.getIdSolicitud(), s); }
 
@@ -91,6 +94,9 @@ final class DaosFalsos {
         public List<SolicitudAveria> listarPresupuestadasSinPresupuestoVigente() { return presupuestadasSinVigente; }
         public List<SolicitudAveria> listarFinalizadasAntesDe(LocalDateTime limite) { return finalizadasAntiguas; }
         public List<SolicitudAveria> listarPorEstadoYProfesional(int id, List<EstadoSolicitud> e) { return List.of(); }
+        public List<TrabajoProfesionalDTO> listarTrabajosDeProfesionales(List<Integer> ids) {
+            return trabajos.stream().filter(t -> ids.contains(t.idProfesional())).toList();
+        }
         public List<HistorialViviendaDTO> historialPorVivienda(int id) { return List.of(); }
     }
 

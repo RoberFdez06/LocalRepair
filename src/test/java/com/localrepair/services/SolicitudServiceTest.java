@@ -402,6 +402,7 @@ class SolicitudServiceTest {
         public List<SolicitudAveria> listarPresupuestadasSinPresupuestoVigente() { return List.of(); }
         public List<SolicitudAveria> listarFinalizadasAntesDe(LocalDateTime limite) { return List.of(); }
         public List<SolicitudAveria> listarPorEstadoYProfesional(int id, List<EstadoSolicitud> e) { return List.of(); }
+        public List<com.localrepair.dto.TrabajoProfesionalDTO> listarTrabajosDeProfesionales(List<Integer> ids) { return List.of(); }
         public boolean actualizarEstado(int id, EstadoSolicitud e) { return true; }
         public List<HistorialViviendaDTO> historialPorVivienda(int id) { return List.of(); }
     }

@@ -10,12 +10,12 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import com.localrepair.dto.RecomendacionDTO;
+import com.localrepair.dto.TrabajoProfesionalDTO;
+import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.models.Cita;
 import com.localrepair.models.Profesional;
 import com.localrepair.repository.CitaDAO;
 import com.localrepair.repository.ProfesionalDAO;
-import com.localrepair.repository.SolicitudDAO;
-import com.localrepair.repository.ViviendaDAO;
 
 class MatchingServiceTest {
 
@@ -38,7 +38,7 @@ class MatchingServiceTest {
         ProfesionalDAO proDaoMock = new ProfesionalDAOFake(List.of(pro1, pro2));
         CitaDAO citaDaoMock = new CitaDAOFake();
 
-        MatchingService matching = new MatchingService(proDaoMock, new SolicitudDAOFake(),
+        MatchingService matching = new MatchingService(proDaoMock, new DaosFalsos.Solicitudes(),
             new ViviendaDAOFake(), citaDaoMock);
 
         List<RecomendacionDTO> recs = matching.calcularRecomendaciones(1, "41749");
@@ -47,6 +47,115 @@ class MatchingServiceTest {
         // El profesional con mismo CP debe quedar en primer lugar por cercanía (40 pts de cercanía)
         assertEquals(1, recs.get(0).idProfesional());
         assertTrue(recs.get(0).puntuacionCalculada() > recs.get(1).puntuacionCalculada());
+    }
+
+    // Tasa de éxito. El profesional de prueba tiene el resto fijo: mismo CP (40), media 5 (30) y agenda
+    // libre (20), así que la puntuación final es 90 más los puntos de éxito.
+    private static final int ID_PRO = 7;
+    private static final double BASE_SIN_EXITO = 90.0;
+
+    private final DaosFalsos.Solicitudes solicitudes = new DaosFalsos.Solicitudes();
+    private int siguienteSolicitud = 1;
+
+    private void trabajo(EstadoSolicitud estado, boolean canceladaPorCliente, boolean proInjustificada) {
+        solicitudes.trabajos.add(new TrabajoProfesionalDTO(ID_PRO, siguienteSolicitud++, estado,
+            canceladaPorCliente, proInjustificada));
+    }
+
+    private RecomendacionDTO recomendar() {
+        Profesional pro = new Profesional();
+        pro.setIdUsuario(ID_PRO);
+        pro.setNombre("Ana");
+        pro.setApellidos("Ruiz");
+        pro.setCodigoPostalBase("41749");
+        pro.setPuntuacionMedia(new BigDecimal("5.0"));
+        MatchingService matching = new MatchingService(new ProfesionalDAOFake(List.of(pro)), solicitudes,
+            new ViviendaDAOFake(), new CitaDAOFake());
+        List<RecomendacionDTO> recs = matching.calcularRecomendaciones(1, "41749");
+        assertEquals(1, recs.size());
+        return recs.get(0);
+    }
+
+    @Test
+    void sinTrabajosCerradosDaCincoPuntos() {
+        assertEquals(BASE_SIN_EXITO + 5.0, recomendar().puntuacionCalculada());
+    }
+
+    @Test
+    void obrasAbiertasOEnDisputaNoCuentan() {
+        trabajo(EstadoSolicitud.CITA_CONFIRMADA, false, false);
+        trabajo(EstadoSolicitud.EN_PROCESO, false, false);
+        trabajo(EstadoSolicitud.EN_DISPUTA, false, false);
+        assertEquals(BASE_SIN_EXITO + 5.0, recomendar().puntuacionCalculada());
+    }
+
+    @Test
+    void todoTerminadoBienDaDiezPuntos() {
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        trabajo(EstadoSolicitud.FINALIZADO, false, false);
+        RecomendacionDTO rec = recomendar();
+        assertEquals(BASE_SIN_EXITO + 10.0, rec.puntuacionCalculada());
+        assertTrue(rec.motivo().contains("Éxito"));
+    }
+
+    @Test
+    void cancelacionInjustificadaDelProfesionalResta() {
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        trabajo(EstadoSolicitud.FINALIZADO, false, false);
+        trabajo(EstadoSolicitud.CANCELADO_PRO, false, true);
+        // 2 de 3: 6,67 puntos, y el total se redondea a un decimal.
+        RecomendacionDTO rec = recomendar();
+        assertEquals(96.7, rec.puntuacionCalculada());
+        // Las cuatro cifras con el mismo formato y coma decimal.
+        assertEquals("Cercanía: 40,0 pts | Reputación: 30,0 pts | Disponibilidad: 20,0 pts | Éxito: 6,7 pts",
+            rec.motivo());
+    }
+
+    @Test
+    void cancelacionJustificadaDelProfesionalNoResta() {
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        trabajo(EstadoSolicitud.CANCELADO_PRO, false, false);
+        assertEquals(BASE_SIN_EXITO + 10.0, recomendar().puntuacionCalculada());
+    }
+
+    @Test
+    void cancelacionDelClienteNoResta() {
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        trabajo(EstadoSolicitud.CANCELADO_CLIENTE, true, false);
+        assertEquals(BASE_SIN_EXITO + 10.0, recomendar().puntuacionCalculada());
+    }
+
+    @Test
+    void disputaPerdidaResta() {
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        // Reembolsada por el administrador: CANCELADO_CLIENTE sin cancelación del cliente.
+        trabajo(EstadoSolicitud.CANCELADO_CLIENTE, false, false);
+        assertEquals(BASE_SIN_EXITO + 7.5, recomendar().puntuacionCalculada());
+    }
+
+    @Test
+    void disputaGanadaCuentaComoBien() {
+        // Liberada por el administrador: acaba en PAGADO como cualquier obra pagada.
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        assertEquals(BASE_SIN_EXITO + 10.0, recomendar().puntuacionCalculada());
+    }
+
+    @Test
+    void soloCuentanLosTrabajosDeCadaProfesional() {
+        solicitudes.trabajos.add(new TrabajoProfesionalDTO(ID_PRO + 1, 99, EstadoSolicitud.CANCELADO_PRO, false, true));
+        trabajo(EstadoSolicitud.PAGADO, false, false);
+        assertEquals(BASE_SIN_EXITO + 10.0, recomendar().puntuacionCalculada());
+    }
+
+    @Test
+    void formulaDePuntosDeExito() {
+        assertEquals(5.0, MatchingService.puntosExito(0, 0));
+        assertEquals(10.0, MatchingService.puntosExito(4, 0));
+        assertEquals(0.0, MatchingService.puntosExito(0, 2));
+        assertEquals(2.5, MatchingService.puntosExito(1, 3));
     }
 
     private static class ProfesionalDAOFake implements ProfesionalDAO {
@@ -87,6 +196,5 @@ class MatchingServiceTest {
         public boolean actualizarFechaHora(int id, LocalDate f, java.time.LocalTime i, java.time.LocalTime fn, java.sql.Connection c) { return true; }
     }
 
-    private static class SolicitudDAOFake extends com.localrepair.repository.jdbc.SolicitudDAOJdbc {}
     private static class ViviendaDAOFake extends com.localrepair.repository.jdbc.ViviendaDAOJdbc {}
 }

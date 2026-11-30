@@ -5,12 +5,15 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
 import com.localrepair.dto.RecomendacionDTO;
+import com.localrepair.dto.TrabajoProfesionalDTO;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.EntityNotFoundException;
 import com.localrepair.models.Profesional;
@@ -29,9 +32,14 @@ import com.localrepair.security.Rbac;
 
 // Servicio de Matching y recomendación de profesionales (RF-20, CU-18).
 // Evalúa cercanía de código postal, disponibilidad de agenda, valoración media y tasa de éxito (fórmula explicable en Java).
+// Tasa de éxito: terminados bien / (terminados bien + cancelaciones injustificadas del técnico + disputas perdidas).
 public class MatchingService {
 
     private static final int TOP_RECOMENDADOS = 3;
+    // Coma decimal en el texto del motivo, como el resto de la app.
+    private static final Locale ES = Locale.forLanguageTag("es-ES");
+    private static final double PUNTOS_EXITO_MAX = 10.0;
+    private static final double PUNTOS_EXITO_SIN_HISTORIAL = 5.0;
 
     private final ProfesionalDAO profesionalDAO;
     private final SolicitudDAO solicitudDAO;
@@ -75,6 +83,31 @@ public class MatchingService {
         List<Integer> ids = candidatos.stream().map(Profesional::getIdUsuario).toList();
         Map<Integer, Integer> citasPorProfesional = citaDAO.contarCitasPorProfesionalEntre(ids, hoy, finVentana);
 
+        // Tasa de éxito: trabajos terminados bien frente a fallos del técnico. También una sola consulta.
+        Map<Integer, Integer> bienPorProfesional = new HashMap<>();
+        Map<Integer, Integer> malPorProfesional = new HashMap<>();
+        for (TrabajoProfesionalDTO t : solicitudDAO.listarTrabajosDeProfesionales(ids)) {
+            switch (t.estado()) {
+                // Una disputa ganada por el técnico también acaba en PAGADO.
+                case FINALIZADO, PAGADO -> bienPorProfesional.merge(t.idProfesional(), 1, Integer::sum);
+                // Vale lo que diga ahora la cancelación (el administrador puede haberla corregido).
+                case CANCELADO_PRO -> {
+                    if (t.cancelacionProfesionalInjustificada()) {
+                        malPorProfesional.merge(t.idProfesional(), 1, Integer::sum);
+                    }
+                }
+                // Sin cancelación del cliente, la obra solo llega aquí si el administrador reembolsó
+                // una disputa (PagoService.resolverDisputa): disputa perdida por el técnico.
+                case CANCELADO_CLIENTE -> {
+                    if (!t.canceladaPorCliente()) {
+                        malPorProfesional.merge(t.idProfesional(), 1, Integer::sum);
+                    }
+                }
+                // Obras abiertas o en disputa: todavía no cuentan.
+                default -> { }
+            }
+        }
+
         List<PuntuacionCandidato> puntuados = new ArrayList<>();
         for (Profesional pro : candidatos) {
             double puntosCercania = 0.0;
@@ -101,15 +134,16 @@ public class MatchingService {
             int citasProximas = citasPorProfesional.getOrDefault(pro.getIdUsuario(), 0);
             double puntosDisponibilidad = citasProximas <= 2 ? 20.0 : (citasProximas <= 5 ? 10.0 : 0.0);
 
-            int cancelaciones = pro.getCancelacionesSemana();
-            double puntosExito = cancelaciones == 0 ? 10.0 : (cancelaciones == 1 ? 5.0 : 0.0);
+            double puntosExito = puntosExito(bienPorProfesional.getOrDefault(pro.getIdUsuario(), 0),
+                malPorProfesional.getOrDefault(pro.getIdUsuario(), 0));
 
             double scoreFinal = BigDecimal.valueOf(puntosCercania + puntosValoracion + puntosDisponibilidad + puntosExito)
                 .setScale(1, RoundingMode.HALF_UP)
                 .doubleValue();
 
-            String motivo = "Cercanía: " + puntosCercania + " pts | Reputación: " + String.format("%.1f", puntosValoracion)
-                + " pts | Disponibilidad: " + puntosDisponibilidad + " pts";
+            String motivo = String.format(ES,
+                "Cercanía: %.1f pts | Reputación: %.1f pts | Disponibilidad: %.1f pts | Éxito: %.1f pts",
+                puntosCercania, puntosValoracion, puntosDisponibilidad, puntosExito);
 
             String nombreCompleto = pro.getNombre() + " " + (pro.getApellidos() == null ? "" : pro.getApellidos()).trim();
             puntuados.add(new PuntuacionCandidato(pro.getIdUsuario(), nombreCompleto, media, distanciaKm, scoreFinal, motivo));
@@ -120,6 +154,15 @@ public class MatchingService {
             .limit(TOP_RECOMENDADOS)
             .map(p -> new RecomendacionDTO(p.id(), p.nombre(), p.media(), p.distancia(), p.score(), p.motivo()))
             .toList();
+    }
+
+    // éxito = bien / (bien + mal). Sin ningún trabajo cerrado se da la mitad de los puntos.
+    static double puntosExito(int terminadosBien, int fallos) {
+        int cerrados = terminadosBien + fallos;
+        if (cerrados == 0) {
+            return PUNTOS_EXITO_SIN_HISTORIAL;
+        }
+        return (double) terminadosBien / cerrados * PUNTOS_EXITO_MAX;
     }
 
     private record PuntuacionCandidato(int id, String nombre, BigDecimal media, Double distancia, double score, String motivo) {
