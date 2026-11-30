@@ -107,7 +107,7 @@ public class SolicitudService {
 
         s.setIdCliente(cliente.getIdUsuario());
         s.setEstado(EstadoSolicitud.SOLICITUD_ABIERTA);
-        List<Profesional> destinatarios = profesionalesANotificar(categoria);
+        List<Profesional> destinatarios = profesionalesANotificar(categoria, vivienda);
 
         List<String> copiados = new ArrayList<>();
         Connection c = TransaccionUtil.abrir();
@@ -285,11 +285,28 @@ public class SolicitudService {
     }
 
     // Si la categoría no exige licencia, se avisa a todos los profesionales activos.
-    private List<Profesional> profesionalesANotificar(CategoriaServicio categoria) {
-        if (categoria.isRequiereLicencia()) {
-            return profesionalDAO.listarActivosAcreditadosEnCategoria(categoria.getIdCategoria());
+    // CU-05 paso 10: solo a los de la zona, con el mismo criterio que el marketplace.
+    private List<Profesional> profesionalesANotificar(CategoriaServicio categoria, Vivienda vivienda) {
+        List<Profesional> candidatos = categoria.isRequiereLicencia()
+            ? profesionalDAO.listarActivosAcreditadosEnCategoria(categoria.getIdCategoria())
+            : profesionalDAO.listar(EstadoCuenta.ACTIVO);
+        List<Profesional> enZona = new ArrayList<>();
+        for (Profesional pro : candidatos) {
+            if (estaEnZona(pro, vivienda)) {
+                enZona.add(pro);
+            }
         }
-        return profesionalDAO.listar(EstadoCuenta.ACTIVO);
+        return enZona;
+    }
+
+    // Igual que el filtro del marketplace: el código postal de la vivienda empieza por el prefijo de zona
+    // del profesional. Sin código postal base no se filtra.
+    private boolean estaEnZona(Profesional pro, Vivienda vivienda) {
+        String prefijo = prefijoZona(pro.getCodigoPostalBase());
+        if (prefijo == null) {
+            return true;
+        }
+        return vivienda.getCodigoPostal() != null && vivienda.getCodigoPostal().startsWith(prefijo);
     }
 
     private SolicitudAveria buscar(int idSolicitud) {

@@ -205,6 +205,8 @@ final class DaosFalsos {
     static class Profesionales implements ProfesionalDAO {
         final Map<Integer, Profesional> filas = new HashMap<>();
         final List<Profesional> insertados = new ArrayList<>();
+        // Lo que devuelve listarActivosAcreditadosEnCategoria, sea cual sea la categoría.
+        final List<Profesional> acreditadosEnCategoria = new ArrayList<>();
         boolean acreditado = true;
         int cancelacionesSumadas;
         BigDecimal ultimaMedia;
@@ -217,7 +219,9 @@ final class DaosFalsos {
         public void insertar(Profesional p, Connection c) { insertados.add(p); }
         public boolean actualizar(Profesional p) { return true; }
         public List<Profesional> listar(EstadoCuenta e) { return List.copyOf(filas.values()); }
-        public List<Profesional> listarActivosAcreditadosEnCategoria(int idCategoria) { return List.of(); }
+        public List<Profesional> listarActivosAcreditadosEnCategoria(int idCategoria) {
+            return List.copyOf(acreditadosEnCategoria);
+        }
         public boolean actualizarEstadoCuenta(int id, EstadoCuenta e) { filas.get(id).setEstadoCuenta(e); return true; }
         public boolean actualizarEstadoCuenta(int id, EstadoCuenta e, Connection c) { return actualizarEstadoCuenta(id, e); }
         public int congelarSiActiva(int id, Connection c) { return 0; }
