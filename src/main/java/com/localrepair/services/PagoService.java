@@ -57,7 +57,8 @@ public class PagoService {
         EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO,
         EstadoSolicitud.PENDIENTE_REPUESTO, EstadoSolicitud.FINALIZADO);
     // Decisión de Roberto: si el cliente no da la conformidad ni abre disputa, el pago se libera solo.
-    private static final int DIAS_LIBERACION_AUTOMATICA = 7;
+    // Sin private para que las pruebas usen el mismo valor.
+    static final int DIAS_LIBERACION_AUTOMATICA = 4;
 
     private final PagoDAO pagoDAO;
     private final PresupuestoDAO presupuestoDAO;
@@ -261,7 +262,7 @@ public class PagoService {
     }
 
     // Uso interno (sin Rbac): lo llama la tarea programada de PenalizacionService.
-    // Obras FINALIZADO desde hace más de 7 días con el pago RETENIDO: el pago se libera y la obra pasa
+    // Obras FINALIZADO desde hace más de DIAS_LIBERACION_AUTOMATICA días con el pago RETENIDO: el pago se libera y la obra pasa
     // a PAGADO, como si el cliente hubiera dado la conformidad. Si no hay pago registrado no se toca
     // (no se puede marcar como pagado algo que el cliente no ha pagado). Devuelve cuántas obras liberó.
     int liberarPagosVencidos() {

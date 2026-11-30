@@ -281,9 +281,9 @@ class PagoServiceTest {
     // Liberación automática ---------------------------------------------------
 
     @Test
-    void liberacionAutomaticaSoloConPagoRetenidoYMasDeSieteDias() {
+    void liberacionAutomaticaSoloConPagoRetenidoYPasadoElPlazo() {
         obra.setEstado(EstadoSolicitud.FINALIZADO);
-        obra.setFechaActualizacion(LocalDateTime.now().minusDays(8));
+        obra.setFechaActualizacion(LocalDateTime.now().minusDays(PagoService.DIAS_LIBERACION_AUTOMATICA + 1));
         solicitudDAO.finalizadasAntiguas.add(obra);
         pago(EstadoPago.RETENIDO);
 
@@ -294,13 +294,13 @@ class PagoServiceTest {
     @Test
     void liberacionAutomaticaNoTocaObrasSinPagoORecientes() {
         obra.setEstado(EstadoSolicitud.FINALIZADO);
-        obra.setFechaActualizacion(LocalDateTime.now().minusDays(8));
+        obra.setFechaActualizacion(LocalDateTime.now().minusDays(PagoService.DIAS_LIBERACION_AUTOMATICA + 1));
         solicitudDAO.finalizadasAntiguas.add(obra);
 
         assertEquals(0, service.liberarPagosVencidos());
 
         pago(EstadoPago.RETENIDO);
-        obra.setFechaActualizacion(LocalDateTime.now().minusDays(6));
+        obra.setFechaActualizacion(LocalDateTime.now().minusDays(PagoService.DIAS_LIBERACION_AUTOMATICA - 1));
         assertEquals(0, service.liberarPagosVencidos());
         assertEquals(EstadoSolicitud.FINALIZADO, obra.getEstado());
     }

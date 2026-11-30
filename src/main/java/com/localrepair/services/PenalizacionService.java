@@ -228,7 +228,7 @@ public class PenalizacionService {
 
     // Uso interno: la arranca App al iniciar la aplicación (sin sesión, por eso no exige rol).
     // Si ya está en marcha no hace nada. Cada 15 min evalúa RN-04, caduca presupuestos (RN-05) y
-    // libera los pagos de obras terminadas hace más de 7 días.
+    // libera los pagos de obras terminadas hace más de PagoService.DIAS_LIBERACION_AUTOMATICA días.
     public synchronized void iniciarTareaProgramada() {
         if (tarea != null) {
             return;
