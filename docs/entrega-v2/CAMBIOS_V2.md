@@ -81,3 +81,11 @@ El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al 
 
 - **Filtro de zona del marketplace, RF-12 y RF-13**: compara los 3 primeros dígitos del código postal. Si el profesional no escribe ninguno se usa su código postal base. El radio en km de RF-12 no filtra porque no hay coordenadas. La pantalla lo explica junto al campo de zona y busca sola al dejar de escribir.
 - **Motivo de la disputa, CU-24**: no tiene columna propia. Se guarda en `auditoria_admin` como "Solicitud N: motivo" al abrir la disputa y también al resolverla. El texto se limita a 230 caracteres para que con el prefijo quepa en los 255 de la columna `motivo` sin cortarse. El cliente y el administrador ven el límite antes de escribir. El detalle que ve el administrador muestra el motivo sin el prefijo.
+
+## 8. NIF en el registro (30/11/2026)
+
+- **NIF al registrarse, RF-01 y CU-01**: el cliente y el técnico lo ponen al crear la cuenta y es obligatorio. Vale un DNI, un NIE o un CIF. La app comprueba la letra o el dígito de control. Se guarda sin espacios ni guiones y en mayúsculas. No se admiten los NIF que empiezan por K, L o M.
+- **No se repite**: si ya hay una cuenta con ese NIF no se crea otra. El mensaje sugiere recuperar la contraseña.
+- **Base de datos**: columna nueva `nif` en `usuarios`, de tipo `VARCHAR(15)`, `NULL` y `UNIQUE`. El administrador y las cuentas antiguas quedan sin NIF. Una base ya creada se actualiza una sola vez con `db/actualizaciones/01_usuarios_nif.sql`.
+- **Privacidad, RNF-02**: el anonimizador también tapa el CIF. Tapa los documentos escritos juntos o con guion.
+- **Motivo**: el diseño de la interfaz V-02 pide el campo y el caso límite de registros duplicados del v1 habla de NIF/CIF.

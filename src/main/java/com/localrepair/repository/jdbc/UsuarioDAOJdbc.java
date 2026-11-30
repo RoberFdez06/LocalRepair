@@ -24,7 +24,7 @@ public class UsuarioDAOJdbc implements UsuarioDAO {
     private static final Logger LOG = LoggerConfig.getLogger(UsuarioDAOJdbc.class);
 
     private static final String COLUMNAS =
-        "id_usuario, nombre, apellidos, email, password_hash, rol, fecha_registro, activo";
+        "id_usuario, nombre, apellidos, email, nif, password_hash, rol, fecha_registro, activo";
 
     public UsuarioDAOJdbc() {
     }
@@ -40,15 +40,16 @@ public class UsuarioDAOJdbc implements UsuarioDAO {
 
     @Override
     public int insertar(Usuario usuario, Connection conn) {
-        String sql = "INSERT INTO usuarios (nombre, apellidos, email, password_hash, rol, activo) "
-            + "VALUES (?, ?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO usuarios (nombre, apellidos, email, nif, password_hash, rol, activo) "
+            + "VALUES (?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, usuario.getNombre());
             ps.setString(2, usuario.getApellidos());
             ps.setString(3, usuario.getEmail());
-            ps.setString(4, usuario.getPasswordHash());
-            ps.setString(5, usuario.getRol().name());
-            ps.setBoolean(6, usuario.isActivo());
+            ps.setString(4, usuario.getNif());
+            ps.setString(5, usuario.getPasswordHash());
+            ps.setString(6, usuario.getRol().name());
+            ps.setBoolean(7, usuario.isActivo());
             ps.executeUpdate();
             try (ResultSet claves = ps.getGeneratedKeys()) {
                 claves.next();
@@ -96,6 +97,19 @@ public class UsuarioDAOJdbc implements UsuarioDAO {
             }
         } catch (SQLException e) {
             throw error("No se pudo comprobar el email.", e);
+        }
+    }
+
+    @Override
+    public boolean existeNif(String nif) {
+        String sql = "SELECT 1 FROM usuarios WHERE nif = ?";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, nif);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next();
+            }
+        } catch (SQLException e) {
+            throw error("No se pudo comprobar el NIF.", e);
         }
     }
 
@@ -185,6 +199,7 @@ public class UsuarioDAOJdbc implements UsuarioDAO {
         u.setNombre(rs.getString("nombre"));
         u.setApellidos(rs.getString("apellidos"));
         u.setEmail(rs.getString("email"));
+        u.setNif(rs.getString("nif"));
         u.setPasswordHash(rs.getString("password_hash"));
         u.setRol(RolUsuario.valueOf(rs.getString("rol")));
         u.setFechaRegistro(JdbcUtils.getLocalDateTime(rs, "fecha_registro"));
@@ -196,7 +211,7 @@ public class UsuarioDAOJdbc implements UsuarioDAO {
     private LocalRepairException error(String mensaje, SQLException e) {
         LOG.log(Level.SEVERE, mensaje + " SQLState=" + e.getSQLState() + " codigo=" + e.getErrorCode());
         if (e.getErrorCode() == 1062) {
-            return new DuplicateKeyException("Ya existe un usuario con ese email.", e);
+            return new DuplicateKeyException("Ya existe un usuario con ese email o NIF.", e);
         }
         return new LocalRepairException(mensaje, e);
     }

@@ -8,6 +8,8 @@ public class Usuario {
     private String nombre;
     private String apellidos;
     private String email;
+    // DNI, NIE o CIF ya normalizado. Null en el administrador y en cuentas antiguas.
+    private String nif;
     private String passwordHash;
     private RolUsuario rol;
     private LocalDateTime fechaRegistro;
@@ -43,6 +45,14 @@ public class Usuario {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getNif() {
+        return nif;
+    }
+
+    public void setNif(String nif) {
+        this.nif = nif;
     }
 
     public String getPasswordHash() {

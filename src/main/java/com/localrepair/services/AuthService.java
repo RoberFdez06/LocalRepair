@@ -44,6 +44,7 @@ public class AuthService {
     static final int DIRECCION_MAX = 255;
     static final int CODIGO_POSTAL_MAX = 10;
     private static final String MSG_DUPLICADO = "Ya existe una cuenta con ese correo. Prueba a recuperar la contraseña.";
+    private static final String MSG_NIF_DUPLICADO = "Ya existe una cuenta con ese NIF. Prueba a recuperar la contraseña.";
 
     private final UsuarioDAO usuarioDAO;
     private final ClienteDAO clienteDAO;
@@ -71,6 +72,8 @@ public class AuthService {
         if (!Validador.esEmailValido(dto.email())) {
             throw new ValidationException(MSG_EMAIL_FORMATO);
         }
+        // Obligatorio para clientes y profesionales. Se guarda normalizado.
+        String nif = Validador.exigirNif(dto.nif());
         validarPassword(dto.password());
         if (dto.rol() != RolUsuario.CLIENTE && dto.rol() != RolUsuario.PROFESIONAL) {
             throw new ValidationException("Solo se puede registrar un cliente o un profesional.");
@@ -97,6 +100,9 @@ public class AuthService {
         if (usuarioDAO.existeEmail(email)) {
             throw new DuplicateKeyException(MSG_DUPLICADO);
         }
+        if (usuarioDAO.existeNif(nif)) {
+            throw new DuplicateKeyException(MSG_NIF_DUPLICADO);
+        }
 
         Usuario usuario;
         if (dto.rol() == RolUsuario.CLIENTE) {
@@ -114,6 +120,7 @@ public class AuthService {
         usuario.setNombre(dto.nombre().trim());
         usuario.setApellidos(dto.apellidos().trim());
         usuario.setEmail(email);
+        usuario.setNif(nif);
         usuario.setPasswordHash(BCrypt.withDefaults().hashToString(COSTE_BCRYPT, dto.password().toCharArray()));
         usuario.setRol(dto.rol());
         usuario.setActivo(true);
@@ -130,7 +137,7 @@ public class AuthService {
             TransaccionUtil.commit(conn);
         } catch (DuplicateKeyException e) {
             TransaccionUtil.rollback(conn);
-            throw new DuplicateKeyException(MSG_DUPLICADO, e);
+            throw new DuplicateKeyException(mensajeDuplicado(nif), e);
         } catch (LocalRepairException e) {
             TransaccionUtil.rollback(conn);
             throw e;
@@ -143,6 +150,17 @@ public class AuthService {
         }
         LOG.info("Usuario registrado: id " + usuario.getIdUsuario() + ", rol " + usuario.getRol());
         return usuario;
+    }
+
+    // El UNIQUE puede saltar por el correo o por el NIF: se mira si el NIF ya está guardado.
+    // Si esa consulta falla se avisa del correo, para no tapar el error original.
+    private String mensajeDuplicado(String nif) {
+        try {
+            return usuarioDAO.existeNif(nif) ? MSG_NIF_DUPLICADO : MSG_DUPLICADO;
+        } catch (RuntimeException e) {
+            LOG.warning("No se pudo comprobar el NIF repetido: " + e.getClass().getSimpleName());
+            return MSG_DUPLICADO;
+        }
     }
 
     // Público. Mismo mensaje si el correo no existe o la contraseña falla, para no dar pistas.

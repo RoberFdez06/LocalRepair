@@ -23,7 +23,8 @@ public class ClienteDAOJdbc implements ClienteDAO {
     private static final Logger LOG = LoggerConfig.getLogger(ClienteDAOJdbc.class);
 
     private static final String SELECT_CLIENTE =
-        "SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.password_hash, u.rol, u.fecha_registro, u.activo, "
+        "SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.nif, u.password_hash, u.rol, u.fecha_registro, "
+        + "u.activo, "
         + "c.telefono, c.direccion_principal "
         + "FROM clientes c JOIN usuarios u ON u.id_usuario = c.id_cliente ";
 
@@ -100,6 +101,7 @@ public class ClienteDAOJdbc implements ClienteDAO {
         c.setNombre(rs.getString("nombre"));
         c.setApellidos(rs.getString("apellidos"));
         c.setEmail(rs.getString("email"));
+        c.setNif(rs.getString("nif"));
         c.setPasswordHash(rs.getString("password_hash"));
         c.setRol(RolUsuario.valueOf(rs.getString("rol")));
         c.setFechaRegistro(JdbcUtils.getLocalDateTime(rs, "fecha_registro"));

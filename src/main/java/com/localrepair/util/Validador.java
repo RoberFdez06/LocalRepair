@@ -4,6 +4,7 @@ import com.localrepair.exceptions.InvalidValueRangeException;
 import com.localrepair.exceptions.ValidationException;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 import java.util.regex.Pattern;
 
 public final class Validador {
@@ -12,8 +13,72 @@ public final class Validador {
 
     private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[A-Za-z]{2,}$");
     private static final Pattern TELEFONO = Pattern.compile("^\\+?[0-9]{9,15}$");
+    private static final Pattern DNI = Pattern.compile("^\\d{8}[A-Z]$");
+    private static final Pattern NIE = Pattern.compile("^[XYZ]\\d{7}[A-Z]$");
+    private static final Pattern CIF = Pattern.compile("^[ABCDEFGHJNPQRSUVW]\\d{7}[0-9A-J]$");
+    // Tablas oficiales: la posición de cada letra es el resultado del cálculo de control.
+    private static final String LETRAS_DNI = "TRWAGMYFPDXBNJZSQVHLCKE";
+    private static final String LETRAS_CIF = "JABCDEFGHI";
 
     private Validador() {
+    }
+
+    // Sin espacios ni guiones y en mayúsculas: así se comprueba y así se guarda.
+    public static String normalizarNif(String nif) {
+        return nif == null ? "" : nif.replaceAll("[\\s-]", "").toUpperCase(Locale.ROOT);
+    }
+
+    // DNI, NIE o CIF con su letra o dígito de control correcto.
+    public static boolean esNifValido(String nif) {
+        String n = normalizarNif(nif);
+        if (DNI.matcher(n).matches()) {
+            return n.charAt(8) == letraDni(n.substring(0, 8));
+        }
+        if (NIE.matcher(n).matches()) {
+            // En un NIE las letras X, Y y Z valen 0, 1 y 2.
+            String numero = String.valueOf("XYZ".indexOf(n.charAt(0))) + n.substring(1, 8);
+            return n.charAt(8) == letraDni(numero);
+        }
+        return CIF.matcher(n).matches() && tieneControlCif(n);
+    }
+
+    // Devuelve el NIF normalizado. Los mensajes no repiten el valor.
+    public static String exigirNif(String nif) {
+        String normalizado = normalizarNif(nif);
+        exigirNoVacio("NIF", normalizado);
+        if (!esNifValido(normalizado)) {
+            throw new ValidationException("El NIF no es válido.", List.of("NIF"));
+        }
+        return normalizado;
+    }
+
+    private static char letraDni(String numero) {
+        return LETRAS_DNI.charAt(Integer.parseInt(numero) % 23);
+    }
+
+    private static boolean tieneControlCif(String cif) {
+        int suma = 0;
+        for (int i = 1; i <= 7; i++) {
+            int cifra = cif.charAt(i) - '0';
+            if (i % 2 == 0) {
+                suma += cifra;
+            } else {
+                // Las posiciones impares se doblan y se suman las cifras del resultado.
+                suma += cifra * 2 / 10 + cifra * 2 % 10;
+            }
+        }
+        int control = (10 - suma % 10) % 10;
+        boolean digitoCorrecto = cif.charAt(8) == '0' + control;
+        boolean letraCorrecta = cif.charAt(8) == LETRAS_CIF.charAt(control);
+        // Según el tipo de entidad, el control es obligatoriamente dígito, letra o cualquiera de los dos.
+        char tipo = cif.charAt(0);
+        if ("ABEH".indexOf(tipo) >= 0) {
+            return digitoCorrecto;
+        }
+        if ("NPQRSW".indexOf(tipo) >= 0) {
+            return letraCorrecta;
+        }
+        return digitoCorrecto || letraCorrecta;
     }
 
     public static boolean esEmailValido(String email) {

@@ -11,8 +11,13 @@ public final class Anonimizador {
     private static final Pattern PATRON_TELEFONO = Pattern.compile(
         "(?:\\+34|0034)?[\\s.-]?[6789]\\d{2}[\\s.-]?\\d{3}[\\s.-]?\\d{3}");
 
+    // DNI y NIE, juntos o con guion. Con espacios se taparían frases normales.
     private static final Pattern PATRON_DNI_NIE = Pattern.compile(
-        "\\b[XYZxyz]?\\d{7,8}[A-Za-z]\\b");
+        "\\b(?:\\d{8}|[XYZxyz]-?\\d{7})-?[A-Za-z]\\b|\\b\\d{7}[A-Za-z]\\b");
+
+    // CIF: letra de entidad, 7 números y control (dígito o letra).
+    private static final Pattern PATRON_CIF = Pattern.compile(
+        "(?i)\\b[ABCDEFGHJNPQRSUVW]-?\\d{7}-?[0-9A-J]\\b");
 
     private static final Pattern PATRON_DIRECCION = Pattern.compile(
         "(?i)\\b(c\\/|calle|avenida|avda\\.?|plaza|paseo|carretera)\\s+[^,\\n.]{3,40}");
@@ -29,8 +34,10 @@ public final class Anonimizador {
         }
         String limpio = texto;
         limpio = PATRON_EMAIL.matcher(limpio).replaceAll("[EMAIL]");
-        limpio = PATRON_TELEFONO.matcher(limpio).replaceAll("[TELEFONO]");
+        // Los documentos van antes que el teléfono: sus números se pueden confundir con uno.
         limpio = PATRON_DNI_NIE.matcher(limpio).replaceAll("[DOCUMENTO]");
+        limpio = PATRON_CIF.matcher(limpio).replaceAll("[DOCUMENTO]");
+        limpio = PATRON_TELEFONO.matcher(limpio).replaceAll("[TELEFONO]");
         limpio = PATRON_DIRECCION.matcher(limpio).replaceAll("[DIRECCION]");
         limpio = PATRON_CP.matcher(limpio).replaceAll("[CP]");
         return limpio;

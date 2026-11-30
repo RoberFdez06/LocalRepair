@@ -208,6 +208,15 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    ```
    MySQL queda en el puerto **3307** para no chocar con otro MySQL local, como el de XAMPP. Se cambia con la variable `MYSQL_PORT`. Las contraseñas de desarrollo por defecto se cambian con `MYSQL_ROOT_PASSWORD` y `MYSQL_PASSWORD`.
 
+   **Si ya tenías la base creada de antes**, añade la columna `nif`. Sin ella fallan el inicio de sesión y el registro. Se hace una sola vez y no borra datos. Una base nueva no lo necesita.
+
+   Con el contenedor en marcha, ejecuta estos dos comandos en PowerShell o en cmd desde la raíz del proyecto:
+   ```powershell
+   docker cp db/actualizaciones/01_usuarios_nif.sql localrepair-db:/tmp/01_usuarios_nif.sql
+   docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/01_usuarios_nif.sql"
+   ```
+   El segundo pide la contraseña del usuario de la base. Por defecto es `localrepair_dev`. Si cambiaste `MYSQL_USER` o `MYSQL_PASSWORD`, usa los tuyos.
+
 3. **Crear la configuración local.** Copia el ejemplo a `config/config.properties` en la raíz del proyecto (este archivo está ignorado por git) y ajusta los valores:
    ```bash
    mkdir config

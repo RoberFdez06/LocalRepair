@@ -20,6 +20,9 @@ public interface UsuarioDAO {
 
     boolean existeEmail(String email);
 
+    // Recibe el NIF ya normalizado.
+    boolean existeNif(String nif);
+
     List<Usuario> listar();
 
     List<Usuario> listarPorRol(RolUsuario rol);

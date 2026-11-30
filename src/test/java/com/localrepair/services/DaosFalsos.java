@@ -24,6 +24,7 @@ import com.localrepair.enums.EstadoPago;
 import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.RolUsuario;
+import com.localrepair.exceptions.DuplicateKeyException;
 import com.localrepair.models.AdjuntoSolicitud;
 import com.localrepair.models.AuditoriaAdmin;
 import com.localrepair.models.Cancelacion;
@@ -263,11 +264,19 @@ final class DaosFalsos {
         final List<String> emailsConsultados = new ArrayList<>();
         final Map<Integer, String> passwordsActualizadas = new HashMap<>();
         RuntimeException fallarAlInsertar;
+        // Otra cuenta que entra justo antes del insert y hace saltar la clave única.
+        Usuario cuentaSimultanea;
+        // Fallo al volver a consultar el NIF después de ese insert.
+        RuntimeException fallarAlRevisarNif;
 
         void poner(Usuario u) { porEmail.put(u.getEmail(), u); }
 
         public int insertar(Usuario u) { return insertar(u, null); }
         public int insertar(Usuario u, Connection c) {
+            if (cuentaSimultanea != null) {
+                poner(cuentaSimultanea);
+                throw new DuplicateKeyException("Duplicate entry");
+            }
             if (fallarAlInsertar != null) {
                 throw fallarAlInsertar;
             }
@@ -285,6 +294,12 @@ final class DaosFalsos {
         public boolean existeEmail(String email) {
             emailsConsultados.add(email);
             return porEmail.containsKey(email);
+        }
+        public boolean existeNif(String nif) {
+            if (fallarAlRevisarNif != null && porEmail.containsValue(cuentaSimultanea)) {
+                throw fallarAlRevisarNif;
+            }
+            return porEmail.values().stream().anyMatch(u -> nif.equals(u.getNif()));
         }
         public List<Usuario> listar() { return List.copyOf(porEmail.values()); }
         public List<Usuario> listarPorRol(RolUsuario rol) {

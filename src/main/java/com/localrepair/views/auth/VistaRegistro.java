@@ -55,7 +55,9 @@ public class VistaRegistro extends PanelNavegable {
     private final CampoValidado nombre = new CampoValidado("Nombre", "Roberto", false);
     private final CampoValidado apellidos = new CampoValidado("Apellidos", "Fernández Ruiz", false);
     private final CampoValidado email = new CampoValidado("Email", "nombre@correo.es", false);
+    private final CampoValidado nif = new CampoValidado("NIF", "12345678Z", false);
     private final CampoValidado telefono = new CampoValidado("Teléfono", "600 000 000", false);
+    private final JPanel filaNif = fila(nif, telefono);
     private final CampoValidado password = new CampoValidado("Contraseña", "Mínimo 8 caracteres", true);
     private final CampoValidado tarifa = new CampoValidado("Tarifa/hora (€)", "35,00", false);
     private final CampoValidado radio = new CampoValidado("Radio de cobertura (km)", "15", false);
@@ -64,31 +66,21 @@ public class VistaRegistro extends PanelNavegable {
     private final JButton btnCrear = new JButton("Crear cuenta");
     private final JButton btnVolver = new JButton("Volver");
     private final Etiqueta enlaceRecuperar = new Etiqueta("¿Has olvidado la contraseña?", Etiqueta.Estilo.ENLACE);
+    private final Etiqueta enlaceRecuperarNif = new Etiqueta("¿Has olvidado la contraseña?", Etiqueta.Estilo.ENLACE);
 
     public VistaRegistro(ContextoApp contexto, Runnable volver, Consumer<String> alRegistrar,
                          Consumer<String> irRecuperar) {
         this.contexto = contexto;
         this.alRegistrar = alRegistrar;
         setLayout(new BorderLayout());
-        // Solo se ve cuando el correo ya tiene cuenta; al cambiar el correo se oculta.
+        // Cada enlace solo se ve cuando su dato ya tiene cuenta; al cambiar el dato se oculta.
         enlaceRecuperar.setVisible(false);
         VistaLogin.hacerEnlace(enlaceRecuperar, () -> irRecuperar.accept(email.getTexto().trim()));
-        email.getCampo().getDocument().addDocumentListener(new DocumentListener() {
-            @Override
-            public void insertUpdate(DocumentEvent e) {
-                enlaceRecuperar.setVisible(false);
-            }
-
-            @Override
-            public void removeUpdate(DocumentEvent e) {
-                enlaceRecuperar.setVisible(false);
-            }
-
-            @Override
-            public void changedUpdate(DocumentEvent e) {
-                enlaceRecuperar.setVisible(false);
-            }
-        });
+        ocultarAlEscribir(email, enlaceRecuperar);
+        // Con el NIF repetido no se sabe qué correo tiene la cuenta, así que no se rellena.
+        enlaceRecuperarNif.setVisible(false);
+        VistaLogin.hacerEnlace(enlaceRecuperarNif, () -> irRecuperar.accept(""));
+        ocultarAlEscribir(nif, enlaceRecuperarNif);
 
         JPanel dividido = new JPanel(new GridLayout(1, 2));
         dividido.add(crearPanelIzquierdo());
@@ -104,6 +96,25 @@ public class VistaRegistro extends PanelNavegable {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
                 volver.run();
+            }
+        });
+    }
+
+    private static void ocultarAlEscribir(CampoValidado campo, JComponent enlace) {
+        campo.getCampo().getDocument().addDocumentListener(new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                enlace.setVisible(false);
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                enlace.setVisible(false);
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                enlace.setVisible(false);
             }
         });
     }
@@ -256,7 +267,8 @@ public class VistaRegistro extends PanelNavegable {
         form.add(alineado(email));
         form.add(alineado(enlaceRecuperar));
         form.add(Box.createVerticalStrut(8));
-        form.add(alineado(telefono));
+        form.add(alineado(filaNif));
+        form.add(alineado(enlaceRecuperarNif));
         form.add(Box.createVerticalStrut(8));
         form.add(alineado(password));
         form.add(Box.createVerticalStrut(2));
@@ -292,11 +304,16 @@ public class VistaRegistro extends PanelNavegable {
     }
 
     private static JPanel fila(JComponent a, JComponent b) {
-        JPanel p = new JPanel(new GridLayout(1, 2, 12, 0));
+        // La altura máxima sigue a la preferida para que quepa el mensaje de error.
+        JPanel p = new JPanel(new GridLayout(1, 2, 12, 0)) {
+            @Override
+            public Dimension getMaximumSize() {
+                return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+            }
+        };
         p.setOpaque(false);
         p.add(a);
         p.add(b);
-        p.setMaximumSize(new Dimension(Integer.MAX_VALUE, p.getPreferredSize().height + 20));
         return p;
     }
 
@@ -313,27 +330,34 @@ public class VistaRegistro extends PanelNavegable {
     /** El telefono solo se guarda para clientes y la tarifa, radio y codigo postal solo para profesionales. */
     private void mostrarRol(RolUsuario rol) {
         boolean pro = rol == RolUsuario.PROFESIONAL;
-        telefono.setVisible(!pro);
-        zonaProfesional.setVisible(pro);
-        for (CampoValidado c : todos()) {
-            c.limpiar();
+        // Se quita de la fila, no solo se oculta, para que el NIF ocupe todo el ancho.
+        if (pro) {
+            filaNif.remove(telefono);
+        } else {
+            filaNif.add(telefono);
         }
-        enlaceRecuperar.setVisible(false);
+        zonaProfesional.setVisible(pro);
+        limpiarAvisos();
         revalidate();
         repaint();
     }
 
+    private void limpiarAvisos() {
+        for (CampoValidado c : todos()) {
+            c.limpiar();
+        }
+        enlaceRecuperar.setVisible(false);
+        enlaceRecuperarNif.setVisible(false);
+    }
+
     private List<CampoValidado> todos() {
-        return List.of(nombre, apellidos, email, telefono, password, tarifa, radio, codigoPostal);
+        return List.of(nombre, apellidos, email, nif, telefono, password, tarifa, radio, codigoPostal);
     }
 
     // ---- Envio ----
 
     private void crearCuenta() {
-        for (CampoValidado c : todos()) {
-            c.limpiar();
-        }
-        enlaceRecuperar.setVisible(false);
+        limpiarAvisos();
         RolUsuario rol = rolElegido();
         List<String> faltan = new ArrayList<>();
         exigir(nombre, "Introduce tu nombre.", faltan);
@@ -343,6 +367,7 @@ public class VistaRegistro extends PanelNavegable {
             email.marcarError("El correo debe tener un formato válido.");
             faltan.add("email");
         }
+        exigir(nif, "Introduce tu NIF.", faltan);
         if (password.getTexto().length() < MIN_PASSWORD) {
             password.marcarError("La contraseña debe tener al menos " + MIN_PASSWORD + " caracteres.");
             faltan.add("password");
@@ -360,7 +385,7 @@ public class VistaRegistro extends PanelNavegable {
             return;
         }
         RegistroUsuarioDTO dto = new RegistroUsuarioDTO(nombre.getTexto().trim(), apellidos.getTexto().trim(),
-            email.getTexto().trim(), password.getTexto(), rol,
+            email.getTexto().trim(), nif.getTexto(), password.getTexto(), rol,
             rol == RolUsuario.CLIENTE ? telefono.getTexto().trim() : null, null,
             tarifaNum, radioNum, rol == RolUsuario.PROFESIONAL ? codigoPostal.getTexto().trim() : null);
         btnCrear.setEnabled(false);
@@ -412,6 +437,13 @@ public class VistaRegistro extends PanelNavegable {
     private void resaltarFallo(Resultado<Usuario> r) {
         boolean marcado = false;
         String mensaje = r.mensaje() == null ? "" : r.mensaje();
+        // El NIF repetido va primero: su mensaje también empieza por "Ya existe una cuenta".
+        if (mensaje.toLowerCase(Locale.ROOT).contains("ya existe una cuenta con ese nif")) {
+            // Texto corto porque el campo ocupa media fila; el enlace de debajo propone recuperar la contraseña.
+            nif.marcarError("Ya existe una cuenta con ese NIF.");
+            enlaceRecuperarNif.setVisible(true);
+            return;
+        }
         if (mensaje.toLowerCase(Locale.ROOT).contains("ya existe una cuenta")) {
             email.marcarError(mensaje);
             enlaceRecuperar.setVisible(true);
@@ -423,6 +455,7 @@ public class VistaRegistro extends PanelNavegable {
         marcado |= marcarSi(nombre, pistas, "nombre", mensaje, "apellidos");
         marcado |= marcarSi(apellidos, pistas, "apellidos", mensaje, null);
         marcado |= marcarSi(email, pistas, "correo", mensaje, null);
+        marcado |= marcarSi(nif, pistas, "nif", mensaje, null);
         marcado |= marcarSi(telefono, pistas, "teléfono", mensaje, null);
         marcado |= marcarSi(password, pistas, "contraseña", mensaje, null);
         marcado |= marcarSi(tarifa, pistas, "tarifa", mensaje, null);

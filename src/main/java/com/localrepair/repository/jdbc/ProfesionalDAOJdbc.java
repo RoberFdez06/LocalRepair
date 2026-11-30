@@ -25,8 +25,8 @@ public class ProfesionalDAOJdbc implements ProfesionalDAO {
     private static final Logger LOG = LoggerConfig.getLogger(ProfesionalDAOJdbc.class);
 
     private static final String SELECT_PROFESIONAL =
-        "SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.password_hash, u.rol, u.fecha_registro, u.activo, "
-        + "p.tarifa_hora_base, p.radio_cobertura_km, p.codigo_postal_base, p.puntuacion_media, "
+        "SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.nif, u.password_hash, u.rol, u.fecha_registro, "
+        + "u.activo, p.tarifa_hora_base, p.radio_cobertura_km, p.codigo_postal_base, p.puntuacion_media, "
         + "p.estado_cuenta, p.cancelaciones_semana "
         + "FROM profesionales p JOIN usuarios u ON u.id_usuario = p.id_profesional ";
 
@@ -254,6 +254,7 @@ public class ProfesionalDAOJdbc implements ProfesionalDAO {
         p.setNombre(rs.getString("nombre"));
         p.setApellidos(rs.getString("apellidos"));
         p.setEmail(rs.getString("email"));
+        p.setNif(rs.getString("nif"));
         p.setPasswordHash(rs.getString("password_hash"));
         p.setRol(RolUsuario.valueOf(rs.getString("rol")));
         p.setFechaRegistro(JdbcUtils.getLocalDateTime(rs, "fecha_registro"));

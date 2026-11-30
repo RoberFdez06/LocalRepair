@@ -7,10 +7,13 @@ CREATE TABLE usuarios (
     nombre VARCHAR(100) NOT NULL,
     apellidos VARCHAR(100) NOT NULL,
     email VARCHAR(150) NOT NULL UNIQUE,
+    -- DNI, NIE o CIF; NULL en el administrador y en cuentas antiguas
+    nif VARCHAR(15) NULL,
     password_hash VARCHAR(255) NOT NULL,
     rol ENUM('CLIENTE', 'PROFESIONAL', 'ADMINISTRADOR') NOT NULL,
     fecha_registro TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     activo BOOLEAN DEFAULT TRUE,
+    CONSTRAINT uk_usuarios_nif UNIQUE (nif),
     INDEX idx_usuarios_email (email)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 

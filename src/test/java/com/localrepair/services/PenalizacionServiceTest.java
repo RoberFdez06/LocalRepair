@@ -387,6 +387,7 @@ class PenalizacionServiceTest {
         public Optional<Usuario> buscarPorEmail(String email) { return Optional.empty(); }
         public Optional<Usuario> buscarPorId(int id) { return Optional.empty(); }
         public boolean existeEmail(String email) { return false; }
+        public boolean existeNif(String nif) { return false; }
         public List<Usuario> listar() { return List.of(); }
         public boolean actualizarActivo(int id, boolean activo) { return true; }
         public boolean actualizarActivo(int id, boolean activo, Connection c) { return true; }

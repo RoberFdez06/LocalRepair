@@ -3,6 +3,7 @@ package com.localrepair.services;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -30,6 +31,7 @@ import com.localrepair.security.SessionManager;
 class AuthServiceTest {
 
     private static final String PASSWORD = "Secreta123";
+    private static final String NIF = "12345678Z";
     // Coste bajo solo para preparar los datos rápido; BCrypt verifica cualquier coste.
     private static String hashPassword;
 
@@ -332,9 +334,9 @@ class AuthServiceTest {
 
     @Test
     void registroConRolAdministradorONuloSeRechaza() {
-        RegistroUsuarioDTO admin = new RegistroUsuarioDTO("Ana", "López", "ana@test.com", PASSWORD,
+        RegistroUsuarioDTO admin = new RegistroUsuarioDTO("Ana", "López", "ana@test.com", NIF, PASSWORD,
             RolUsuario.ADMINISTRADOR, "600111222", null, null, null, null);
-        RegistroUsuarioDTO sinRol = new RegistroUsuarioDTO("Ana", "López", "ana@test.com", PASSWORD,
+        RegistroUsuarioDTO sinRol = new RegistroUsuarioDTO("Ana", "López", "ana@test.com", NIF, PASSWORD,
             null, "600111222", null, null, null, null);
 
         assertThrows(ValidationException.class, () -> service.registrar(admin));
@@ -345,7 +347,7 @@ class AuthServiceTest {
     @Test
     void registroNuloONombreVacio() {
         assertThrows(ValidationException.class, () -> service.registrar(null));
-        RegistroUsuarioDTO sinNombre = new RegistroUsuarioDTO("  ", "López", "ana@test.com", PASSWORD,
+        RegistroUsuarioDTO sinNombre = new RegistroUsuarioDTO("  ", "López", "ana@test.com", NIF, PASSWORD,
             RolUsuario.CLIENTE, "600111222", null, null, null, null);
         assertThrows(ValidationException.class, () -> service.registrar(sinNombre));
     }
@@ -354,7 +356,7 @@ class AuthServiceTest {
     void registroConTextosMasLargosQueLasColumnas() {
         // Longitudes del DDL: nombre VARCHAR(100), apellidos (100) y email (150).
         RegistroUsuarioDTO nombreLargo = new RegistroUsuarioDTO("N".repeat(101), "López", "ana@test.com",
-            PASSWORD, RolUsuario.CLIENTE, "600111222", null, null, null, null);
+            NIF, PASSWORD, RolUsuario.CLIENTE, "600111222", null, null, null, null);
         // 159 caracteres con formato válido.
         RegistroUsuarioDTO correoLargo = registroCliente("a".repeat(150) + "@test.com", "600111222");
 
@@ -387,6 +389,116 @@ class AuthServiceTest {
         service.registrar(registroProfesional(new BigDecimal("0.01"), 10, "28001"));
 
         assertEquals(1, profesionalDAO.insertados.size());
+    }
+
+    // Registro: NIF -----------------------------------------------------------
+
+    @Test
+    void registroGuardaElNifNormalizado() {
+        Usuario u = service.registrar(conNif(" 12345678-z "));
+
+        assertEquals("12345678Z", u.getNif());
+    }
+
+    @Test
+    void registroDeProfesionalTambienGuardaElNif() {
+        Usuario u = service.registrar(registroProfesional(new BigDecimal("40"), 10, "28001"));
+
+        assertEquals("X1234567L", u.getNif());
+    }
+
+    @Test
+    void registroNoEscribeElNifAlConvertirElDtoATexto() {
+        assertFalse(conNif(NIF).toString().contains(NIF));
+    }
+
+    @Test
+    void registroSinNifSeRechaza() {
+        for (String vacio : new String[] {null, "", "   ", " - "}) {
+            ValidationException e = assertThrows(ValidationException.class,
+                () -> service.registrar(conNif(vacio)));
+            assertTrue(e.getMessage().contains("NIF"));
+        }
+        assertTrue(usuarioDAO.insertados.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void registroConNifFalsoSeRechaza() {
+        // Forma correcta con letra o dígito de control equivocados, y textos sin forma de NIF.
+        for (String falso : new String[] {"12345678A", "X1234567A", "B12345670", "1234", "' OR '1'='1"}) {
+            ValidationException e = assertThrows(ValidationException.class,
+                () -> service.registrar(conNif(falso)));
+            assertEquals("El NIF no es válido.", e.getMessage());
+        }
+        assertTrue(usuarioDAO.insertados.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void registroConNifRepetidoLanzaDuplicateKey() {
+        cliente(1, "otra@test.com", true).setNif(NIF);
+
+        DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
+            () -> service.registrar(conNif("12345678-z")));
+        assertTrue(e.getMessage().contains("ese NIF"));
+        assertTrue(e.getMessage().contains("recuperar la contraseña"));
+        assertTrue(usuarioDAO.insertados.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void nifRepetidoDetectadoPorLaBaseDeDatosSeDistingueDelEmail() {
+        // Otro registro con el mismo NIF entra entre la comprobación y el insert.
+        Usuario otra = new Usuario();
+        otra.setEmail("otra@test.com");
+        otra.setNif(NIF);
+        usuarioDAO.cuentaSimultanea = otra;
+
+        DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
+            () -> service.registrar(conNif(NIF)));
+        assertTrue(e.getMessage().contains("ese NIF"));
+        assertEquals(0, conexion.commits);
+        assertTrue(conexion.rollbacks >= 1);
+        assertTrue(conexion.cerrada);
+    }
+
+    @Test
+    void falloAlRevisarElNifNoTapaElDuplicado() {
+        Usuario otra = new Usuario();
+        otra.setEmail("otra@test.com");
+        otra.setNif(NIF);
+        usuarioDAO.cuentaSimultanea = otra;
+        usuarioDAO.fallarAlRevisarNif = new IllegalStateException("sin conexion");
+
+        DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
+            () -> service.registrar(conNif(NIF)));
+        assertTrue(e.getMessage().contains("ese correo"));
+        assertTrue(conexion.rollbacks >= 1);
+        assertTrue(conexion.cerrada);
+    }
+
+    @Test
+    void emailRepetidoNoSeAnunciaComoNifRepetido() {
+        cliente(1, "ana@test.com", true).setNif("11111111H");
+
+        DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
+            () -> service.registrar(conNif(NIF)));
+        assertFalse(e.getMessage().contains("NIF"));
+    }
+
+    @Test
+    void administradorSinNifSigueEntrandoYNoBloqueaRegistros() {
+        Usuario admin = cliente(1, "admin@test.com", true);
+        admin.setRol(RolUsuario.ADMINISTRADOR);
+
+        Usuario u = service.login("admin@test.com", PASSWORD);
+
+        assertNull(u.getNif());
+        assertEquals(RolUsuario.ADMINISTRADOR, u.getRol());
+        service.logout();
+        service.registrar(conNif(NIF));
+        assertEquals(1, usuarioDAO.insertados.size());
     }
 
     // Cambio de contraseña ----------------------------------------------------
@@ -442,17 +554,22 @@ class AuthServiceTest {
     }
 
     private RegistroUsuarioDTO registroCliente(String email, String telefono) {
-        return new RegistroUsuarioDTO("Ana", "López", email, PASSWORD, RolUsuario.CLIENTE, telefono,
+        return new RegistroUsuarioDTO("Ana", "López", email, NIF, PASSWORD, RolUsuario.CLIENTE, telefono,
             "Calle Mayor 1", null, null, null);
     }
 
     private RegistroUsuarioDTO conPassword(String password) {
-        return new RegistroUsuarioDTO("Ana", "López", "ana@test.com", password, RolUsuario.CLIENTE, "600111222",
+        return new RegistroUsuarioDTO("Ana", "López", "ana@test.com", NIF, password, RolUsuario.CLIENTE, "600111222",
+            null, null, null, null);
+    }
+
+    private RegistroUsuarioDTO conNif(String nif) {
+        return new RegistroUsuarioDTO("Ana", "López", "ana@test.com", nif, PASSWORD, RolUsuario.CLIENTE, "600111222",
             null, null, null, null);
     }
 
     private RegistroUsuarioDTO registroProfesional(BigDecimal tarifa, Integer radio, String cp) {
-        return new RegistroUsuarioDTO("Luis", "Pérez", "luis@test.com", PASSWORD, RolUsuario.PROFESIONAL, null,
-            null, tarifa, radio, cp);
+        return new RegistroUsuarioDTO("Luis", "Pérez", "luis@test.com", "X1234567L", PASSWORD,
+            RolUsuario.PROFESIONAL, null, null, tarifa, radio, cp);
     }
 }
