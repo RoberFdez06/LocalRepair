@@ -4,6 +4,7 @@ import com.localrepair.controllers.ClienteController;
 import com.localrepair.dto.FichaSolicitudDTO;
 import com.localrepair.dto.PasoObraDTO;
 import com.localrepair.dto.PasoObraDTO.Situacion;
+import com.localrepair.enums.EstadoPago;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.util.TextosEnum;
 import com.localrepair.views.components.Botones;
@@ -105,6 +106,9 @@ class DialogoFichaSolicitud extends JDialog {
         }
         contenido.add(Box.createVerticalStrut(10));
         agregar(contenido, tarjetaCita());
+        if (ficha.importe() != null) {
+            agregar(contenido, tarjetaPago());
+        }
         agregar(contenido, tarjetaPasos());
         agregar(contenido, tarjetaAveria());
         agregar(contenido, tarjetaFotos());
@@ -156,6 +160,31 @@ class DialogoFichaSolicitud extends JDialog {
             ? "Aún no has aceptado un presupuesto" : ficha.nombreProfesional()));
         rejilla.add(dato("Importe del presupuesto", ficha.importe() == null ? "-" : Formato.euros(ficha.importe())));
         return tarjeta("CITA Y PROFESIONAL", rejilla);
+    }
+
+    // Los importes llegan calculados desde el servicio. Aquí solo se eligen los textos.
+    private JComponent tarjetaPago() {
+        JPanel rejilla = new JPanel(new GridLayout(2, 2, 16, 10));
+        rejilla.setOpaque(false);
+        rejilla.add(dato("Has pagado", ficha.importePagado() == null ? "Aún no has pagado"
+            : Formato.euros(ficha.importePagado())));
+        rejilla.add(dato("Estado del pago", ficha.estadoPago() == null ? "-" : TextosEnum.pago(ficha.estadoPago())));
+        // Pago liberado o reembolsado: ya no habrá adelanto.
+        boolean pagoCerrado = ficha.estadoPago() == EstadoPago.LIBERADO
+            || ficha.estadoPago() == EstadoPago.REEMBOLSADO;
+        String adelanto = ficha.adelantoTecnico() != null ? Formato.euros(ficha.adelantoTecnico())
+            : pagoCerrado ? "No hubo adelanto" : "Nada todavía";
+        rejilla.add(dato("Adelantado al técnico", adelanto));
+        rejilla.add(dato("Devuelto a ti", ficha.importeReembolsado() == null ? "-"
+            : Formato.euros(ficha.importeReembolsado())));
+        JPanel cuerpo = new JPanel(new BorderLayout(0, 10));
+        cuerpo.setOpaque(false);
+        cuerpo.add(rejilla, BorderLayout.CENTER);
+        if (ficha.estadoPago() == EstadoPago.RETENIDO) {
+            cuerpo.add(textoLargo("Cuando el técnico empieza la obra recibe la mitad de su parte para comprar "
+                + "materiales. El resto sigue guardado hasta que confirmes el trabajo."), BorderLayout.SOUTH);
+        }
+        return tarjeta("PAGO", cuerpo);
     }
 
     private JComponent tarjetaPasos() {

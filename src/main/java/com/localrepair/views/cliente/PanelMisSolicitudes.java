@@ -30,6 +30,8 @@ import javax.swing.SwingUtilities;
 public class PanelMisSolicitudes extends PanelPagina {
     private static final Set<EstadoSolicitud> CANCELABLES = EnumSet.of(EstadoSolicitud.SOLICITUD_ABIERTA,
         EstadoSolicitud.PRESUPUESTADA, EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO);
+    private static final Set<EstadoSolicitud> OBRA_SIN_EMPEZAR = EnumSet.of(EstadoSolicitud.CITA_CONFIRMADA,
+        EstadoSolicitud.EN_CAMINO);
     private static final Set<EstadoSolicitud> DISPUTABLES = EnumSet.of(EstadoSolicitud.CITA_CONFIRMADA,
         EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO, EstadoSolicitud.PENDIENTE_REPUESTO,
         EstadoSolicitud.FINALIZADO);
@@ -174,9 +176,16 @@ public class PanelMisSolicitudes extends PanelPagina {
     private void pagar() {
         SolicitudAveria s = seleccionada();
         Presupuesto p = s == null ? null : pendientesDePago.get(s.getIdSolicitud());
-        if (p == null || !Dialogos.confirmar(this, "Pagar ahora",
-            "Vas a pagar " + Formato.euros(p.getImporteTotal()) + " por \"" + s.getTitulo() + "\". El importe "
-                + "queda retenido y se paga al técnico cuando la obra termine y tú la confirmes. ¿Continuar?")) {
+        if (p == null) {
+            return;
+        }
+        // El adelanto al técnico solo existe si la obra aún no ha empezado.
+        boolean sinEmpezar = OBRA_SIN_EMPEZAR.contains(s.getEstado());
+        String reparto = sinEmpezar
+            ? "Al empezar la obra el técnico recibe la mitad de su parte y el resto cuando confirmes el trabajo."
+            : "El técnico recibe su parte cuando confirmes el trabajo.";
+        if (!Dialogos.confirmar(this, "Pagar ahora", "Vas a pagar " + Formato.euros(p.getImporteTotal())
+            + " por \"" + s.getTitulo() + "\". El importe queda retenido. " + reparto + " ¿Continuar?")) {
             return;
         }
         btnPagar.setEnabled(false);
@@ -185,7 +194,7 @@ public class PanelMisSolicitudes extends PanelPagina {
                 if (r.esFallo()) {
                     Dialogos.error(this, r.mensaje());
                 } else {
-                    Dialogos.exito(this, "Pago registrado. El importe queda retenido hasta que confirmes la obra.");
+                    Dialogos.exito(this, "Pago registrado. El importe queda retenido. " + reparto);
                 }
                 cargar();
             });
@@ -241,7 +250,8 @@ public class PanelMisSolicitudes extends PanelPagina {
                 Dialogos.error(this, r.mensaje());
                 return;
             }
-            Dialogos.exito(this, "La disputa está abierta. El pago queda retenido hasta la mediación.");
+            Dialogos.exito(this, "La disputa está abierta. Lo que queda del pago sigue retenido hasta la "
+                + "mediación.");
             cargar();
         });
     }
@@ -249,7 +259,7 @@ public class PanelMisSolicitudes extends PanelPagina {
     private void confirmarConformidad() {
         SolicitudAveria s = seleccionada();
         if (s == null || !Dialogos.confirmar(this, "Confirmar conformidad",
-            "Al confirmar, el pago retenido se libera al profesional. ¿Estás conforme con el trabajo?")) {
+            "Al confirmar, se paga al técnico lo que queda de su parte. ¿Estás conforme con el trabajo?")) {
             return;
         }
         TareaAsync.ejecutar(this, "Confirmando...", () -> ctx.cliente().confirmarConformidad(s.getIdSolicitud()),
@@ -258,7 +268,7 @@ public class PanelMisSolicitudes extends PanelPagina {
                     Dialogos.error(this, r.mensaje());
                     return;
                 }
-                Dialogos.exito(this, "Gracias. El pago se ha liberado al profesional.");
+                Dialogos.exito(this, "Gracias. Se ha pagado al técnico lo que quedaba de su parte.");
                 cargar();
             });
     }

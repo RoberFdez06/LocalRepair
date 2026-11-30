@@ -195,6 +195,9 @@ CREATE TABLE pagos (
     estado_pago ENUM('RETENIDO', 'LIBERADO', 'REEMBOLSADO', 'EN_DISPUTA') DEFAULT 'RETENIDO',
     -- cambio v2: lo devuelto al cliente al reembolsar (importe_bruto menos la retención de RN-07)
     importe_reembolsado DECIMAL(8,2) NOT NULL DEFAULT 0.00,
+    -- cambio v2: adelanto enviado al técnico al empezar la obra (la mitad del neto) y cuándo se envió
+    importe_adelanto DECIMAL(8,2) NOT NULL DEFAULT 0.00,
+    fecha_adelanto TIMESTAMP NULL DEFAULT NULL,
     fecha_pago TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_pagos_presupuesto FOREIGN KEY (id_presupuesto)
         REFERENCES presupuestos(id_presupuesto) ON DELETE RESTRICT

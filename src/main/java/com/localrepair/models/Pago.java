@@ -1,6 +1,7 @@
 package com.localrepair.models;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import com.localrepair.enums.EstadoPago;
 
@@ -12,7 +13,41 @@ public class Pago {
     private BigDecimal importeNetoProfesional;
     private EstadoPago estado = EstadoPago.RETENIDO;
     private BigDecimal importeReembolsado = BigDecimal.ZERO;
+    // Adelanto al técnico al empezar la obra. fechaAdelanto es null mientras no se ha enviado.
+    private BigDecimal importeAdelanto = BigDecimal.ZERO;
+    private LocalDateTime fechaAdelanto;
     private LocalDateTime fechaPago;
+
+    // Mitad del neto del técnico, redondeada hacia abajo al céntimo. Con 90,01 da 45,00.
+    public BigDecimal calcularAdelanto() {
+        return importeNetoProfesional.divide(BigDecimal.valueOf(2), 2, RoundingMode.DOWN);
+    }
+
+    public boolean tieneAdelanto() {
+        return fechaAdelanto != null;
+    }
+
+    // Lo que falta por cobrar al técnico: el neto menos el adelanto. Así siempre cuadra al céntimo.
+    // Un pago antiguo sin adelanto da el neto entero.
+    public BigDecimal getSegundaParte() {
+        return importeNetoProfesional.subtract(importeAdelanto);
+    }
+
+    public BigDecimal getImporteAdelanto() {
+        return importeAdelanto;
+    }
+
+    public void setImporteAdelanto(BigDecimal importeAdelanto) {
+        this.importeAdelanto = importeAdelanto;
+    }
+
+    public LocalDateTime getFechaAdelanto() {
+        return fechaAdelanto;
+    }
+
+    public void setFechaAdelanto(LocalDateTime fechaAdelanto) {
+        this.fechaAdelanto = fechaAdelanto;
+    }
 
     public BigDecimal getImporteReembolsado() {
         return importeReembolsado;

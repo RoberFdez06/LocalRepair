@@ -1,5 +1,6 @@
 package com.localrepair.views.cliente;
 
+import com.localrepair.controllers.ClienteController;
 import com.localrepair.dto.FranjaDTO;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.views.ContextoApp;
@@ -111,8 +112,10 @@ public class PanelReservaCita extends PanelPagina {
 
         Caja escrow = Caja.verde(new BorderLayout(8, 0));
         escrow.add(new JLabel(Iconos.escudo(20, Tema::verde)), BorderLayout.WEST);
-        escrow.add(new Etiqueta("<html><b>Pago en garantía:</b> se paga al técnico cuando la obra termine y tú "
-            + "la confirmes.</html>", Etiqueta.Estilo.NORMAL),
+        escrow.add(new Etiqueta("<html><b>Pago en garantía:</b> el dinero queda guardado. Cuando el técnico "
+            + "empieza la obra recibe la mitad de su parte para los materiales. El resto se le paga cuando la "
+            + "obra termine y tú la confirmes. Si no dices nada, se le paga solo a los "
+            + ClienteController.DIAS_LIBERACION_AUTOMATICA + " días de terminar.</html>", Etiqueta.Estilo.NORMAL),
             BorderLayout.CENTER);
 
         Formato.primario(btnConfirmar);
@@ -272,8 +275,8 @@ public class PanelReservaCita extends PanelPagina {
                     nav.irA("presupuestos");
                     return;
                 }
-                Dialogos.exito(this, "Cita confirmada y pago registrado. El importe queda retenido hasta que "
-                    + "confirmes la obra.");
+                Dialogos.exito(this, "Cita confirmada y pago registrado. El importe queda retenido. Al empezar "
+                    + "la obra el técnico recibe la mitad de su parte y el resto cuando confirmes el trabajo.");
                 nav.irA("dashboard");
             });
     }

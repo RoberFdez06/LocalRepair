@@ -21,6 +21,10 @@ public interface PagoDAO {
     // Pasa el pago a REEMBOLSADO guardando cuánto se devuelve al cliente.
     boolean reembolsar(int idPago, BigDecimal importeReembolsado, Connection conn);
 
+    // Guarda el adelanto al técnico con la fecha de ahora. Solo si aún no tenía adelanto:
+    // devuelve false si ya se había enviado.
+    boolean registrarAdelanto(int idPago, BigDecimal importeAdelanto, Connection conn);
+
     Optional<Pago> buscarPorPresupuesto(int idPresupuesto);
 
     Optional<Pago> buscarPorPresupuesto(int idPresupuesto, Connection conn);

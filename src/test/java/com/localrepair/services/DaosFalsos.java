@@ -187,6 +187,7 @@ final class DaosFalsos {
         final List<Pago> insertados = new ArrayList<>();
         final Map<Integer, EstadoPago> estadosGuardados = new HashMap<>();
         BigDecimal ultimoReembolso;
+        int adelantosRegistrados;
 
         void poner(Pago p) { porPresupuesto.put(p.getIdPresupuesto(), p); }
 
@@ -203,6 +204,18 @@ final class DaosFalsos {
             estadosGuardados.put(id, EstadoPago.REEMBOLSADO);
             ultimoReembolso = importe;
             return true;
+        }
+        // Como la consulta real: solo guarda si el pago aún no tenía adelanto.
+        public boolean registrarAdelanto(int id, BigDecimal importe, Connection c) {
+            for (Pago p : porPresupuesto.values()) {
+                if (p.getIdPago() == id && p.getFechaAdelanto() == null) {
+                    adelantosRegistrados++;
+                    p.setImporteAdelanto(importe);
+                    p.setFechaAdelanto(LocalDateTime.now());
+                    return true;
+                }
+            }
+            return false;
         }
         public Optional<Pago> buscarPorPresupuesto(int id) { return Optional.ofNullable(porPresupuesto.get(id)); }
         public Optional<Pago> buscarPorPresupuesto(int id, Connection c) { return buscarPorPresupuesto(id); }
@@ -373,9 +386,11 @@ final class DaosFalsos {
 
     static class Notificaciones implements NotificacionDAO {
         final List<Notificacion> enviadas = new ArrayList<>();
+        // Las que se guardaron sin la conexión de una transacción, que sobreviven a un rollback.
+        final List<Notificacion> fueraDeTransaccion = new ArrayList<>();
 
-        public int insertar(Notificacion n) { enviadas.add(n); return enviadas.size(); }
-        public int insertar(Notificacion n, Connection c) { return insertar(n); }
+        public int insertar(Notificacion n) { fueraDeTransaccion.add(n); enviadas.add(n); return enviadas.size(); }
+        public int insertar(Notificacion n, Connection c) { enviadas.add(n); return enviadas.size(); }
         public List<Notificacion> listarPorUsuario(int id) { return List.of(); }
         public int contarNoLeidas(int id) { return 0; }
         public boolean marcarLeida(int id) { return true; }

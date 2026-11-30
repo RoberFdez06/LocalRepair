@@ -41,6 +41,8 @@ import com.localrepair.util.TextosEnum;
 import com.localrepair.util.Validador;
 
 // Pagos con retención (CU-08, RF-11) y disputas (CU-24). No hay pasarela real: solo registro y estado.
+// Cambio v2: el técnico cobra en dos partes. La mitad de su neto al empezar la obra (EstadoObraService)
+// y el resto aquí, al liberar el pago.
 public class PagoService {
 
     private static final Logger LOG = LoggerConfig.getLogger(PagoService.class);
@@ -53,12 +55,15 @@ public class PagoService {
     private static final Set<EstadoSolicitud> ESTADOS_PAGABLES = EnumSet.of(
         EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO,
         EstadoSolicitud.PENDIENTE_REPUESTO, EstadoSolicitud.FINALIZADO);
+    // Obra con cita pero sin empezar: al pasar a EN_PROCESO el técnico recibirá el adelanto.
+    private static final Set<EstadoSolicitud> OBRA_SIN_EMPEZAR = EnumSet.of(
+        EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO);
     private static final Set<EstadoSolicitud> ESTADOS_CON_DISPUTA = EnumSet.of(
         EstadoSolicitud.CITA_CONFIRMADA, EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO,
         EstadoSolicitud.PENDIENTE_REPUESTO, EstadoSolicitud.FINALIZADO);
     // Decisión de Roberto: si el cliente no da la conformidad ni abre disputa, el pago se libera solo.
-    // Sin private para que las pruebas usen el mismo valor.
-    static final int DIAS_LIBERACION_AUTOMATICA = 4;
+    // Pública para que las pruebas y el controlador usen el mismo valor.
+    public static final int DIAS_LIBERACION_AUTOMATICA = 4;
 
     private final PagoDAO pagoDAO;
     private final PresupuestoDAO presupuestoDAO;
@@ -112,9 +117,15 @@ public class PagoService {
             pago.setImporteNetoProfesional(p.getImporteTotal().subtract(p.getComisionPlataforma()));
             pago.setEstado(EstadoPago.RETENIDO);
             pagoDAO.insertar(pago, c);
+            // El adelanto solo se envía al empezar la obra. Si ya empezó, el técnico cobra todo al final.
+            String cobro = OBRA_SIN_EMPEZAR.contains(s.getEstado())
+                ? " Al empezar la obra recibes un adelanto de " + TextosEnum.euros(pago.calcularAdelanto())
+                    + " y el resto cuando el cliente dé su conformidad."
+                : " Recibes tu parte, " + TextosEnum.euros(pago.getImporteNetoProfesional())
+                    + ", cuando el cliente dé su conformidad.";
             notificacionService.notificar(p.getIdProfesional(), "Pago registrado",
-                "El cliente ha pagado " + pago.getImporteBruto() + " EUR por \"" + s.getTitulo()
-                    + "\". El importe queda retenido hasta su conformidad.", c);
+                "El cliente ha pagado " + TextosEnum.euros(pago.getImporteBruto()) + " por \"" + s.getTitulo()
+                    + "\". El importe queda retenido." + cobro, c);
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);
@@ -167,7 +178,7 @@ public class PagoService {
             s.transicionarEstado(EstadoSolicitud.PAGADO);
             solicitudDAO.actualizarEstado(idSolicitud, EstadoSolicitud.PAGADO, c);
             notificacionService.notificar(p.getIdProfesional(), "Pago liberado",
-                "El cliente ha dado su conformidad a \"" + s.getTitulo() + "\". Se libera el pago.", c);
+                "El cliente ha dado su conformidad a \"" + s.getTitulo() + "\". " + textoSegundaParte(pago), c);
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);
@@ -239,6 +250,7 @@ public class PagoService {
             Optional<Pago> pago = pagoDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c);
             if (pago.isPresent()) {
                 if (reembolsar) {
+                    // Al cliente se le devuelve todo. Si el técnico cobró el adelanto, tiene que devolverlo.
                     pagoDAO.reembolsar(pago.get().getIdPago(), pago.get().getImporteBruto(), c);
                 } else {
                     pagoDAO.actualizarEstado(pago.get().getIdPago(), EstadoPago.LIBERADO, c);
@@ -249,8 +261,16 @@ public class PagoService {
                 "Solicitud " + idSolicitud + ": " + motivo.trim()), c);
             String resultado = reembolsar ? "se reembolsa el pago al cliente" : "se libera el pago al profesional";
             String texto = "Disputa resuelta sobre \"" + s.getTitulo() + "\": " + resultado + ".";
-            notificacionService.notificar(s.getIdCliente(), "Disputa resuelta", texto, c);
-            notificacionService.notificar(p.getIdProfesional(), "Disputa resuelta", texto, c);
+            String alCliente = texto;
+            String alProfesional = texto;
+            if (pago.isPresent() && reembolsar) {
+                alCliente += " Se te devuelven " + TextosEnum.euros(pago.get().getImporteBruto()) + ".";
+                alProfesional += textoDevolverAdelanto(pago.get());
+            } else if (pago.isPresent()) {
+                alProfesional += " " + textoSegundaParte(pago.get());
+            }
+            notificacionService.notificar(s.getIdCliente(), "Disputa resuelta", alCliente, c);
+            notificacionService.notificar(p.getIdProfesional(), "Disputa resuelta", alProfesional, c);
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);
@@ -299,7 +319,8 @@ public class PagoService {
                     String texto = "Han pasado " + DIAS_LIBERACION_AUTOMATICA + " días desde que terminó \""
                         + s.getTitulo() + "\" sin conformidad ni disputa: el pago se libera al profesional.";
                     notificacionService.notificar(s.getIdCliente(), "Pago liberado automáticamente", texto, c);
-                    notificacionService.notificar(p.getIdProfesional(), "Pago liberado automáticamente", texto, c);
+                    notificacionService.notificar(p.getIdProfesional(), "Pago liberado automáticamente",
+                        texto + " " + textoSegundaParte(pago.get()), c);
                     liberada = true;
                 }
             }
@@ -330,6 +351,24 @@ public class PagoService {
             Rbac.exigirPropietario(u, s.getIdCliente());
         }
         return pagoDAO.buscarPorPresupuesto(idPresupuesto);
+    }
+
+    // Aviso al técnico cuando se libera el pago: la segunda parte, o todo el neto si no tuvo adelanto.
+    static String textoSegundaParte(Pago pago) {
+        if (!pago.tieneAdelanto()) {
+            return "Recibes " + TextosEnum.euros(pago.getImporteNetoProfesional()) + ".";
+        }
+        return "Recibes la segunda parte, " + TextosEnum.euros(pago.getSegundaParte()) + ". Con el adelanto de "
+            + TextosEnum.euros(pago.getImporteAdelanto()) + " ya has cobrado "
+            + TextosEnum.euros(pago.getImporteNetoProfesional()) + ".";
+    }
+
+    // Aviso al técnico cuando se reembolsa todo al cliente. Vacío si no llegó a cobrar adelanto.
+    static String textoDevolverAdelanto(Pago pago) {
+        if (!pago.tieneAdelanto() || pago.getImporteAdelanto().signum() == 0) {
+            return "";
+        }
+        return " Tienes que devolver el adelanto de " + TextosEnum.euros(pago.getImporteAdelanto()) + ".";
     }
 
     // Así el texto "Solicitud N: motivo" cabe entero en la auditoría y no se corta.

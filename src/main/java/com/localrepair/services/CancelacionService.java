@@ -146,17 +146,24 @@ public class CancelacionService {
             Optional<Cita> cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c);
             cita.ifPresent(ci -> cancelacion.setHorasAntelacion(horasHasta(ci)));
             cita.ifPresent(ci -> citaDAO.actualizarEstado(ci.getIdCita(), EstadoCita.CANCELADA, c));
-            // El profesional cancela: el cliente recupera todo lo pagado.
-            reembolsarSiRetenido(p.getIdPresupuesto(), BigDecimal.ZERO, c);
+            // El profesional cancela: el cliente recupera todo lo pagado y el técnico devuelve el adelanto.
+            Optional<Pago> reembolsado = reembolsarSiRetenido(p.getIdPresupuesto(), BigDecimal.ZERO, c);
             s.transicionarEstado(EstadoSolicitud.CANCELADO_PRO);
             solicitudDAO.actualizarEstado(idSolicitud, EstadoSolicitud.CANCELADO_PRO, c);
             cancelacionDAO.insertar(cancelacion, c);
             if (!justificada) {
                 profesionalDAO.incrementarCancelaciones(pro.getIdUsuario(), c);
             }
-            notificacionService.notificar(s.getIdCliente(), "El profesional ha cancelado la cita",
-                "La obra \"" + s.getTitulo() + "\" ha sido cancelada por el profesional. "
-                    + "Si habías pagado, se te reembolsa el importe completo.", c);
+            String aviso = "La obra \"" + s.getTitulo() + "\" ha sido cancelada por el profesional.";
+            if (reembolsado.isPresent()) {
+                aviso += " Se te devuelven " + TextosEnum.euros(reembolsado.get().getImporteBruto()) + ".";
+                String devolver = PagoService.textoDevolverAdelanto(reembolsado.get());
+                if (!devolver.isEmpty()) {
+                    notificacionService.notificar(pro.getIdUsuario(), "Devolución del adelanto",
+                        "Has cancelado \"" + s.getTitulo() + "\" y al cliente se le devuelve todo." + devolver, c);
+                }
+            }
+            notificacionService.notificar(s.getIdCliente(), "El profesional ha cancelado la cita", aviso, c);
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);
@@ -255,12 +262,15 @@ public class CancelacionService {
 
     // RN-07: si el cliente ya pagó, se le devuelve el importe bruto menos la retención (0 = reembolso total).
     // La parte retenida queda anotada en cancelaciones.importe_retenido.
-    private void reembolsarSiRetenido(int idPresupuesto, BigDecimal retencion, Connection c) {
+    // Devuelve el pago reembolsado, o vacío si no había pago retenido.
+    private Optional<Pago> reembolsarSiRetenido(int idPresupuesto, BigDecimal retencion, Connection c) {
         Optional<Pago> pago = pagoDAO.buscarPorPresupuesto(idPresupuesto, c);
         if (pago.isPresent() && pago.get().getEstado() == EstadoPago.RETENIDO) {
             BigDecimal devuelto = pago.get().getImporteBruto().subtract(retencion).max(BigDecimal.ZERO);
             pagoDAO.reembolsar(pago.get().getIdPago(), devuelto, c);
+            return pago;
         }
+        return Optional.empty();
     }
 
     private BigDecimal horasHasta(Cita cita) {

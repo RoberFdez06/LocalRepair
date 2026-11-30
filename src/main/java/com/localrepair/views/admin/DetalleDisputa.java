@@ -78,6 +78,11 @@ class DetalleDisputa extends Tarjeta {
         campo("IMPORTE TOTAL", euros(d.importeTotal()));
         campo("COMISIÓN DE PLATAFORMA", euros(d.comision()));
         campo("ESTADO DEL PAGO", d.estadoPago() == null ? "Sin pago registrado" : TextosEnum.pago(d.estadoPago()));
+        if (d.estadoPago() != null) {
+            boolean sinAdelanto = d.adelanto() == null || d.adelanto().signum() == 0;
+            campo("ADELANTO ENVIADO AL TÉCNICO", sinAdelanto ? "No se le ha enviado adelanto"
+                : euros(d.adelanto()) + ". Si se reembolsa al cliente, el técnico tiene que devolverlo.");
+        }
         refrescar();
     }
 

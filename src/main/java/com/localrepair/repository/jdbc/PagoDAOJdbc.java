@@ -26,7 +26,7 @@ public class PagoDAOJdbc implements PagoDAO {
 
     private static final String COLUMNAS =
         "id_pago, id_presupuesto, importe_bruto, comision_retenida, importe_neto_profesional, estado_pago, "
-        + "importe_reembolsado, fecha_pago";
+        + "importe_reembolsado, importe_adelanto, fecha_adelanto, fecha_pago";
 
     public PagoDAOJdbc() {
     }
@@ -95,6 +95,19 @@ public class PagoDAOJdbc implements PagoDAO {
     }
 
     @Override
+    public boolean registrarAdelanto(int idPago, BigDecimal importeAdelanto, Connection conn) {
+        String sql = "UPDATE pagos SET importe_adelanto = ?, fecha_adelanto = CURRENT_TIMESTAMP "
+            + "WHERE id_pago = ? AND fecha_adelanto IS NULL";
+        try (PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBigDecimal(1, importeAdelanto);
+            ps.setInt(2, idPago);
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw error("No se pudo registrar el adelanto al técnico.", e);
+        }
+    }
+
+    @Override
     public Optional<Pago> buscarPorPresupuesto(int idPresupuesto) {
         try (Connection conn = Database.getConnection()) {
             return buscarPorPresupuesto(idPresupuesto, conn);
@@ -142,6 +155,8 @@ public class PagoDAOJdbc implements PagoDAO {
         p.setImporteNetoProfesional(JdbcUtils.getBigDecimal(rs, "importe_neto_profesional"));
         p.setEstado(EstadoPago.valueOf(rs.getString("estado_pago")));
         p.setImporteReembolsado(JdbcUtils.getBigDecimal(rs, "importe_reembolsado"));
+        p.setImporteAdelanto(JdbcUtils.getBigDecimal(rs, "importe_adelanto"));
+        p.setFechaAdelanto(JdbcUtils.getLocalDateTime(rs, "fecha_adelanto"));
         p.setFechaPago(JdbcUtils.getLocalDateTime(rs, "fecha_pago"));
         return p;
     }

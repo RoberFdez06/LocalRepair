@@ -12,6 +12,7 @@ import com.localrepair.models.AcreditacionProfesional;
 import com.localrepair.models.Cancelacion;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
+import com.localrepair.models.Pago;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Usuario;
@@ -36,6 +37,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 public class ProfesionalController {
     // Jornada de la agenda. La vista la lee de aquí para pintar el mismo horario que valida el servicio.
@@ -208,6 +210,11 @@ public class ProfesionalController {
 
     public Resultado<SolicitudAveria> avanzarEstado(int idSolicitud, EstadoSolicitud nuevo) {
         return Resultado.ejecutar(() -> estadoObraService.avanzarEstado(idSolicitud, nuevo));
+    }
+
+    // Vacío si el cliente aún no ha pagado.
+    public Resultado<Optional<Pago>> pagoDeObra(int idSolicitud) {
+        return Resultado.ejecutar(() -> estadoObraService.pagoDeMiObra(idSolicitud));
     }
 
     // Cancelación y reprogramación

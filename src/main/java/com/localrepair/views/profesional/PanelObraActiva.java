@@ -10,6 +10,7 @@ import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
+import com.localrepair.models.Pago;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
@@ -99,6 +100,7 @@ public class PanelObraActiva extends PanelNavegable {
     private final Etiqueta valFranja = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
     private final Etiqueta valPresupuesto = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
     private final Etiqueta valNeto = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
+    private final Etiqueta valCobro = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
     private final JTextArea lblDescripcion = new JTextArea();
     private final ChatServiBot chat = new ChatServiBot();
 
@@ -242,7 +244,7 @@ public class PanelObraActiva extends PanelNavegable {
         rejilla.add(campoFicha("Franja", valFranja));
         rejilla.add(campoFicha("Presupuesto", valPresupuesto));
         rejilla.add(campoFicha("Neto técnico", valNeto));
-        rejilla.add(new JLabel());
+        rejilla.add(campoFicha("Cobro", valCobro));
         JPanel centro = new JPanel(new BorderLayout(0, 12));
         centro.setOpaque(false);
         centro.add(rejilla, BorderLayout.NORTH);
@@ -339,6 +341,48 @@ public class PanelObraActiva extends PanelNavegable {
             valNotas.setText(c.notasAcceso() == null || c.notasAcceso().isBlank() ? "-"
                 : AyudaVista.html(c.notasAcceso(), 200));
             btnLlamar.setVisible(hayTelefono);
+        });
+    }
+
+    // Si ya cobró el adelanto y cuánto queda, o que falta el pago del cliente. Los importes salen del modelo Pago.
+    private void cargarCobro(int idSolicitud, EstadoSolicitud estado) {
+        // El adelanto solo llega al empezar la obra. Si ya empezó sin él, se cobra todo al final.
+        boolean sinEmpezar = estado == EstadoSolicitud.CITA_CONFIRMADA || estado == EstadoSolicitud.EN_CAMINO;
+        valCobro.setText("Cargando...");
+        TareaAsync.ejecutarSilencioso(() -> controlador.pagoDeObra(idSolicitud), r -> {
+            if (actual == null || actual.getIdSolicitud() != idSolicitud) {
+                return;
+            }
+            if (r.esFallo()) {
+                valCobro.setText("-");
+                return;
+            }
+            String texto;
+            if (r.valor().isEmpty()) {
+                texto = sinEmpezar ? "Falta el pago del cliente. Sin él no puedes empezar la obra."
+                    : "Falta el pago del cliente.";
+            } else {
+                Pago pago = r.valor().get();
+                texto = switch (pago.getEstado()) {
+                    case LIBERADO -> "Cobrado todo: " + AyudaVista.euros(pago.getImporteNetoProfesional());
+                    case REEMBOLSADO -> pago.tieneAdelanto()
+                        ? "Reembolsado al cliente. Devuelve el adelanto de "
+                            + AyudaVista.euros(pago.getImporteAdelanto())
+                        : "Reembolsado al cliente";
+                    case EN_DISPUTA -> pago.tieneAdelanto()
+                        ? "Adelanto cobrado: " + AyudaVista.euros(pago.getImporteAdelanto())
+                            + ". El resto depende de lo que decida el administrador"
+                        : "El cobro depende de lo que decida el administrador";
+                    default -> pago.tieneAdelanto()
+                        ? "Adelanto cobrado: " + AyudaVista.euros(pago.getImporteAdelanto()) + ". Quedan "
+                            + AyudaVista.euros(pago.getSegundaParte())
+                        : sinEmpezar
+                            ? "Pagado por el cliente. Al empezar cobras " + AyudaVista.euros(pago.calcularAdelanto())
+                            : "Pagado por el cliente. Cobras " + AyudaVista.euros(pago.getSegundaParte())
+                                + " cuando dé su conformidad";
+                };
+            }
+            valCobro.setText(AyudaVista.html(texto, 200));
         });
     }
 
@@ -459,6 +503,7 @@ public class PanelObraActiva extends PanelNavegable {
         lblDescripcion.setCaretPosition(0);
 
         configurarAcciones(obra.getEstado());
+        cargarCobro(obra.getIdSolicitud(), obra.getEstado());
         if (cambia) {
             fotos.cargar(obra.getIdSolicitud());
             cargarContacto(obra.getIdSolicitud());
@@ -498,7 +543,7 @@ public class PanelObraActiva extends PanelNavegable {
             }
             if (destinoAvance == null && destinoPausa == null) {
                 lblSinAccion.setText(estado == EstadoSolicitud.FINALIZADO
-                    ? "Esperando a que el cliente confirme el trabajo para liberar el pago."
+                    ? "Esperando a que el cliente confirme el trabajo para cobrar lo que queda de tu parte."
                     : "No hay más pasos para ti en este estado.");
             }
             btnAvanzar.getParent().revalidate();

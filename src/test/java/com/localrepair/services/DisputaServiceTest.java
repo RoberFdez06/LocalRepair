@@ -57,6 +57,7 @@ class DisputaServiceTest {
         assertEquals(new BigDecimal("120.00"), d.importeTotal());
         assertEquals(new BigDecimal("12.00"), d.comision());
         assertEquals(EstadoPago.EN_DISPUTA, d.estadoPago());
+        assertEquals(new BigDecimal("54.00"), d.adelanto());
     }
 
     @Test
@@ -95,7 +96,7 @@ class DisputaServiceTest {
 
     private void guardar(int id, EstadoSolicitud estado, String motivo) {
         filas.put(id, new DetalleDisputaDTO(id, estado, "Fuga en el baño", motivo, "Ana López", "Luis Pérez",
-            new BigDecimal("120.00"), new BigDecimal("12.00"), EstadoPago.EN_DISPUTA));
+            new BigDecimal("120.00"), new BigDecimal("12.00"), EstadoPago.EN_DISPUTA, new BigDecimal("54.00")));
     }
 
     private void sesion(RolUsuario rol) {

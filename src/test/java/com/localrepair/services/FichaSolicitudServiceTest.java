@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import org.junit.jupiter.api.AfterEach;
@@ -17,6 +18,7 @@ import com.localrepair.dto.FichaSolicitudDTO;
 import com.localrepair.dto.PasoObraDTO;
 import com.localrepair.dto.PasoObraDTO.Situacion;
 import com.localrepair.enums.EstadoCita;
+import com.localrepair.enums.EstadoPago;
 import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.NivelUrgencia;
@@ -25,6 +27,7 @@ import com.localrepair.exceptions.AccessDeniedException;
 import com.localrepair.exceptions.EntityNotFoundException;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
+import com.localrepair.models.Pago;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Usuario;
@@ -41,6 +44,7 @@ class FichaSolicitudServiceTest {
     private SolicitudAveria solicitud;
     private DaosFalsos.Presupuestos presupuestoDAO;
     private DaosFalsos.Citas citaDAO;
+    private DaosFalsos.Pagos pagoDAO;
     private FichaSolicitudService service;
 
     @BeforeEach
@@ -81,8 +85,9 @@ class FichaSolicitudServiceTest {
 
         presupuestoDAO = new DaosFalsos.Presupuestos();
         citaDAO = new DaosFalsos.Citas();
+        pagoDAO = new DaosFalsos.Pagos();
         service = new FichaSolicitudService(solicitudDAO, viviendaDAO, categoriaDAO, presupuestoDAO, citaDAO,
-            usuarioDAO);
+            usuarioDAO, pagoDAO);
         sesion(ID_CLIENTE, RolUsuario.CLIENTE);
     }
 
@@ -169,6 +174,39 @@ class FichaSolicitudServiceTest {
         List<Situacion> esperado = List.of(Situacion.HECHO, Situacion.HECHO, Situacion.HECHO, Situacion.DETENIDO,
             Situacion.DETENIDO, Situacion.DETENIDO, Situacion.DETENIDO);
         assertEquals(esperado, situaciones(f.pasos()));
+    }
+
+    @Test
+    void elClienteVeLoPagadoYElAdelantoDelTecnico() {
+        solicitud.setEstado(EstadoSolicitud.EN_PROCESO);
+        aceptarConCita(EstadoCita.EN_EJECUCION);
+        Pago pago = new Pago();
+        pago.setIdPresupuesto(7);
+        pago.setImporteBruto(new BigDecimal("85.00"));
+        pago.setImporteNetoProfesional(new BigDecimal("76.50"));
+        pago.setEstado(EstadoPago.RETENIDO);
+        pago.setImporteAdelanto(new BigDecimal("38.25"));
+        pago.setFechaAdelanto(LocalDateTime.now());
+        pagoDAO.poner(pago);
+
+        FichaSolicitudDTO f = service.fichaDe(ID_SOLICITUD);
+
+        assertEquals(EstadoPago.RETENIDO, f.estadoPago());
+        assertEquals(new BigDecimal("85.00"), f.importePagado());
+        assertEquals(new BigDecimal("38.25"), f.adelantoTecnico());
+        assertNull(f.importeReembolsado());
+    }
+
+    @Test
+    void sinPagoNoHayImportesDePago() {
+        solicitud.setEstado(EstadoSolicitud.EN_CAMINO);
+        aceptarConCita(EstadoCita.PROGRAMADA);
+
+        FichaSolicitudDTO f = service.fichaDe(ID_SOLICITUD);
+
+        assertNull(f.estadoPago());
+        assertNull(f.importePagado());
+        assertNull(f.adelantoTecnico());
     }
 
     @Test

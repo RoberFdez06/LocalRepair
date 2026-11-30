@@ -36,7 +36,7 @@ Además, el sistema integra un motor de reglas administrativas que mitiga la mal
 * **Gestión de Propiedades:** Registro y administración de inmuebles vinculados al cliente.
 * **Publicación de Averías:** Registro de incidencias con descripción, grado de urgencia (NORMAL, URGENTE_24H, EMERGENCIA) y adjuntos multimedia.
 * **Comparador de Presupuestos:** Interfaz visual en tarjetas para evaluar propuestas desglosadas por horas, precio/hora, repuestos y reputación del técnico.
-* **Reserva de Citas y Pagos:** Selección de franja horaria disponible y registro de transacciones con retención de fondos (*escrow*).
+* **Reserva de Citas y Pagos:** Selección de franja horaria disponible y registro de transacciones con retención de fondos (*escrow*). El técnico recibe la mitad de su parte al empezar la obra. El resto se le paga cuando el cliente da su conformidad o, si no dice nada, a los 4 días de terminar.
 * **Libro Técnico de la Vivienda:** Expediente cronológico de intervenciones, profesionales intervinientes y piezas sustituidas por inmueble.
 * **Valoraciones y Reseñas:** Evaluación de 1 a 5 estrellas restringida a intervenciones finalizadas.
 
@@ -135,7 +135,7 @@ El esquema relacional está compuesto por 12 tablas interconectadas en MySQL sob
 8. **`presupuestos`**: Propuestas económicas (`id_presupuesto`, `id_solicitud`, `horas_estimadas`, `importe_total`, `comision_plataforma`).
 9. **`citas`**: Reservas de agenda (`id_cita`, `id_presupuesto`, `fecha_intervencion`, `hora_inicio`, `hora_fin`).
 10. **`valoraciones`**: Reseñas de clientes (`id_valoracion`, `id_solicitud`, `puntuacion`, `comentario`).
-11. **`pagos`**: Control de fondos y retenciones (`id_pago`, `id_presupuesto`, `importe_bruto`, `comision_retenida`, `estado_pago`).
+11. **`pagos`**: Control de fondos y retenciones (`id_pago`, `id_presupuesto`, `importe_bruto`, `comision_retenida`, `estado_pago`, `importe_adelanto`, `fecha_adelanto`).
 12. **`auditoria_ia`**: Trazabilidad de interacción con IA (`id_auditoria`, `tipo_operacion`, `prompt_anonimizado`, `respuesta_ia`).
 
 ---
@@ -212,6 +212,7 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
 
    * `01_usuarios_nif.sql` añade la columna `nif`. Sin ella fallan el inicio de sesión y el registro.
    * `02_profesionales_telefono.sql` añade la columna `telefono` a los profesionales. Sin ella fallan el registro y el inicio de sesión de los técnicos y las pantallas que cargan un profesional. Los técnicos que ya existen quedan sin teléfono.
+   * `03_pagos_adelanto.sql` añade a los pagos el adelanto que recibe el técnico al empezar la obra. Sin él fallan el pago, el avance de las obras y las disputas. Los pagos que ya existen quedan sin adelanto.
 
    Con el contenedor en marcha, ejecuta estos comandos en PowerShell o en cmd desde la raíz del proyecto:
    ```powershell
@@ -219,6 +220,8 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/01_usuarios_nif.sql"
    docker cp db/actualizaciones/02_profesionales_telefono.sql localrepair-db:/tmp/02_profesionales_telefono.sql
    docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/02_profesionales_telefono.sql"
+   docker cp db/actualizaciones/03_pagos_adelanto.sql localrepair-db:/tmp/03_pagos_adelanto.sql
+   docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/03_pagos_adelanto.sql"
    ```
    Los comandos `docker exec` piden la contraseña del usuario de la base. Por defecto es `localrepair_dev`. Si cambiaste `MYSQL_USER` o `MYSQL_PASSWORD`, usa los tuyos.
 

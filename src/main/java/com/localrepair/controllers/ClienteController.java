@@ -33,6 +33,9 @@ import java.util.Map;
 import java.util.Optional;
 
 public class ClienteController {
+    // Días tras terminar la obra en que el pago se libera solo si el cliente no dice nada.
+    public static final int DIAS_LIBERACION_AUTOMATICA = PagoService.DIAS_LIBERACION_AUTOMATICA;
+
     private final ViviendaService viviendaService;
     private final SolicitudService solicitudService;
     private final CategoriaService categoriaService;

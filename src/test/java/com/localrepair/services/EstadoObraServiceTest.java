@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import com.localrepair.enums.EstadoCita;
 import com.localrepair.enums.EstadoCuenta;
+import com.localrepair.enums.EstadoPago;
 import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.RolUsuario;
@@ -22,6 +24,7 @@ import com.localrepair.exceptions.EntityNotFoundException;
 import com.localrepair.exceptions.InvalidStateTransitionException;
 import com.localrepair.exceptions.ValidationException;
 import com.localrepair.models.Cita;
+import com.localrepair.models.Pago;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.Profesional;
 import com.localrepair.models.SolicitudAveria;
@@ -42,6 +45,7 @@ class EstadoObraServiceTest {
     private DaosFalsos.Solicitudes solicitudDAO;
     private DaosFalsos.Citas citaDAO;
     private DaosFalsos.Notificaciones notificacionDAO;
+    private DaosFalsos.Pagos pagoDAO;
     private EstadoObraService service;
 
     @BeforeEach
@@ -81,8 +85,19 @@ class EstadoObraServiceTest {
         pro.setEstadoCuenta(EstadoCuenta.ACTIVO);
         profesionalDAO.poner(pro);
 
+        // El cliente ya ha pagado: sin pago retenido no se puede empezar la obra.
+        pagoDAO = new DaosFalsos.Pagos();
+        Pago pago = new Pago();
+        pago.setIdPago(1);
+        pago.setIdPresupuesto(ID_PRESUPUESTO);
+        pago.setImporteBruto(new BigDecimal("100.00"));
+        pago.setComisionRetenida(new BigDecimal("10.00"));
+        pago.setImporteNetoProfesional(new BigDecimal("90.00"));
+        pago.setEstado(EstadoPago.RETENIDO);
+        pagoDAO.poner(pago);
+
         notificacionDAO = new DaosFalsos.Notificaciones();
-        service = new EstadoObraService(solicitudDAO, presupuestoDAO, citaDAO, profesionalDAO,
+        service = new EstadoObraService(solicitudDAO, presupuestoDAO, citaDAO, profesionalDAO, pagoDAO,
             new NotificacionService(notificacionDAO));
     }
 
@@ -102,8 +117,8 @@ class EstadoObraServiceTest {
         assertEquals(EstadoSolicitud.FINALIZADO, solicitudDAO.estadosGuardados.get(ID_SOLICITUD));
         assertEquals(EstadoCita.COMPLETADA, citaDAO.estadosGuardados.get(1));
         assertEquals(3, conexion.commits);
-        // Un aviso al cliente por cada avance.
-        assertEquals(3, notificacionDAO.enviadas.size());
+        // Un aviso al cliente por cada avance y, al empezar, los dos avisos del adelanto.
+        assertEquals(5, notificacionDAO.enviadas.size());
         assertEquals(ID_CLIENTE, notificacionDAO.enviadas.get(0).getIdUsuario());
     }
 
@@ -237,7 +252,7 @@ class EstadoObraServiceTest {
         p.setEstado(EstadoPresupuesto.ACEPTADO);
         presupuestoDAO.poner(p);
         EstadoObraService otroService = new EstadoObraService(solicitudDAO, presupuestoDAO, citaDAO, profesionalDAO,
-            new NotificacionService(notificacionDAO));
+            pagoDAO, new NotificacionService(notificacionDAO));
 
         assertThrows(AccessDeniedException.class,
             () -> otroService.avanzarEstado(ID_SOLICITUD, EstadoSolicitud.EN_CAMINO));

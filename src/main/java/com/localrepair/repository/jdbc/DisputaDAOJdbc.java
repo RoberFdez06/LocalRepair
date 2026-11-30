@@ -25,7 +25,7 @@ public class DisputaDAOJdbc implements DisputaDAO {
         "SELECT s.id_solicitud, s.estado_solicitud, s.descripcion, "
         + "uc.nombre AS cliente_nombre, uc.apellidos AS cliente_apellidos, "
         + "up.nombre AS pro_nombre, up.apellidos AS pro_apellidos, "
-        + "p.importe_total, p.comision_plataforma, pg.estado_pago, "
+        + "p.importe_total, p.comision_plataforma, pg.estado_pago, pg.importe_adelanto, "
         + "(SELECT a.motivo FROM auditoria_admin a WHERE a.accion = 'APERTURA_DISPUTA' "
         + "AND a.motivo LIKE CONCAT('Solicitud ', s.id_solicitud, ': %') "
         + "ORDER BY a.fecha_registro DESC, a.id_auditoria_admin DESC LIMIT 1) AS motivo_disputa "
@@ -66,6 +66,7 @@ public class DisputaDAOJdbc implements DisputaDAO {
             nombrePro == null ? null : nombrePro + " " + rs.getString("pro_apellidos"),
             rs.getBigDecimal("importe_total"),
             rs.getBigDecimal("comision_plataforma"),
-            estadoPago == null ? null : EstadoPago.valueOf(estadoPago));
+            estadoPago == null ? null : EstadoPago.valueOf(estadoPago),
+            rs.getBigDecimal("importe_adelanto"));
     }
 }

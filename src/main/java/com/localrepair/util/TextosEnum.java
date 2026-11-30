@@ -1,5 +1,7 @@
 package com.localrepair.util;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -46,6 +48,12 @@ public final class TextosEnum {
             texto += " Un administrador revisará tu caso. Puedes terminar las obras en curso.";
         }
         return texto;
+    }
+
+    /** Importe para los avisos, como 45,50 EUR. */
+    public static String euros(BigDecimal importe) {
+        return importe == null ? "-" : importe.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',')
+            + " EUR";
     }
 
     /** Hora como 09:30. */

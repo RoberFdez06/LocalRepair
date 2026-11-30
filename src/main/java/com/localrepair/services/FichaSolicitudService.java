@@ -9,21 +9,25 @@ import com.localrepair.dto.FichaSolicitudDTO;
 import com.localrepair.dto.PasoObraDTO;
 import com.localrepair.dto.PasoObraDTO.Situacion;
 import com.localrepair.enums.EstadoCita;
+import com.localrepair.enums.EstadoPago;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.EntityNotFoundException;
 import com.localrepair.models.Cita;
+import com.localrepair.models.Pago;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Usuario;
 import com.localrepair.repository.CategoriaDAO;
 import com.localrepair.repository.CitaDAO;
+import com.localrepair.repository.PagoDAO;
 import com.localrepair.repository.PresupuestoDAO;
 import com.localrepair.repository.SolicitudDAO;
 import com.localrepair.repository.UsuarioDAO;
 import com.localrepair.repository.ViviendaDAO;
 import com.localrepair.repository.jdbc.CategoriaDAOJdbc;
 import com.localrepair.repository.jdbc.CitaDAOJdbc;
+import com.localrepair.repository.jdbc.PagoDAOJdbc;
 import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.repository.jdbc.UsuarioDAOJdbc;
@@ -48,20 +52,23 @@ public class FichaSolicitudService {
     private final PresupuestoDAO presupuestoDAO;
     private final CitaDAO citaDAO;
     private final UsuarioDAO usuarioDAO;
+    private final PagoDAO pagoDAO;
 
     public FichaSolicitudService() {
         this(new SolicitudDAOJdbc(), new ViviendaDAOJdbc(), new CategoriaDAOJdbc(), new PresupuestoDAOJdbc(),
-            new CitaDAOJdbc(), new UsuarioDAOJdbc());
+            new CitaDAOJdbc(), new UsuarioDAOJdbc(), new PagoDAOJdbc());
     }
 
     public FichaSolicitudService(SolicitudDAO solicitudDAO, ViviendaDAO viviendaDAO, CategoriaDAO categoriaDAO,
-                                 PresupuestoDAO presupuestoDAO, CitaDAO citaDAO, UsuarioDAO usuarioDAO) {
+                                 PresupuestoDAO presupuestoDAO, CitaDAO citaDAO, UsuarioDAO usuarioDAO,
+                                 PagoDAO pagoDAO) {
         this.solicitudDAO = solicitudDAO;
         this.viviendaDAO = viviendaDAO;
         this.categoriaDAO = categoriaDAO;
         this.presupuestoDAO = presupuestoDAO;
         this.citaDAO = citaDAO;
         this.usuarioDAO = usuarioDAO;
+        this.pagoDAO = pagoDAO;
     }
 
     // Solo el cliente dueño de la solicitud. Otro cliente recibe AccessDeniedException.
@@ -82,11 +89,15 @@ public class FichaSolicitudService {
 
         List<PasoObraDTO> pasos = pasos(s.getEstado(), ultimoPasoAlcanzado(cita, aceptado.isPresent(),
             hayPresupuestos));
+        Pago pago = aceptado.flatMap(p -> pagoDAO.buscarPorPresupuesto(p.getIdPresupuesto())).orElse(null);
         return new FichaSolicitudDTO(s.getIdSolicitud(), s.getTitulo(), s.getDescripcion(), s.getUrgencia(),
             s.getEstado(), s.getFechaCreacion(), vivienda, categoria, pasos, aviso(s.getEstado()),
             cita == null ? null : cita.getFechaIntervencion(), cita == null ? null : cita.getHoraInicio(),
             cita == null ? null : cita.getHoraFin(), cita != null && cita.getEstado() == EstadoCita.CANCELADA,
-            profesional, importe);
+            profesional, importe, pago == null ? null : pago.getEstado(),
+            pago == null ? null : pago.getImporteBruto(),
+            pago != null && pago.tieneAdelanto() ? pago.getImporteAdelanto() : null,
+            pago != null && pago.getEstado() == EstadoPago.REEMBOLSADO ? pago.getImporteReembolsado() : null);
     }
 
     // Marca cada paso como hecho, actual, pendiente o detenido según el estado de la solicitud.
@@ -136,7 +147,8 @@ public class FichaSolicitudService {
             case PENDIENTE_REPUESTO -> "Obra en pausa: el técnico espera un repuesto y seguirá cuando lo tenga.";
             case CANCELADO_CLIENTE -> "Cancelaste esta solicitud. La obra no seguirá.";
             case CANCELADO_PRO -> "El profesional canceló esta obra. La obra no seguirá.";
-            case EN_DISPUTA -> "Hay una disputa abierta. Un administrador revisa el caso y el pago sigue retenido.";
+            case EN_DISPUTA -> "Hay una disputa abierta. Un administrador revisa el caso "
+                + "y lo que queda del pago sigue retenido.";
             default -> null;
         };
     }

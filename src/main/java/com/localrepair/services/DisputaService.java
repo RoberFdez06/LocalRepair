@@ -32,7 +32,7 @@ public class DisputaService {
         }
         return new DetalleDisputaDTO(d.idSolicitud(), d.estadoSolicitud(), d.descripcion(),
             limpiarMotivo(idSolicitud, d.motivo()), d.cliente(), d.profesional(), d.importeTotal(), d.comision(),
-            d.estadoPago());
+            d.estadoPago(), d.adelanto());
     }
 
     // PagoService guarda el motivo como "Solicitud 5: texto"; al administrador solo le interesa el texto.
