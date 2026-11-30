@@ -89,3 +89,15 @@ El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al 
 - **Base de datos**: columna nueva `nif` en `usuarios`, de tipo `VARCHAR(15)`, `NULL` y `UNIQUE`. El administrador y las cuentas antiguas quedan sin NIF. Una base ya creada se actualiza una sola vez con `db/actualizaciones/01_usuarios_nif.sql`.
 - **Privacidad, RNF-02**: el anonimizador también tapa el CIF. Tapa los documentos escritos juntos o con guion.
 - **Motivo**: el diseño de la interfaz V-02 pide el campo y el caso límite de registros duplicados del v1 habla de NIF/CIF.
+
+## 9. Verificación simulada de correo y teléfono (30/11/2026)
+
+- **Verificación al crear la cuenta, RF-01, RF-33 y CU-01**: antes de guardar nada se comprueban el correo y el teléfono. La app genera dos códigos distintos de 6 cifras. Uno imita un correo y otro un SMS. No hay envío real.
+- **Sin los dos códigos no hay cuenta**: la regla está en `AuthService`, no solo en la pantalla. El registro tiene dos pasos. Primero se validan todos los datos, también el correo y el NIF repetidos, y se generan los códigos. Después se vuelve a validar todo, se comprueban los códigos y solo entonces se crea la cuenta. Ya no existe ningún método que cree la cuenta sin códigos.
+- **Reglas de los códigos**: se crean con `SecureRandom`. Caducan a los 10 minutos. Hay 3 intentos y después hay que pedir códigos nuevos. Reenviar invalida los anteriores. Si cambia el correo o el teléfono, los códigos ya no sirven.
+- **Solo en memoria**: los códigos no se guardan en la base de datos ni en el log. Tampoco salen al convertir el objeto a texto. Mientras se verifica no se guarda la contraseña en ningún sitio aparte del propio formulario.
+- **Teléfono del técnico**: ahora el técnico también escribe su teléfono al registrarse. Se valida igual que el del cliente. En la pantalla va junto al NIF, como en el diseño V-02. No se muestra en otras pantallas.
+- **Base de datos**: columna nueva `telefono` en `profesionales`, de tipo `VARCHAR(20)` y `NULL`. Los técnicos antiguos quedan sin teléfono y todo sigue funcionando. Una base ya creada se actualiza una sola vez con `db/actualizaciones/02_profesionales_telefono.sql`.
+- **Ventana que imita el correo y el SMS**: enseña los códigos y dice claramente que es una simulación. Se usa al crear la cuenta y al recuperar la contraseña. Sigue el tema claro u oscuro y se maneja con Tab, Enter y Esc.
+- **Cambio en recuperar contraseña, CU-03**: antes la app daba siempre el mismo mensaje. Ahora, si el correo no tiene una cuenta activa, avisa de que no hay cuenta con ese correo y no genera nada. Esto revela si un correo tiene cuenta. Se acepta porque es una demostración. El código se sigue guardando en `logs/correo_simulado.txt`, como pidió el autor, y la pantalla sigue diciendo dónde está ese archivo.
+- **Motivo**: decisión del autor para que la demostración muestre una verificación de cuenta completa sin depender de un servidor de correo ni de SMS.

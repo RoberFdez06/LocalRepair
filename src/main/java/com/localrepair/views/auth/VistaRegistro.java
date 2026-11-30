@@ -1,10 +1,10 @@
 package com.localrepair.views.auth;
 
 import com.localrepair.views.components.Scroll;
-import com.localrepair.controllers.Resultado;
+import com.localrepair.dto.CodigosVerificacionDTO;
 import com.localrepair.dto.RegistroUsuarioDTO;
 import com.localrepair.enums.RolUsuario;
-import com.localrepair.models.Usuario;
+import com.localrepair.views.components.VentanaMensajesSimulados;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.CampoValidado;
@@ -16,6 +16,7 @@ import com.localrepair.views.components.TareaAsync;
 import com.localrepair.views.components.Tema;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.CardLayout;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.GridLayout;
@@ -68,34 +69,71 @@ public class VistaRegistro extends PanelNavegable {
     private final Etiqueta enlaceRecuperar = new Etiqueta("¿Has olvidado la contraseña?", Etiqueta.Estilo.ENLACE);
     private final Etiqueta enlaceRecuperarNif = new Etiqueta("¿Has olvidado la contraseña?", Etiqueta.Estilo.ENLACE);
 
+    // Paso 2: verificación simulada del correo y del teléfono.
+    private static final String PASO_DATOS = "datos";
+    private static final String PASO_VERIFICAR = "verificar";
+    // Ancho de los textos del paso 2. Con la ventana al mínimo de 1000 px caben sin barra horizontal.
+    private static final String HTML_ANCHO = "<html><div style='width:290px'>";
+    private final CardLayout pasos = new CardLayout();
+    private final JPanel contenedorPasos = new JPanel(pasos);
+    private boolean enVerificacion;
+    private boolean ocupado;
+    private final CampoValidado codigoCorreo = new CampoValidado("Código del correo", "6 cifras", false);
+    private final CampoValidado codigoSms = new CampoValidado("Código del SMS", "6 cifras", false);
+    private final Etiqueta textoEnvio = Etiqueta.tenue(" ");
+    private final Etiqueta errorVerificacion = new Etiqueta(" ", Etiqueta.Estilo.PEQUENA);
+    private final Etiqueta enlaceVerMensajes = new Etiqueta("Ver otra vez el correo y el SMS", Etiqueta.Estilo.ENLACE);
+    private final JButton btnVerificar = new JButton("Verificar y crear cuenta");
+    private final JButton btnReenviar = new JButton("Reenviar códigos");
+    private final JButton btnVolverDatos = new JButton("Volver");
+
     public VistaRegistro(ContextoApp contexto, Runnable volver, Consumer<String> alRegistrar,
                          Consumer<String> irRecuperar) {
         this.contexto = contexto;
         this.alRegistrar = alRegistrar;
         setLayout(new BorderLayout());
+        // Al salir de la pantalla se cierra la ventana de mensajes simulados.
+        Runnable salir = () -> {
+            VentanaMensajesSimulados.cerrar();
+            volver.run();
+        };
         // Cada enlace solo se ve cuando su dato ya tiene cuenta; al cambiar el dato se oculta.
         enlaceRecuperar.setVisible(false);
-        VistaLogin.hacerEnlace(enlaceRecuperar, () -> irRecuperar.accept(email.getTexto().trim()));
+        VistaLogin.hacerEnlace(enlaceRecuperar, () -> {
+            VentanaMensajesSimulados.cerrar();
+            irRecuperar.accept(email.getTexto().trim());
+        });
         ocultarAlEscribir(email, enlaceRecuperar);
         // Con el NIF repetido no se sabe qué correo tiene la cuenta, así que no se rellena.
         enlaceRecuperarNif.setVisible(false);
-        VistaLogin.hacerEnlace(enlaceRecuperarNif, () -> irRecuperar.accept(""));
+        VistaLogin.hacerEnlace(enlaceRecuperarNif, () -> {
+            VentanaMensajesSimulados.cerrar();
+            irRecuperar.accept("");
+        });
         ocultarAlEscribir(nif, enlaceRecuperarNif);
 
         JPanel dividido = new JPanel(new GridLayout(1, 2));
         dividido.add(crearPanelIzquierdo());
-        dividido.add(crearPanelDerecho(volver));
+        dividido.add(crearPanelDerecho(salir));
         add(dividido, BorderLayout.CENTER);
         mostrarRol(RolUsuario.CLIENTE);
 
-        // Enter en el ultimo campo envia; Esc vuelve (RNF-13).
-        password.alEnter(this::crearCuenta);
-        codigoPostal.alEnter(this::crearCuenta);
+        // Enter en el ultimo campo envia. Esc vuelve: desde la verificación, a los datos (RNF-13).
+        enterComo(password, btnCrear, this::crearCuenta);
+        enterComo(codigoPostal, btnCrear, this::crearCuenta);
+        enterComo(codigoSms, btnVerificar, this::verificar);
         getInputMap(WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "volver");
         getActionMap().put("volver", new javax.swing.AbstractAction() {
             @Override
             public void actionPerformed(java.awt.event.ActionEvent e) {
-                volver.run();
+                if (ocupado) {
+                    return;
+                }
+                if (enVerificacion) {
+                    volverADatos();
+                } else {
+                    salir.run();
+                }
             }
         });
     }
@@ -121,10 +159,7 @@ public class VistaRegistro extends PanelNavegable {
 
     @Override
     public void alMostrarse(Object parametro) {
-        var raiz = SwingUtilities.getRootPane(this);
-        if (raiz != null) {
-            raiz.setDefaultButton(btnCrear);
-        }
+        volverADatos();
         nombre.getCampo().requestFocusInWindow();
     }
 
@@ -294,13 +329,100 @@ public class VistaRegistro extends PanelNavegable {
         form.add(alineado(botones));
         form.add(Box.createVerticalGlue());
 
-        JScrollPane scroll = new JScrollPane(form);
+        contenedorPasos.setOpaque(false);
+        contenedorPasos.add(conScroll(form), PASO_DATOS);
+        contenedorPasos.add(conScroll(crearPasoVerificar()), PASO_VERIFICAR);
+        derecho.add(contenedorPasos, BorderLayout.CENTER);
+        return derecho;
+    }
+
+    private static JScrollPane conScroll(JComponent contenido) {
+        JScrollPane scroll = new JScrollPane(contenido);
         Scroll.configurar(scroll);
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
-        derecho.add(scroll, BorderLayout.CENTER);
-        return derecho;
+        return scroll;
+    }
+
+    // ---- Paso 2: verificar correo y teléfono ----
+
+    private JComponent crearPasoVerificar() {
+        JPanel p = new JPanel();
+        p.setOpaque(false);
+        p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
+        p.setBorder(BorderFactory.createEmptyBorder(8, 48, 24, 48));
+        p.add(Box.createVerticalGlue());
+        p.add(alineado(new Etiqueta("Verifica tu correo y tu teléfono", Etiqueta.Estilo.TITULO)));
+        p.add(Box.createVerticalStrut(6));
+        p.add(alineado(textoEnvio));
+        p.add(Box.createVerticalStrut(4));
+        p.add(alineado(Etiqueta.tenue(HTML_ANCHO + "Es una simulación. No llega nada de verdad. "
+            + "Los dos mensajes salen en una ventana aparte. Lo que has escrito no se pierde si vuelves "
+            + "atrás.</div></html>")));
+        p.add(Box.createVerticalStrut(14));
+        p.add(alineado(fila(codigoCorreo, codigoSms)));
+        errorVerificacion.setForeground(Tema.rojoUrgencia());
+        p.add(alineado(errorVerificacion));
+        p.add(Box.createVerticalStrut(4));
+        VistaLogin.hacerEnlace(enlaceVerMensajes, VentanaMensajesSimulados::volverAMostrar);
+        p.add(alineado(enlaceVerMensajes));
+        p.add(Box.createVerticalStrut(16));
+
+        // Dos filas de botones: en una sola no caben a lo ancho y saldría barra horizontal.
+        btnVolverDatos.addActionListener(e -> volverADatos());
+        btnVerificar.putClientProperty("JButton.buttonType", "default");
+        btnVerificar.addActionListener(e -> verificar());
+        JPanel botones = new JPanel(new BorderLayout(10, 0));
+        botones.setOpaque(false);
+        botones.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        botones.add(btnVolverDatos, BorderLayout.WEST);
+        botones.add(btnVerificar, BorderLayout.CENTER);
+        p.add(alineado(botones));
+        p.add(Box.createVerticalStrut(10));
+        btnReenviar.addActionListener(e -> pedirCodigos("Reenviando códigos..."));
+        JPanel filaReenviar = new JPanel(new BorderLayout());
+        filaReenviar.setOpaque(false);
+        filaReenviar.add(Etiqueta.tenue("¿No te sirven los códigos?"), BorderLayout.CENTER);
+        filaReenviar.add(btnReenviar, BorderLayout.EAST);
+        p.add(alineado(filaReenviar));
+        p.add(Box.createVerticalGlue());
+        return p;
+    }
+
+    /** Vuelve al formulario sin borrar nada. Al pulsar otra vez "Crear cuenta" se piden códigos nuevos. */
+    private void volverADatos() {
+        enVerificacion = false;
+        VentanaMensajesSimulados.cerrar();
+        pasos.show(contenedorPasos, PASO_DATOS);
+        var raiz = SwingUtilities.getRootPane(this);
+        if (raiz != null) {
+            raiz.setDefaultButton(btnCrear);
+        }
+        btnCrear.requestFocusInWindow();
+    }
+
+    private void mostrarVerificacion(CodigosVerificacionDTO codigos) {
+        enVerificacion = true;
+        codigoCorreo.setTexto("");
+        codigoSms.setTexto("");
+        codigoCorreo.limpiar();
+        codigoSms.limpiar();
+        errorVerificacion.setText(" ");
+        textoEnvio.setText(HTML_ANCHO + "Hemos enviado un código a " + codigos.email()
+            + " y otro por SMS al " + codigos.telefono() + ". Caducan en " + codigos.minutosValidez()
+            + " minutos.</div></html>");
+        alineado(textoEnvio); // recalcula el alto para que no se corte el texto
+        alineado(errorVerificacion);
+        pasos.show(contenedorPasos, PASO_VERIFICAR);
+        var raiz = SwingUtilities.getRootPane(this);
+        if (raiz != null) {
+            raiz.setDefaultButton(btnVerificar);
+        }
+        // El foco queda en el primer código. Al cerrar la ventana simulada vuelve aquí.
+        codigoCorreo.getCampo().requestFocusInWindow();
+        VentanaMensajesSimulados.mostrarRegistro(this, codigos.email(), codigos.codigoCorreo(),
+            codigos.telefono(), codigos.codigoSms(), codigos.minutosValidez());
     }
 
     private static JPanel fila(JComponent a, JComponent b) {
@@ -327,15 +449,9 @@ public class VistaRegistro extends PanelNavegable {
         return pestanaProfesional.isSelected() ? RolUsuario.PROFESIONAL : RolUsuario.CLIENTE;
     }
 
-    /** El telefono solo se guarda para clientes y la tarifa, radio y codigo postal solo para profesionales. */
+    /** Los dos roles dan teléfono. Tarifa, radio y código postal solo se piden a los profesionales. */
     private void mostrarRol(RolUsuario rol) {
         boolean pro = rol == RolUsuario.PROFESIONAL;
-        // Se quita de la fila, no solo se oculta, para que el NIF ocupe todo el ancho.
-        if (pro) {
-            filaNif.remove(telefono);
-        } else {
-            filaNif.add(telefono);
-        }
         zonaProfesional.setVisible(pro);
         limpiarAvisos();
         revalidate();
@@ -356,8 +472,130 @@ public class VistaRegistro extends PanelNavegable {
 
     // ---- Envio ----
 
+    // Paso 1: comprueba el formulario y pide los códigos. La cuenta aún no se crea.
     private void crearCuenta() {
+        if (ocupado) {
+            return;
+        }
         limpiarAvisos();
+        pedirCodigos("Comprobando tus datos...");
+    }
+
+    // El servicio vuelve a validar todo antes de generar códigos, también correo y NIF repetidos.
+    // Pedirlos otra vez sirve para reenviar: los anteriores dejan de valer.
+    private void pedirCodigos(String mensajeCarga) {
+        if (ocupado) {
+            return;
+        }
+        RegistroUsuarioDTO dto = leerFormulario();
+        if (dto == null) {
+            if (enVerificacion) {
+                volverADatos();
+            }
+            return;
+        }
+        ponerOcupado(true);
+        TareaAsync.ejecutar(this, mensajeCarga, () -> contexto.auth().pedirCodigosRegistro(dto), r -> {
+            ponerOcupado(false);
+            if (r.ok()) {
+                mostrarVerificacion(r.valor());
+            } else {
+                volverADatos();
+                resaltarFallo(r.mensaje(), r.camposInvalidos());
+            }
+        });
+    }
+
+    // Paso 2: crea la cuenta si los dos códigos son correctos. Los datos se leen otra vez del formulario,
+    // así la contraseña solo vive en su campo y no se guarda en ningún otro sitio.
+    private void verificar() {
+        if (ocupado) {
+            return;
+        }
+        codigoCorreo.limpiar();
+        codigoSms.limpiar();
+        errorVerificacion.setText(" ");
+        RegistroUsuarioDTO dto = leerFormulario();
+        if (dto == null) {
+            volverADatos();
+            return;
+        }
+        String correoTecleado = codigoCorreo.getTexto().trim();
+        String smsTecleado = codigoSms.getTexto().trim();
+        ponerOcupado(true);
+        TareaAsync.ejecutar(this, "Creando tu cuenta...",
+            () -> contexto.auth().confirmarRegistro(dto, correoTecleado, smsTecleado), r -> {
+                ponerOcupado(false);
+                if (r.ok()) {
+                    VentanaMensajesSimulados.cerrar();
+                    password.setTexto("");
+                    codigoCorreo.setTexto("");
+                    codigoSms.setTexto("");
+                    enVerificacion = false;
+                    String mensaje = "Cuenta creada. Ya puedes iniciar sesión.";
+                    if (dto.rol() == RolUsuario.PROFESIONAL) {
+                        mensaje += "\nAntes de poder ofertar, pide una acreditación en \"Mi perfil\"."
+                            + "\nUn administrador tiene que validarla.";
+                    }
+                    Dialogos.exito(this, mensaje);
+                    alRegistrar.accept(dto.email());
+                } else if (esFalloDeCodigos(r.camposInvalidos())) {
+                    marcarFalloCodigos(r.mensaje(), r.camposInvalidos());
+                } else {
+                    // Un dato dejó de ser válido, por ejemplo el correo ya tiene cuenta. Se corrige en el formulario.
+                    volverADatos();
+                    resaltarFallo(r.mensaje(), r.camposInvalidos());
+                }
+            });
+    }
+
+    // Mientras hay una petición en marcha no se puede lanzar otra. Así no salen dos tandas de códigos
+    // ni dos intentos a la vez. Fuera de una petición los cuatro botones están siempre activos.
+    private void ponerOcupado(boolean valor) {
+        ocupado = valor;
+        for (JButton b : new JButton[] {btnCrear, btnReenviar, btnVerificar, btnVolverDatos}) {
+            b.setEnabled(!valor);
+        }
+    }
+
+    // Enter en un campo solo actúa si el botón de esa acción está activo.
+    private static void enterComo(CampoValidado campo, JButton boton, Runnable accion) {
+        campo.alEnter(() -> {
+            if (boton.isEnabled()) {
+                accion.run();
+            }
+        });
+    }
+
+    // El servicio marca con estos nombres los fallos de la verificación.
+    private static boolean esFalloDeCodigos(List<String> campos) {
+        return campos.contains("codigoCorreo") || campos.contains("codigoSms") || campos.contains("verificacion");
+    }
+
+    private void marcarFalloCodigos(String mensaje, List<String> campos) {
+        boolean correo = campos.contains("codigoCorreo");
+        boolean sms = campos.contains("codigoSms");
+        if (correo) {
+            codigoCorreo.marcarError(" ");
+        }
+        if (sms) {
+            codigoSms.marcarError(" ");
+        }
+        errorVerificacion.setForeground(Tema.rojoUrgencia());
+        errorVerificacion.setText(HTML_ANCHO + mensaje + "</div></html>");
+        alineado(errorVerificacion);
+        // "verificacion" quiere decir que estos códigos ya no sirven y hay que pedir otros.
+        if (campos.contains("verificacion")) {
+            btnReenviar.requestFocusInWindow();
+        } else if (correo) {
+            codigoCorreo.getCampo().requestFocusInWindow();
+        } else {
+            codigoSms.getCampo().requestFocusInWindow();
+        }
+    }
+
+    // Devuelve null y marca en rojo lo que falte si el formulario no está completo.
+    private RegistroUsuarioDTO leerFormulario() {
         RolUsuario rol = rolElegido();
         List<String> faltan = new ArrayList<>();
         exigir(nombre, "Introduce tu nombre.", faltan);
@@ -372,38 +610,20 @@ public class VistaRegistro extends PanelNavegable {
             password.marcarError("La contraseña debe tener al menos " + MIN_PASSWORD + " caracteres.");
             faltan.add("password");
         }
+        exigir(telefono, "Introduce tu teléfono.", faltan);
         BigDecimal tarifaNum = null;
         Integer radioNum = null;
-        if (rol == RolUsuario.CLIENTE) {
-            exigir(telefono, "Introduce tu teléfono.", faltan);
-        } else {
+        if (rol == RolUsuario.PROFESIONAL) {
             tarifaNum = leerDecimal(tarifa, faltan);
             radioNum = leerEntero(radio, faltan);
             exigir(codigoPostal, "Introduce el código postal.", faltan);
         }
         if (!faltan.isEmpty()) {
-            return;
+            return null;
         }
-        RegistroUsuarioDTO dto = new RegistroUsuarioDTO(nombre.getTexto().trim(), apellidos.getTexto().trim(),
-            email.getTexto().trim(), nif.getTexto(), password.getTexto(), rol,
-            rol == RolUsuario.CLIENTE ? telefono.getTexto().trim() : null, null,
+        return new RegistroUsuarioDTO(nombre.getTexto().trim(), apellidos.getTexto().trim(),
+            email.getTexto().trim(), nif.getTexto(), password.getTexto(), rol, telefono.getTexto().trim(), null,
             tarifaNum, radioNum, rol == RolUsuario.PROFESIONAL ? codigoPostal.getTexto().trim() : null);
-        btnCrear.setEnabled(false);
-        TareaAsync.ejecutar(this, "Creando tu cuenta...", () -> contexto.auth().registrar(dto), r -> {
-            btnCrear.setEnabled(true);
-            if (r.ok()) {
-                password.setTexto("");
-                String mensaje = "Cuenta creada. Ya puedes iniciar sesión.";
-                if (dto.rol() == RolUsuario.PROFESIONAL) {
-                    mensaje += "\nAntes de poder ofertar, pide una acreditación en \"Mi perfil\"."
-                        + "\nUn administrador tiene que validarla.";
-                }
-                Dialogos.exito(this, mensaje);
-                alRegistrar.accept(dto.email());
-            } else {
-                resaltarFallo(r);
-            }
-        });
     }
 
     private static void exigir(CampoValidado campo, String mensaje, List<String> faltan) {
@@ -434,9 +654,9 @@ public class VistaRegistro extends PanelNavegable {
     }
 
     /** Marca los campos que el controlador devuelve como invalidos; si no hay ninguno, muestra un dialogo. */
-    private void resaltarFallo(Resultado<Usuario> r) {
+    private void resaltarFallo(String texto, List<String> camposInvalidos) {
         boolean marcado = false;
-        String mensaje = r.mensaje() == null ? "" : r.mensaje();
+        String mensaje = texto == null ? "" : texto;
         // El NIF repetido va primero: su mensaje también empieza por "Ya existe una cuenta".
         if (mensaje.toLowerCase(Locale.ROOT).contains("ya existe una cuenta con ese nif")) {
             // Texto corto porque el campo ocupa media fila; el enlace de debajo propone recuperar la contraseña.
@@ -450,7 +670,7 @@ public class VistaRegistro extends PanelNavegable {
             return;
         }
         List<String> pistas = new ArrayList<>();
-        r.camposInvalidos().forEach(c -> pistas.add(c.toLowerCase(Locale.ROOT)));
+        camposInvalidos.forEach(c -> pistas.add(c.toLowerCase(Locale.ROOT)));
         pistas.add(mensaje.toLowerCase(Locale.ROOT));
         marcado |= marcarSi(nombre, pistas, "nombre", mensaje, "apellidos");
         marcado |= marcarSi(apellidos, pistas, "apellidos", mensaje, null);

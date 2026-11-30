@@ -26,8 +26,8 @@ public class ProfesionalDAOJdbc implements ProfesionalDAO {
 
     private static final String SELECT_PROFESIONAL =
         "SELECT u.id_usuario, u.nombre, u.apellidos, u.email, u.nif, u.password_hash, u.rol, u.fecha_registro, "
-        + "u.activo, p.tarifa_hora_base, p.radio_cobertura_km, p.codigo_postal_base, p.puntuacion_media, "
-        + "p.estado_cuenta, p.cancelaciones_semana "
+        + "u.activo, p.tarifa_hora_base, p.radio_cobertura_km, p.codigo_postal_base, p.telefono, "
+        + "p.puntuacion_media, p.estado_cuenta, p.cancelaciones_semana "
         + "FROM profesionales p JOIN usuarios u ON u.id_usuario = p.id_profesional ";
 
     public ProfesionalDAOJdbc() {
@@ -45,12 +45,13 @@ public class ProfesionalDAOJdbc implements ProfesionalDAO {
     @Override
     public void insertar(Profesional profesional, Connection conn) {
         String sql = "INSERT INTO profesionales (id_profesional, tarifa_hora_base, radio_cobertura_km, "
-            + "codigo_postal_base) VALUES (?, ?, ?, ?)";
+            + "codigo_postal_base, telefono) VALUES (?, ?, ?, ?, ?)";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, profesional.getIdUsuario());
             ps.setBigDecimal(2, profesional.getTarifaHoraBase());
             ps.setInt(3, profesional.getRadioCoberturaKm());
             ps.setString(4, profesional.getCodigoPostalBase());
+            ps.setString(5, profesional.getTelefono());
             ps.executeUpdate();
         } catch (SQLException e) {
             throw error("No se pudo guardar el profesional.", e);
@@ -262,6 +263,7 @@ public class ProfesionalDAOJdbc implements ProfesionalDAO {
         p.setTarifaHoraBase(JdbcUtils.getBigDecimal(rs, "tarifa_hora_base"));
         p.setRadioCoberturaKm(rs.getInt("radio_cobertura_km"));
         p.setCodigoPostalBase(rs.getString("codigo_postal_base"));
+        p.setTelefono(rs.getString("telefono"));
         p.setPuntuacionMedia(JdbcUtils.getBigDecimal(rs, "puntuacion_media"));
         p.setEstadoCuenta(EstadoCuenta.valueOf(rs.getString("estado_cuenta")));
         p.setCancelacionesSemana(rs.getInt("cancelaciones_semana"));

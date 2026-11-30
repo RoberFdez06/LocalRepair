@@ -3,6 +3,7 @@ package com.localrepair.util;
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.localrepair.config.Database;
 import com.localrepair.config.LoggerConfig;
+import com.localrepair.dto.CodigosVerificacionDTO;
 import com.localrepair.dto.RegistroUsuarioDTO;
 import com.localrepair.enums.EstadoValidacion;
 import com.localrepair.enums.NivelUrgencia;
@@ -59,16 +60,16 @@ public final class DatosDemo {
         int idAdmin = crearAdmin(usuarioDAO);
 
         // Los NIF son inventados, con la letra o el dígito de control correctos.
-        Usuario roberto = auth.registrar(cliente("Roberto", "Fernández Ruiz", "cliente@localrepair.es",
+        Usuario roberto = registrar(auth, cliente("Roberto", "Fernández Ruiz", "cliente@localrepair.es",
             "11111111H", "600111222"));
-        Usuario ana = auth.registrar(cliente("Ana", "Torres Gil", "cliente2@localrepair.es",
+        Usuario ana = registrar(auth, cliente("Ana", "Torres Gil", "cliente2@localrepair.es",
             "22222222J", "600333444"));
-        Usuario juan = auth.registrar(profesional("Juan", "Pérez Soto", "profesional@localrepair.es",
-            "33333333P", "35.00", 25, "41749"));
-        Usuario manuel = auth.registrar(profesional("Manuel", "Gómez Lara", "profesional2@localrepair.es",
-            "X1234567L", "40.00", 25, "41740"));
-        Usuario sofia = auth.registrar(profesional("Sofía", "Ruiz Mena", "profesional3@localrepair.es",
-            "B12345674", "38.00", 30, "41710"));
+        Usuario juan = registrar(auth, profesional("Juan", "Pérez Soto", "profesional@localrepair.es",
+            "33333333P", "611222333", "35.00", 25, "41749"));
+        Usuario manuel = registrar(auth, profesional("Manuel", "Gómez Lara", "profesional2@localrepair.es",
+            "X1234567L", "622333444", "40.00", 25, "41740"));
+        Usuario sofia = registrar(auth, profesional("Sofía", "Ruiz Mena", "profesional3@localrepair.es",
+            "B12345674", "633444555", "38.00", 30, "41710"));
 
         // Las acreditaciones se aprueban con el administrador de demo.
         acreditar(acreditacionDAO, categoriaDAO, juan.getIdUsuario(), "Fontanería", "FON-0001", idAdmin);
@@ -109,9 +110,16 @@ public final class DatosDemo {
     }
 
     private static RegistroUsuarioDTO profesional(String nombre, String apellidos, String email, String nif,
-                                                  String tarifa, int radio, String codigoPostal) {
-        return new RegistroUsuarioDTO(nombre, apellidos, email, nif, CLAVE_DEMO, RolUsuario.PROFESIONAL, null, null,
-            new BigDecimal(tarifa), radio, codigoPostal);
+                                                  String telefono, String tarifa, int radio, String codigoPostal) {
+        return new RegistroUsuarioDTO(nombre, apellidos, email, nif, CLAVE_DEMO, RolUsuario.PROFESIONAL, telefono,
+            null, new BigDecimal(tarifa), radio, codigoPostal);
+    }
+
+    // Sigue los dos pasos del registro normal. Usa los códigos simulados que devuelve el primer paso,
+    // así las cuentas de demo pasan por las mismas reglas que cualquier otra.
+    private static Usuario registrar(AuthService auth, RegistroUsuarioDTO dto) {
+        CodigosVerificacionDTO codigos = auth.iniciarRegistro(dto);
+        return auth.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms());
     }
 
     private static void acreditar(AcreditacionDAO dao, CategoriaDAO categoriaDAO, int idProfesional,

@@ -2,6 +2,7 @@ package com.localrepair.services;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.localrepair.config.LoggerConfig;
+import com.localrepair.dto.CodigoRecuperacionDTO;
 import com.localrepair.exceptions.LocalRepairException;
 import com.localrepair.exceptions.ValidationException;
 import com.localrepair.models.TokenRecuperacion;
@@ -17,6 +18,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -25,12 +27,11 @@ import java.util.logging.Logger;
 public class RecuperacionService {
     private static final Logger LOG = LoggerConfig.getLogger(RecuperacionService.class);
 
-    static final String MENSAJE_SOLICITUD =
-        "Si el correo está registrado, recibirás un mensaje con las instrucciones para restablecer la contraseña.";
+    static final String MSG_SIN_CUENTA = "No hay ninguna cuenta activa con ese correo.";
+    static final int MINUTOS_VALIDEZ = 30;
     private static final String MSG_TOKEN_INVALIDO = "El código no es válido o ha caducado.";
     private static final String ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
     private static final int LONGITUD_TOKEN = 8;
-    private static final int MINUTOS_VALIDEZ = 30;
     private static final int COSTE_BCRYPT_TOKEN = 10;
     private static final Path CORREO_SIMULADO = Path.of("logs", "correo_simulado.txt");
 
@@ -47,25 +48,27 @@ public class RecuperacionService {
         this.tokenDAO = tokenDAO;
     }
 
-    // Siempre devuelve el mismo mensaje exista o no el correo, para no revelar qué cuentas existen.
-    public String solicitarRecuperacion(String email) {
+    // Si el correo no tiene cuenta activa se avisa y no se genera nada. Esto revela si un correo
+    // tiene cuenta. Se acepta porque es una demostración (ver CAMBIOS_V2.md, sección 9).
+    // Devuelve el código para enseñarlo en la ventana que imita el correo.
+    public CodigoRecuperacionDTO solicitarRecuperacion(String email) {
         if (email == null || email.isBlank()) {
             throw new ValidationException("Introduce tu correo electrónico.");
         }
         Usuario usuario = usuarioDAO.buscarPorEmail(email.trim().toLowerCase()).orElse(null);
-        if (usuario != null && usuario.isActivo()) {
-            String token = generarToken();
-            TokenRecuperacion t = new TokenRecuperacion();
-            t.setIdUsuario(usuario.getIdUsuario());
-            t.setTokenHash(BCrypt.withDefaults().hashToString(COSTE_BCRYPT_TOKEN, token.toCharArray()));
-            t.setFechaExpiracion(LocalDateTime.now().plusMinutes(MINUTOS_VALIDEZ));
-            tokenDAO.insertar(t);
-            enviarCorreoSimulado(usuario.getEmail(), token);
-            LOG.info("Token de recuperación generado para usuario id " + usuario.getIdUsuario());
-        } else {
+        if (usuario == null || !usuario.isActivo()) {
             LOG.info("Recuperación solicitada para un correo no registrado o inactivo");
+            throw new ValidationException(MSG_SIN_CUENTA, List.of("correo"));
         }
-        return MENSAJE_SOLICITUD;
+        String token = generarToken();
+        TokenRecuperacion t = new TokenRecuperacion();
+        t.setIdUsuario(usuario.getIdUsuario());
+        t.setTokenHash(BCrypt.withDefaults().hashToString(COSTE_BCRYPT_TOKEN, token.toCharArray()));
+        t.setFechaExpiracion(LocalDateTime.now().plusMinutes(MINUTOS_VALIDEZ));
+        tokenDAO.insertar(t);
+        enviarCorreoSimulado(usuario.getEmail(), token);
+        LOG.info("Token de recuperación generado para usuario id " + usuario.getIdUsuario());
+        return new CodigoRecuperacionDTO(usuario.getEmail(), token, MINUTOS_VALIDEZ);
     }
 
     public void restablecer(String email, String token, String nuevaPassword) {

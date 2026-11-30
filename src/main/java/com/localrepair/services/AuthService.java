@@ -2,6 +2,7 @@ package com.localrepair.services;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
 import com.localrepair.config.LoggerConfig;
+import com.localrepair.dto.CodigosVerificacionDTO;
 import com.localrepair.dto.RegistroUsuarioDTO;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.enums.RolUsuario;
@@ -27,7 +28,8 @@ import java.sql.Connection;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-// Registro, inicio y cierre de sesión (RF-01, RF-02, CU-01, CU-02). Contraseñas siempre con BCrypt (RNF-01).
+// Registro con verificación simulada, inicio y cierre de sesión (RF-01, RF-02, RF-33, CU-01, CU-02).
+// Contraseñas siempre con BCrypt (RNF-01).
 public class AuthService {
     private static final Logger LOG = LoggerConfig.getLogger(AuthService.class);
 
@@ -49,19 +51,47 @@ public class AuthService {
     private final UsuarioDAO usuarioDAO;
     private final ClienteDAO clienteDAO;
     private final ProfesionalDAO profesionalDAO;
+    private final VerificacionService verificacion;
+
+    // Datos ya validados y normalizados que se repiten en los dos pasos del registro.
+    private record DatosRegistro(String email, String nif, String telefono) {
+    }
 
     public AuthService() {
         this(new UsuarioDAOJdbc(), new ClienteDAOJdbc(), new ProfesionalDAOJdbc());
     }
 
     public AuthService(UsuarioDAO usuarioDAO, ClienteDAO clienteDAO, ProfesionalDAO profesionalDAO) {
+        this(usuarioDAO, clienteDAO, profesionalDAO, new VerificacionService());
+    }
+
+    public AuthService(UsuarioDAO usuarioDAO, ClienteDAO clienteDAO, ProfesionalDAO profesionalDAO,
+                       VerificacionService verificacion) {
         this.usuarioDAO = usuarioDAO;
         this.clienteDAO = clienteDAO;
         this.profesionalDAO = profesionalDAO;
+        this.verificacion = verificacion;
     }
 
+    // Paso 1 del registro. Valida todo, incluido correo y NIF repetidos, y genera los dos códigos
+    // simulados. No inserta nada. Llamarlo otra vez sirve para reenviar: los códigos viejos dejan de valer.
     // Público: aún no hay sesión. El rol ADMINISTRADOR no se puede crear desde aquí.
-    public Usuario registrar(RegistroUsuarioDTO dto) {
+    public CodigosVerificacionDTO iniciarRegistro(RegistroUsuarioDTO dto) {
+        DatosRegistro datos = validarRegistro(dto);
+        return verificacion.generar(datos.email(), datos.telefono());
+    }
+
+    // Paso 2 del registro. Vuelve a validar, comprueba los dos códigos y solo entonces crea la cuenta.
+    // Es la única forma de crear una cuenta de cliente o profesional.
+    public Usuario confirmarRegistro(RegistroUsuarioDTO dto, String codigoCorreo, String codigoSms) {
+        DatosRegistro datos = validarRegistro(dto);
+        verificacion.comprobar(datos.email(), datos.telefono(), codigoCorreo, codigoSms);
+        Usuario usuario = crearCuenta(dto, datos);
+        verificacion.descartar();
+        return usuario;
+    }
+
+    private DatosRegistro validarRegistro(RegistroUsuarioDTO dto) {
         if (dto == null) {
             throw new ValidationException("Faltan los datos del registro.");
         }
@@ -78,11 +108,12 @@ public class AuthService {
         if (dto.rol() != RolUsuario.CLIENTE && dto.rol() != RolUsuario.PROFESIONAL) {
             throw new ValidationException("Solo se puede registrar un cliente o un profesional.");
         }
+        // Cliente y profesional dan teléfono. Recibe el código del SMS simulado.
+        Validador.exigirNoVacio("teléfono", dto.telefono());
+        if (!Validador.esTelefonoValido(dto.telefono())) {
+            throw new ValidationException("El teléfono solo puede tener números (9 a 15 dígitos).");
+        }
         if (dto.rol() == RolUsuario.CLIENTE) {
-            Validador.exigirNoVacio("teléfono", dto.telefono());
-            if (!Validador.esTelefonoValido(dto.telefono())) {
-                throw new ValidationException("El teléfono solo puede tener números (9 a 15 dígitos).");
-            }
             // La dirección principal es opcional, pero si viene no puede pasar de VARCHAR(255).
             if (dto.direccionPrincipal() != null && dto.direccionPrincipal().trim().length() > DIRECCION_MAX) {
                 throw new ValidationException("El campo \"dirección principal\" admite como máximo "
@@ -103,11 +134,16 @@ public class AuthService {
         if (usuarioDAO.existeNif(nif)) {
             throw new DuplicateKeyException(MSG_NIF_DUPLICADO);
         }
+        return new DatosRegistro(email, nif, dto.telefono().replace(" ", "").trim());
+    }
 
+    // Guarda la cuenta. Solo se llama desde confirmarRegistro, con los códigos ya comprobados.
+    private Usuario crearCuenta(RegistroUsuarioDTO dto, DatosRegistro datos) {
+        String nif = datos.nif();
         Usuario usuario;
         if (dto.rol() == RolUsuario.CLIENTE) {
             Cliente cliente = new Cliente();
-            cliente.setTelefono(dto.telefono().replace(" ", "").trim());
+            cliente.setTelefono(datos.telefono());
             cliente.setDireccionPrincipal(dto.direccionPrincipal());
             usuario = cliente;
         } else {
@@ -115,11 +151,12 @@ public class AuthService {
             p.setTarifaHoraBase(dto.tarifaHoraBase());
             p.setRadioCoberturaKm(dto.radioCoberturaKm());
             p.setCodigoPostalBase(dto.codigoPostalBase().trim());
+            p.setTelefono(datos.telefono());
             usuario = p;
         }
         usuario.setNombre(dto.nombre().trim());
         usuario.setApellidos(dto.apellidos().trim());
-        usuario.setEmail(email);
+        usuario.setEmail(datos.email());
         usuario.setNif(nif);
         usuario.setPasswordHash(BCrypt.withDefaults().hashToString(COSTE_BCRYPT, dto.password().toCharArray()));
         usuario.setRol(dto.rol());

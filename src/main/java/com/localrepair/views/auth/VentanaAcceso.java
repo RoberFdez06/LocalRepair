@@ -4,6 +4,7 @@ import com.localrepair.models.Usuario;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.Iconos;
+import com.localrepair.views.components.VentanaMensajesSimulados;
 import java.awt.CardLayout;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
@@ -54,6 +55,9 @@ public class VentanaAcceso extends JFrame {
 
     /** Muestra una de las tres vistas. El parametro es un correo opcional para rellenar. */
     public void mostrar(String clave, Object parametro) {
+        // Al cambiar de pantalla no queda abierta la ventana del correo y el SMS simulados.
+        // Se abre después, en la respuesta de la petición, así que cerrarla aquí no la rompe.
+        VentanaMensajesSimulados.cerrar();
         cartas.show(zona, clave);
         PanelNavegable p = switch (clave) {
             case REGISTRO -> registro;

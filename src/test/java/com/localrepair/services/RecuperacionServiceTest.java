@@ -9,6 +9,7 @@ import java.time.LocalDateTime;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import at.favre.lib.crypto.bcrypt.BCrypt;
+import com.localrepair.dto.CodigoRecuperacionDTO;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.ValidationException;
 import com.localrepair.models.TokenRecuperacion;
@@ -116,15 +117,29 @@ class RecuperacionServiceTest {
     }
 
     @Test
-    void solicitarConCorreoInexistenteOInactivoNoCreaTokenYDaElMismoMensaje() {
+    void solicitarConCorreoInexistenteOInactivoAvisaYNoCreaToken() {
         usuario.setActivo(false);
 
-        String inactivo = service.solicitarRecuperacion(EMAIL);
-        String inexistente = service.solicitarRecuperacion("nadie@test.com");
+        ValidationException inactivo = assertThrows(ValidationException.class,
+            () -> service.solicitarRecuperacion(EMAIL));
+        ValidationException inexistente = assertThrows(ValidationException.class,
+            () -> service.solicitarRecuperacion("nadie@test.com"));
 
-        assertEquals(RecuperacionService.MENSAJE_SOLICITUD, inactivo);
-        assertEquals(inactivo, inexistente);
+        assertEquals(RecuperacionService.MSG_SIN_CUENTA, inactivo.getMessage());
+        assertEquals(inactivo.getMessage(), inexistente.getMessage());
+        assertEquals(java.util.List.of("correo"), inexistente.getCampos());
         assertTrue(tokenDAO.filas.isEmpty());
+    }
+
+    @Test
+    void elCodigoDevueltoSirveParaRestablecerYNoSaleEnTexto() {
+        CodigoRecuperacionDTO enviado = service.solicitarRecuperacion(" ANA@test.com ");
+
+        assertEquals(EMAIL, enviado.email());
+        assertEquals(RecuperacionService.MINUTOS_VALIDEZ, enviado.minutosValidez());
+        assertFalse(enviado.toString().contains(enviado.codigo()));
+        service.restablecer(EMAIL, enviado.codigo(), "NuevaClave1");
+        assertTrue(tokenDAO.filas.get(0).isUsado());
     }
 
     @Test

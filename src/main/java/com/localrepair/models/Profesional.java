@@ -8,6 +8,8 @@ public class Profesional extends Usuario {
     private BigDecimal tarifaHoraBase;
     private int radioCoberturaKm;
     private String codigoPostalBase;
+    // Puede ser null en cuentas creadas antes de pedirlo en el registro.
+    private String telefono;
     private BigDecimal puntuacionMedia = BigDecimal.ZERO;
     private EstadoCuenta estadoCuenta = EstadoCuenta.ACTIVO;
     private int cancelacionesSemana;
@@ -42,6 +44,14 @@ public class Profesional extends Usuario {
 
     public void setCodigoPostalBase(String codigoPostalBase) {
         this.codigoPostalBase = codigoPostalBase;
+    }
+
+    public String getTelefono() {
+        return telefono;
+    }
+
+    public void setTelefono(String telefono) {
+        this.telefono = telefono;
     }
 
     public BigDecimal getPuntuacionMedia() {

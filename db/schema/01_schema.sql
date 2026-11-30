@@ -32,6 +32,8 @@ CREATE TABLE profesionales (
     tarifa_hora_base DECIMAL(8,2) NOT NULL,
     radio_cobertura_km INT NOT NULL DEFAULT 15,
     codigo_postal_base VARCHAR(10) NOT NULL,
+    -- Se pide al registrarse. NULL en cuentas antiguas
+    telefono VARCHAR(20) NULL,
     puntuacion_media DECIMAL(3,2) DEFAULT 0.00,
     estado_cuenta ENUM('ACTIVO', 'CONGELADO_REVISION', 'BLOQUEADO') DEFAULT 'ACTIVO',
     cancelaciones_semana INT DEFAULT 0,

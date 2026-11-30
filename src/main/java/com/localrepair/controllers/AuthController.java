@@ -1,5 +1,7 @@
 package com.localrepair.controllers;
 
+import com.localrepair.dto.CodigoRecuperacionDTO;
+import com.localrepair.dto.CodigosVerificacionDTO;
 import com.localrepair.dto.RegistroUsuarioDTO;
 import com.localrepair.models.Usuario;
 import com.localrepair.security.SessionManager;
@@ -19,8 +21,14 @@ public class AuthController {
         return Resultado.ejecutar(() -> authService.login(email, password));
     }
 
-    public Resultado<Usuario> registrar(RegistroUsuarioDTO dto) {
-        return Resultado.ejecutar(() -> authService.registrar(dto));
+    // Valida los datos y genera los códigos simulados del correo y del SMS. También sirve para reenviarlos.
+    public Resultado<CodigosVerificacionDTO> pedirCodigosRegistro(RegistroUsuarioDTO dto) {
+        return Resultado.ejecutar(() -> authService.iniciarRegistro(dto));
+    }
+
+    // Crea la cuenta solo si los dos códigos son correctos.
+    public Resultado<Usuario> confirmarRegistro(RegistroUsuarioDTO dto, String codigoCorreo, String codigoSms) {
+        return Resultado.ejecutar(() -> authService.confirmarRegistro(dto, codigoCorreo, codigoSms));
     }
 
     public Resultado<Void> logout() {
@@ -31,8 +39,8 @@ public class AuthController {
         return Resultado.ejecutarVoid(() -> authService.cambiarPassword(actual, nueva));
     }
 
-    // Devuelve el token generado (en esta versión se muestra en pantalla en lugar de enviarlo por correo).
-    public Resultado<String> solicitarRecuperacion(String email) {
+    // Devuelve el código generado. Se enseña en la ventana que imita el correo, no se envía.
+    public Resultado<CodigoRecuperacionDTO> solicitarRecuperacion(String email) {
         return Resultado.ejecutar(() -> recuperacionService.solicitarRecuperacion(email));
     }
 

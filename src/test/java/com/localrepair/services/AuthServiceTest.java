@@ -14,6 +14,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import at.favre.lib.crypto.bcrypt.BCrypt;
+import com.localrepair.dto.CodigosVerificacionDTO;
 import com.localrepair.dto.RegistroUsuarioDTO;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.enums.RolUsuario;
@@ -27,7 +28,8 @@ import com.localrepair.models.Profesional;
 import com.localrepair.models.Usuario;
 import com.localrepair.security.SessionManager;
 
-// Casos límite de registro, inicio de sesión y cambio de contraseña (CU-01, CU-02, RNF-01, sección 1.8).
+// Casos límite de registro con verificación simulada, inicio de sesión y cambio de contraseña
+// (CU-01, CU-02, RF-33, RNF-01, sección 1.8).
 class AuthServiceTest {
 
     private static final String PASSWORD = "Secreta123";
@@ -39,6 +41,7 @@ class AuthServiceTest {
     private DaosFalsos.Usuarios usuarioDAO;
     private DaosFalsos.Clientes clienteDAO;
     private DaosFalsos.Profesionales profesionalDAO;
+    private RelojFalso reloj;
     private AuthService service;
 
     @BeforeAll
@@ -53,7 +56,8 @@ class AuthServiceTest {
         usuarioDAO = new DaosFalsos.Usuarios();
         clienteDAO = new DaosFalsos.Clientes();
         profesionalDAO = new DaosFalsos.Profesionales();
-        service = new AuthService(usuarioDAO, clienteDAO, profesionalDAO);
+        reloj = new RelojFalso();
+        service = new AuthService(usuarioDAO, clienteDAO, profesionalDAO, new VerificacionService(reloj));
     }
 
     @AfterEach
@@ -226,7 +230,7 @@ class AuthServiceTest {
 
     @Test
     void registroDeClienteGuardaHashBCryptYNuncaTextoPlano() {
-        Usuario u = service.registrar(registroCliente("ana@test.com", "600111222"));
+        Usuario u = registrar(registroCliente("ana@test.com", "600111222"));
 
         assertNotEquals(PASSWORD, u.getPasswordHash());
         assertFalse(u.getPasswordHash().contains(PASSWORD));
@@ -247,7 +251,7 @@ class AuthServiceTest {
 
     @Test
     void registroNormalizaEspaciosYMayusculasDelEmail() {
-        Usuario u = service.registrar(registroCliente("  Ana@TEST.com ", "600111222"));
+        Usuario u = registrar(registroCliente("  Ana@TEST.com ", "600111222"));
 
         assertEquals("ana@test.com", u.getEmail());
         assertEquals("ana@test.com", usuarioDAO.emailsConsultados.get(0));
@@ -258,7 +262,7 @@ class AuthServiceTest {
         cliente(1, "ana@test.com", true);
 
         DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
-            () -> service.registrar(registroCliente("ANA@test.com", "600111222")));
+            () -> registrar(registroCliente("ANA@test.com", "600111222")));
         assertTrue(e.getMessage().contains("recuperar la contraseña"));
         assertTrue(usuarioDAO.insertados.isEmpty());
         assertEquals(0, conexion.abiertas);
@@ -270,7 +274,7 @@ class AuthServiceTest {
         usuarioDAO.fallarAlInsertar = new DuplicateKeyException("Duplicate entry");
 
         assertThrows(DuplicateKeyException.class,
-            () -> service.registrar(registroCliente("ana@test.com", "600111222")));
+            () -> registrar(registroCliente("ana@test.com", "600111222")));
         assertEquals(0, conexion.commits);
         assertTrue(conexion.rollbacks >= 1);
         assertTrue(conexion.cerrada);
@@ -281,54 +285,54 @@ class AuthServiceTest {
         clienteDAO.fallarAlInsertar = new IllegalStateException("fallo de red");
 
         assertThrows(LocalRepairException.class,
-            () -> service.registrar(registroCliente("ana@test.com", "600111222")));
+            () -> registrar(registroCliente("ana@test.com", "600111222")));
         assertEquals(0, conexion.commits);
         assertTrue(conexion.rollbacks >= 1);
     }
 
     @Test
     void registroConEmailVacioOMalFormado() {
-        assertThrows(ValidationException.class, () -> service.registrar(registroCliente("", "600111222")));
-        assertThrows(ValidationException.class, () -> service.registrar(registroCliente("ana@", "600111222")));
-        assertThrows(ValidationException.class, () -> service.registrar(registroCliente("ana@test", "600111222")));
+        assertThrows(ValidationException.class, () -> registrar(registroCliente("", "600111222")));
+        assertThrows(ValidationException.class, () -> registrar(registroCliente("ana@", "600111222")));
+        assertThrows(ValidationException.class, () -> registrar(registroCliente("ana@test", "600111222")));
         assertThrows(ValidationException.class,
-            () -> service.registrar(registroCliente("ana @test.com", "600111222")));
+            () -> registrar(registroCliente("ana @test.com", "600111222")));
         assertTrue(usuarioDAO.emailsConsultados.isEmpty());
     }
 
     @Test
     void registroConInyeccionSqlEnElEmailSeRechazaPorValidacion() {
         assertThrows(ValidationException.class,
-            () -> service.registrar(registroCliente("' OR '1'='1", "600111222")));
+            () -> registrar(registroCliente("' OR '1'='1", "600111222")));
         assertThrows(ValidationException.class,
-            () -> service.registrar(registroCliente("a@b.com'; DROP TABLE usuarios; --", "600111222")));
+            () -> registrar(registroCliente("a@b.com'; DROP TABLE usuarios; --", "600111222")));
         assertTrue(usuarioDAO.emailsConsultados.isEmpty());
         assertEquals(0, conexion.abiertas);
     }
 
     @Test
     void registroConTelefonoConLetrasOCorto() {
-        assertThrows(ValidationException.class, () -> service.registrar(registroCliente("ana@test.com", "6001ABC22")));
-        assertThrows(ValidationException.class, () -> service.registrar(registroCliente("ana@test.com", "12345")));
-        assertThrows(ValidationException.class, () -> service.registrar(registroCliente("ana@test.com", "")));
+        assertThrows(ValidationException.class, () -> registrar(registroCliente("ana@test.com", "6001ABC22")));
+        assertThrows(ValidationException.class, () -> registrar(registroCliente("ana@test.com", "12345")));
+        assertThrows(ValidationException.class, () -> registrar(registroCliente("ana@test.com", "")));
         assertTrue(usuarioDAO.insertados.isEmpty());
     }
 
     @Test
     void telefonoConEspaciosYPrefijoEsValido() {
-        Usuario u = service.registrar(registroCliente("ana@test.com", "+34 600 11 22 33"));
+        Usuario u = registrar(registroCliente("ana@test.com", "+34 600 11 22 33"));
 
         assertEquals("+34600112233", ((Cliente) u).getTelefono());
     }
 
     @Test
     void registroConPasswordCortaVaciaODemasiadoLarga() {
-        assertThrows(ValidationException.class, () -> service.registrar(conPassword("1234567")));
-        assertThrows(ValidationException.class, () -> service.registrar(conPassword("")));
-        assertThrows(ValidationException.class, () -> service.registrar(conPassword(null)));
-        assertThrows(ValidationException.class, () -> service.registrar(conPassword("a".repeat(72))));
+        assertThrows(ValidationException.class, () -> registrar(conPassword("1234567")));
+        assertThrows(ValidationException.class, () -> registrar(conPassword("")));
+        assertThrows(ValidationException.class, () -> registrar(conPassword(null)));
+        assertThrows(ValidationException.class, () -> registrar(conPassword("a".repeat(72))));
         // 36 letras con tilde ocupan 72 bytes en UTF-8: también se rechaza.
-        assertThrows(ValidationException.class, () -> service.registrar(conPassword("á".repeat(36))));
+        assertThrows(ValidationException.class, () -> registrar(conPassword("á".repeat(36))));
         assertTrue(usuarioDAO.insertados.isEmpty());
     }
 
@@ -339,17 +343,17 @@ class AuthServiceTest {
         RegistroUsuarioDTO sinRol = new RegistroUsuarioDTO("Ana", "López", "ana@test.com", NIF, PASSWORD,
             null, "600111222", null, null, null, null);
 
-        assertThrows(ValidationException.class, () -> service.registrar(admin));
-        assertThrows(ValidationException.class, () -> service.registrar(sinRol));
+        assertThrows(ValidationException.class, () -> registrar(admin));
+        assertThrows(ValidationException.class, () -> registrar(sinRol));
         assertTrue(usuarioDAO.insertados.isEmpty());
     }
 
     @Test
     void registroNuloONombreVacio() {
-        assertThrows(ValidationException.class, () -> service.registrar(null));
+        assertThrows(ValidationException.class, () -> registrar(null));
         RegistroUsuarioDTO sinNombre = new RegistroUsuarioDTO("  ", "López", "ana@test.com", NIF, PASSWORD,
             RolUsuario.CLIENTE, "600111222", null, null, null, null);
-        assertThrows(ValidationException.class, () -> service.registrar(sinNombre));
+        assertThrows(ValidationException.class, () -> registrar(sinNombre));
     }
 
     @Test
@@ -360,33 +364,33 @@ class AuthServiceTest {
         // 159 caracteres con formato válido.
         RegistroUsuarioDTO correoLargo = registroCliente("a".repeat(150) + "@test.com", "600111222");
 
-        assertThrows(ValidationException.class, () -> service.registrar(nombreLargo));
-        assertThrows(ValidationException.class, () -> service.registrar(correoLargo));
+        assertThrows(ValidationException.class, () -> registrar(nombreLargo));
+        assertThrows(ValidationException.class, () -> registrar(correoLargo));
         assertTrue(usuarioDAO.insertados.isEmpty());
     }
 
     @Test
     void registroDeProfesionalConTarifaRadioOCodigoPostalFueraDeRango() {
         assertThrows(InvalidValueRangeException.class,
-            () -> service.registrar(registroProfesional(new BigDecimal("0.00"), 10, "28001")));
+            () -> registrar(registroProfesional(new BigDecimal("0.00"), 10, "28001")));
         assertThrows(InvalidValueRangeException.class,
-            () -> service.registrar(registroProfesional(new BigDecimal("-50"), 10, "28001")));
+            () -> registrar(registroProfesional(new BigDecimal("-50"), 10, "28001")));
         assertThrows(InvalidValueRangeException.class,
-            () -> service.registrar(registroProfesional(new BigDecimal("500.01"), 10, "28001")));
+            () -> registrar(registroProfesional(new BigDecimal("500.01"), 10, "28001")));
         assertThrows(ValidationException.class,
-            () -> service.registrar(registroProfesional(null, 10, "28001")));
+            () -> registrar(registroProfesional(null, 10, "28001")));
         assertThrows(ValidationException.class,
-            () -> service.registrar(registroProfesional(new BigDecimal("40"), 0, "28001")));
+            () -> registrar(registroProfesional(new BigDecimal("40"), 0, "28001")));
         assertThrows(ValidationException.class,
-            () -> service.registrar(registroProfesional(new BigDecimal("40"), null, "28001")));
+            () -> registrar(registroProfesional(new BigDecimal("40"), null, "28001")));
         assertThrows(ValidationException.class,
-            () -> service.registrar(registroProfesional(new BigDecimal("40"), 10, " ")));
+            () -> registrar(registroProfesional(new BigDecimal("40"), 10, " ")));
         assertTrue(usuarioDAO.insertados.isEmpty());
     }
 
     @Test
     void registroDeProfesionalEnLosLimitesDeTarifa() {
-        service.registrar(registroProfesional(new BigDecimal("0.01"), 10, "28001"));
+        registrar(registroProfesional(new BigDecimal("0.01"), 10, "28001"));
 
         assertEquals(1, profesionalDAO.insertados.size());
     }
@@ -395,14 +399,14 @@ class AuthServiceTest {
 
     @Test
     void registroGuardaElNifNormalizado() {
-        Usuario u = service.registrar(conNif(" 12345678-z "));
+        Usuario u = registrar(conNif(" 12345678-z "));
 
         assertEquals("12345678Z", u.getNif());
     }
 
     @Test
     void registroDeProfesionalTambienGuardaElNif() {
-        Usuario u = service.registrar(registroProfesional(new BigDecimal("40"), 10, "28001"));
+        Usuario u = registrar(registroProfesional(new BigDecimal("40"), 10, "28001"));
 
         assertEquals("X1234567L", u.getNif());
     }
@@ -416,7 +420,7 @@ class AuthServiceTest {
     void registroSinNifSeRechaza() {
         for (String vacio : new String[] {null, "", "   ", " - "}) {
             ValidationException e = assertThrows(ValidationException.class,
-                () -> service.registrar(conNif(vacio)));
+                () -> registrar(conNif(vacio)));
             assertTrue(e.getMessage().contains("NIF"));
         }
         assertTrue(usuarioDAO.insertados.isEmpty());
@@ -428,7 +432,7 @@ class AuthServiceTest {
         // Forma correcta con letra o dígito de control equivocados, y textos sin forma de NIF.
         for (String falso : new String[] {"12345678A", "X1234567A", "B12345670", "1234", "' OR '1'='1"}) {
             ValidationException e = assertThrows(ValidationException.class,
-                () -> service.registrar(conNif(falso)));
+                () -> registrar(conNif(falso)));
             assertEquals("El NIF no es válido.", e.getMessage());
         }
         assertTrue(usuarioDAO.insertados.isEmpty());
@@ -440,7 +444,7 @@ class AuthServiceTest {
         cliente(1, "otra@test.com", true).setNif(NIF);
 
         DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
-            () -> service.registrar(conNif("12345678-z")));
+            () -> registrar(conNif("12345678-z")));
         assertTrue(e.getMessage().contains("ese NIF"));
         assertTrue(e.getMessage().contains("recuperar la contraseña"));
         assertTrue(usuarioDAO.insertados.isEmpty());
@@ -456,7 +460,7 @@ class AuthServiceTest {
         usuarioDAO.cuentaSimultanea = otra;
 
         DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
-            () -> service.registrar(conNif(NIF)));
+            () -> registrar(conNif(NIF)));
         assertTrue(e.getMessage().contains("ese NIF"));
         assertEquals(0, conexion.commits);
         assertTrue(conexion.rollbacks >= 1);
@@ -472,7 +476,7 @@ class AuthServiceTest {
         usuarioDAO.fallarAlRevisarNif = new IllegalStateException("sin conexion");
 
         DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
-            () -> service.registrar(conNif(NIF)));
+            () -> registrar(conNif(NIF)));
         assertTrue(e.getMessage().contains("ese correo"));
         assertTrue(conexion.rollbacks >= 1);
         assertTrue(conexion.cerrada);
@@ -483,7 +487,7 @@ class AuthServiceTest {
         cliente(1, "ana@test.com", true).setNif("11111111H");
 
         DuplicateKeyException e = assertThrows(DuplicateKeyException.class,
-            () -> service.registrar(conNif(NIF)));
+            () -> registrar(conNif(NIF)));
         assertFalse(e.getMessage().contains("NIF"));
     }
 
@@ -497,8 +501,230 @@ class AuthServiceTest {
         assertNull(u.getNif());
         assertEquals(RolUsuario.ADMINISTRADOR, u.getRol());
         service.logout();
-        service.registrar(conNif(NIF));
+        registrar(conNif(NIF));
         assertEquals(1, usuarioDAO.insertados.size());
+    }
+
+    // Registro: verificación simulada de correo y teléfono -------------------
+
+    @Test
+    void codigosCorrectosCreanLaCuentaYAntesNoSeGuardaNada() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+
+        assertTrue(usuarioDAO.insertados.isEmpty());
+        assertEquals(0, conexion.abiertas);
+        assertTrue(codigos.codigoCorreo().matches("\\d{6}"));
+        assertTrue(codigos.codigoSms().matches("\\d{6}"));
+        assertEquals("600111222", codigos.telefono());
+        assertEquals(10, codigos.minutosValidez());
+
+        service.confirmarRegistro(dto, " " + codigos.codigoCorreo() + " ", codigos.codigoSms());
+
+        assertEquals(1, usuarioDAO.insertados.size());
+        assertEquals(1, conexion.commits);
+    }
+
+    @Test
+    void codigoIncorrectoNoCreaLaCuenta() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+
+        ValidationException malCorreo = assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, otroCodigo(codigos.codigoCorreo()), codigos.codigoSms()));
+        ValidationException malSms = assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, codigos.codigoCorreo(), otroCodigo(codigos.codigoSms())));
+
+        // Aún quedan intentos: no se pide reenviar.
+        assertEquals(java.util.List.of("codigoCorreo"), malCorreo.getCampos());
+        assertTrue(malCorreo.getMessage().contains("2 intentos"));
+        assertEquals(java.util.List.of("codigoSms"), malSms.getCampos());
+        assertTrue(malSms.getMessage().contains("1 intento."));
+        assertTrue(usuarioDAO.insertados.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void codigosVaciosNoGastanIntentos() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+
+        for (int i = 0; i < 5; i++) {
+            assertThrows(ValidationException.class, () -> service.confirmarRegistro(dto, " ", null));
+        }
+        service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms());
+
+        assertEquals(1, usuarioDAO.insertados.size());
+    }
+
+    @Test
+    void codigosCaducadosNoSirven() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+        reloj.avanzar(java.time.Duration.ofMinutes(9).plusSeconds(59));
+        // Justo antes de los 10 minutos todavía valen: se comprueba con un fallo que no gasta el código.
+        assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, otroCodigo(codigos.codigoCorreo()), codigos.codigoSms()));
+        reloj.avanzar(java.time.Duration.ofSeconds(1));
+
+        ValidationException e = assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms()));
+
+        assertTrue(e.getMessage().contains("caducado"));
+        assertEquals(java.util.List.of("verificacion"), e.getCampos());
+        assertTrue(usuarioDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void tresIntentosFallidosObliganAPedirCodigosNuevos() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+        String malo = otroCodigo(codigos.codigoCorreo());
+
+        assertThrows(ValidationException.class, () -> service.confirmarRegistro(dto, malo, codigos.codigoSms()));
+        assertThrows(ValidationException.class, () -> service.confirmarRegistro(dto, malo, codigos.codigoSms()));
+        ValidationException tercero = assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, malo, codigos.codigoSms()));
+        assertTrue(tercero.getMessage().contains("agotado"));
+        assertEquals(java.util.List.of("codigoCorreo", "verificacion"), tercero.getCampos());
+
+        // Ni los códigos buenos sirven ya.
+        assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms()));
+        assertTrue(usuarioDAO.insertados.isEmpty());
+
+        CodigosVerificacionDTO nuevos = service.iniciarRegistro(dto);
+        service.confirmarRegistro(dto, nuevos.codigoCorreo(), nuevos.codigoSms());
+        assertEquals(1, usuarioDAO.insertados.size());
+    }
+
+    @Test
+    void reenviarInvalidaLosCodigosAnteriores() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO primeros = service.iniciarRegistro(dto);
+        CodigosVerificacionDTO segundos = service.iniciarRegistro(dto);
+        // Muy improbable, pero si coinciden la prueba no demuestra nada.
+        org.junit.jupiter.api.Assumptions.assumeFalse(primeros.codigoCorreo().equals(segundos.codigoCorreo())
+            && primeros.codigoSms().equals(segundos.codigoSms()));
+
+        assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, primeros.codigoCorreo(), primeros.codigoSms()));
+        service.confirmarRegistro(dto, segundos.codigoCorreo(), segundos.codigoSms());
+
+        assertEquals(1, usuarioDAO.insertados.size());
+    }
+
+    @Test
+    void cambiarElCorreoInvalidaLosCodigos() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+        RegistroUsuarioDTO otroCorreo = registroCliente("otra@test.com", "600111222");
+
+        ValidationException e = assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(otroCorreo, codigos.codigoCorreo(), codigos.codigoSms()));
+        assertTrue(e.getMessage().contains("Pide códigos nuevos"));
+        assertEquals(java.util.List.of("verificacion"), e.getCampos());
+        // Volver al correo de antes tampoco sirve: hay que pedir códigos nuevos.
+        assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms()));
+        assertTrue(usuarioDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void cambiarElTelefonoInvalidaLosCodigos() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+        RegistroUsuarioDTO otroTelefono = registroCliente("ana@test.com", "600999888");
+
+        assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(otroTelefono, codigos.codigoCorreo(), codigos.codigoSms()));
+        assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms()));
+        assertTrue(usuarioDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void mismoTelefonoConEspaciosSigueSiendoElMismo() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+
+        service.confirmarRegistro(registroCliente(" ANA@test.com", "600 111 222"), codigos.codigoCorreo(),
+            codigos.codigoSms());
+
+        assertEquals(1, usuarioDAO.insertados.size());
+    }
+
+    @Test
+    void registrarSinVerificacionEsImposible() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+
+        // No queda ningún método público que cree la cuenta solo con los datos.
+        assertThrows(NoSuchMethodException.class,
+            () -> AuthService.class.getMethod("registrar", RegistroUsuarioDTO.class));
+        ValidationException e = assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, "123456", "123456"));
+        assertTrue(e.getMessage().contains("Primero pide"));
+        assertEquals(java.util.List.of("verificacion"), e.getCampos());
+        assertThrows(ValidationException.class, () -> service.confirmarRegistro(dto, null, null));
+        assertTrue(usuarioDAO.insertados.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void losCodigosNoSeReutilizanTrasCrearLaCuenta() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+        service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms());
+        usuarioDAO.porEmail.clear();
+
+        assertThrows(ValidationException.class,
+            () -> service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms()));
+        assertEquals(1, usuarioDAO.insertados.size());
+    }
+
+    @Test
+    void alConfirmarSeVuelveAValidarElCorreoRepetido() {
+        RegistroUsuarioDTO dto = registroCliente("ana@test.com", "600111222");
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+        // Otra cuenta con ese correo aparece mientras se verifica.
+        cliente(9, "ana@test.com", true);
+
+        assertThrows(DuplicateKeyException.class,
+            () -> service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms()));
+        assertTrue(usuarioDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void elDtoDeCodigosNoLosEscribeEnTexto() {
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(registroCliente("ana@test.com", "600111222"));
+
+        String texto = codigos.toString();
+
+        assertFalse(texto.contains(codigos.codigoCorreo()));
+        assertFalse(texto.contains(codigos.codigoSms()));
+    }
+
+    @Test
+    void telefonoObligatorioParaElTecnico() {
+        for (String malo : new String[] {null, "", "   ", "6001ABC22", "12345"}) {
+            RegistroUsuarioDTO dto = new RegistroUsuarioDTO("Luis", "Pérez", "luis@test.com", "X1234567L",
+                PASSWORD, RolUsuario.PROFESIONAL, malo, null, new BigDecimal("40"), 10, "28001");
+            ValidationException e = assertThrows(ValidationException.class, () -> service.iniciarRegistro(dto));
+            assertTrue(e.getMessage().contains("teléfono"));
+        }
+        assertTrue(usuarioDAO.insertados.isEmpty());
+    }
+
+    @Test
+    void elTelefonoDelTecnicoSeGuardaNormalizado() {
+        RegistroUsuarioDTO dto = new RegistroUsuarioDTO("Luis", "Pérez", "luis@test.com", "X1234567L", PASSWORD,
+            RolUsuario.PROFESIONAL, "+34 611 22 23 33", null, new BigDecimal("40"), 10, "28001");
+
+        Usuario u = registrar(dto);
+
+        assertEquals("+34611222333", ((Profesional) u).getTelefono());
+        assertEquals(1, profesionalDAO.insertados.size());
     }
 
     // Cambio de contraseña ----------------------------------------------------
@@ -526,6 +752,41 @@ class AuthServiceTest {
     }
 
     // Ayudas ----------------------------------------------------------------
+
+    // Registro completo: pide los códigos y los usa, como hace la pantalla.
+    private Usuario registrar(RegistroUsuarioDTO dto) {
+        CodigosVerificacionDTO codigos = service.iniciarRegistro(dto);
+        return service.confirmarRegistro(dto, codigos.codigoCorreo(), codigos.codigoSms());
+    }
+
+    // Un código de 6 cifras distinto del dado.
+    private static String otroCodigo(String codigo) {
+        return codigo.equals("000000") ? "111111" : "000000";
+    }
+
+    // Reloj que solo avanza cuando la prueba lo pide.
+    private static final class RelojFalso extends java.time.Clock {
+        private java.time.Instant ahora = java.time.Instant.parse("2026-11-30T10:00:00Z");
+
+        void avanzar(java.time.Duration tiempo) {
+            ahora = ahora.plus(tiempo);
+        }
+
+        @Override
+        public java.time.ZoneId getZone() {
+            return java.time.ZoneOffset.UTC;
+        }
+
+        @Override
+        public java.time.Clock withZone(java.time.ZoneId zona) {
+            return this;
+        }
+
+        @Override
+        public java.time.Instant instant() {
+            return ahora;
+        }
+    }
 
     private Usuario cliente(int id, String email, boolean activo) {
         Usuario u = new Usuario();
@@ -570,6 +831,6 @@ class AuthServiceTest {
 
     private RegistroUsuarioDTO registroProfesional(BigDecimal tarifa, Integer radio, String cp) {
         return new RegistroUsuarioDTO("Luis", "Pérez", "luis@test.com", "X1234567L", PASSWORD,
-            RolUsuario.PROFESIONAL, null, null, tarifa, radio, cp);
+            RolUsuario.PROFESIONAL, "611222333", null, tarifa, radio, cp);
     }
 }

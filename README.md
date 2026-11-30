@@ -208,14 +208,19 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    ```
    MySQL queda en el puerto **3307** para no chocar con otro MySQL local, como el de XAMPP. Se cambia con la variable `MYSQL_PORT`. Las contraseñas de desarrollo por defecto se cambian con `MYSQL_ROOT_PASSWORD` y `MYSQL_PASSWORD`.
 
-   **Si ya tenías la base creada de antes**, añade la columna `nif`. Sin ella fallan el inicio de sesión y el registro. Se hace una sola vez y no borra datos. Una base nueva no lo necesita.
+   **Si ya tenías la base creada de antes**, ejecuta los scripts de `db/actualizaciones` que te falten, en orden. Cada uno se hace una sola vez y no borra datos. Una base nueva no los necesita.
 
-   Con el contenedor en marcha, ejecuta estos dos comandos en PowerShell o en cmd desde la raíz del proyecto:
+   * `01_usuarios_nif.sql` añade la columna `nif`. Sin ella fallan el inicio de sesión y el registro.
+   * `02_profesionales_telefono.sql` añade la columna `telefono` a los profesionales. Sin ella fallan el registro y el inicio de sesión de los técnicos y las pantallas que cargan un profesional. Los técnicos que ya existen quedan sin teléfono.
+
+   Con el contenedor en marcha, ejecuta estos comandos en PowerShell o en cmd desde la raíz del proyecto:
    ```powershell
    docker cp db/actualizaciones/01_usuarios_nif.sql localrepair-db:/tmp/01_usuarios_nif.sql
    docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/01_usuarios_nif.sql"
+   docker cp db/actualizaciones/02_profesionales_telefono.sql localrepair-db:/tmp/02_profesionales_telefono.sql
+   docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/02_profesionales_telefono.sql"
    ```
-   El segundo pide la contraseña del usuario de la base. Por defecto es `localrepair_dev`. Si cambiaste `MYSQL_USER` o `MYSQL_PASSWORD`, usa los tuyos.
+   Los comandos `docker exec` piden la contraseña del usuario de la base. Por defecto es `localrepair_dev`. Si cambiaste `MYSQL_USER` o `MYSQL_PASSWORD`, usa los tuyos.
 
 3. **Crear la configuración local.** Copia el ejemplo a `config/config.properties` en la raíz del proyecto (este archivo está ignorado por git) y ajusta los valores:
    ```bash
@@ -248,6 +253,12 @@ Tras cargar los datos con `--seed`, todas usan la contraseña `Demo1234!`:
 | Administrador | `admin@localrepair.es` |
 
 La contraseña es solo para desarrollo y se guarda con hash BCrypt.
+
+### Crear cuenta y recuperar contraseña
+La app no envía correos ni SMS de verdad. Es una simulación.
+
+* **Crear cuenta**: el cliente y el técnico escriben su correo y su teléfono. Al pulsar "Crear cuenta" se abre una ventana que imita un correo y un SMS. Cada uno trae un código de 6 cifras. La cuenta solo se crea al escribir los dos códigos bien. Caducan a los 10 minutos y hay 3 intentos. El botón "Reenviar códigos" da otros nuevos.
+* **Recuperar contraseña**: si el correo no tiene una cuenta activa, la app lo avisa. Si la tiene, el código sale en la misma ventana simulada y también se guarda en `logs/correo_simulado.txt`.
 
 ### Copia de seguridad
 `db/backup/backup.sh` (Linux y macOS) y `db/backup/backup.bat` (Windows) vuelcan la base de datos a un archivo `.sql` que se puede restaurar con el cliente de MySQL.
