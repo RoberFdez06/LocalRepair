@@ -609,7 +609,10 @@ Documentos en `docs/refactorizacion` y `docs/optimizacion`.
 - `docs/refactorizacion/R3_modularizacion_reserva_cita.md`. `reservarCita` era un bloque largo. Se partió en `comprobarVigenciaPresupuesto`, `ejecutarReservaTransaccional` y `construirCita`. El orden de bloqueo queda visible.
 - `docs/optimizacion/O1_cache_categorias_servicio.md`. `CategoriaService.listar` guarda la lista en memoria con doble comprobación y la invalida al crear, editar o borrar. Las cifras de tiempo del documento no se pudieron comprobar aquí. Además el documento nombra un `PanelCategorias` que no existe en el código.
 
-Hay 3 refactorizaciones y solo 1 optimización documentada. `CLAUDE.md` pide 3 optimizaciones. Faltan 2. Hay un cambio de consulta en curso en `MatchingService` y `CitaDAOJdbc`, que sustituye una consulta por profesional por una sola. Si se confirma, podría ser la segunda, pero aún no tiene documento.
+- `docs/optimizacion/O2_matching_consulta_unica_citas.md`. El matching pedía las citas de cada profesional en una consulta aparte. Ahora `contarCitasPorProfesionalEntre` las cuenta todas en una sola.
+- `docs/optimizacion/O3_indice_marketplace.md`. Índice `idx_solicitudes_marketplace` sobre estado, categoría y urgencia. La pantalla del marketplace solo envía el código postal a la consulta, así que hoy esa mejora casi no se nota en la aplicación. El documento lo avisa.
+
+Quedan documentadas las 3 refactorizaciones y las 3 optimizaciones que pide el enunciado.
 
 ---
 

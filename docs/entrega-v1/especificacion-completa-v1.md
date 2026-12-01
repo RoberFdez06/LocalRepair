@@ -4,7 +4,7 @@ Copia limpia y completa del documento v1.0 de Roberto Fernández Mañero (05/10/
 
 Notas de lectura:
 - Los pasos de los flujos principales de las especificaciones de casos de uso van como frases seguidas y en orden; las referencias "en el paso N" cuentan esas frases desde la primera.
-- Las contradicciones internas del v1 (COBRADO/PAGADO, BLOQUEADO/BLOQUEADO_DEFINITIVO, numeración repetida de RNF-08/09, RN-05 a RN-11 sin definir, tablas que faltan para notificaciones, mensajes y recuperación de contraseña) están listadas en `CLAUDE.md`, sección 7. Se resuelven preguntando a Roberto.
+- Las contradicciones internas del v1 (COBRADO/PAGADO, BLOQUEADO/BLOQUEADO_DEFINITIVO, numeración repetida de RNF-08/09, RN-05 a RN-11 sin definir, tablas que faltan para notificaciones, mensajes y recuperación de contraseña) están listadas en las reglas de trabajo del proyecto. Se resuelven preguntando a Roberto.
 - En la sección de modelo de datos el diagrama ER del v1 está en blanco.
 
 ---
