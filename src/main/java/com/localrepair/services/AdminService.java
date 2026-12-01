@@ -2,6 +2,8 @@ package com.localrepair.services;
 
 import com.localrepair.config.LoggerConfig;
 import com.localrepair.dto.MetricasDashboardDTO;
+import com.localrepair.dto.RangoFechasDTO;
+import com.localrepair.enums.PeriodoDashboard;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.EntityNotFoundException;
 import com.localrepair.exceptions.LocalRepairException;
@@ -17,8 +19,12 @@ import com.localrepair.repository.jdbc.UsuarioDAOJdbc;
 import com.localrepair.security.Rbac;
 import com.localrepair.security.SessionManager;
 import com.localrepair.util.Validador;
+import java.math.BigDecimal;
 import java.sql.Connection;
+import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -65,9 +71,40 @@ public class AdminService {
         SessionManager.getInstance().quitarSuspendido(idUsuario);
     }
 
-    public MetricasDashboardDTO obtenerMetricas() {
+    public MetricasDashboardDTO obtenerMetricas(PeriodoDashboard periodo) {
+        return obtenerMetricas(periodo, LocalDate.now());
+    }
+
+    // Recibe el día de hoy para poder probarlo con una fecha fija.
+    MetricasDashboardDTO obtenerMetricas(PeriodoDashboard periodo, LocalDate hoy) {
         Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
-        return dashboardDAO.obtenerMetricas();
+        if (periodo == null) {
+            throw new ValidationException("Elige un periodo para la analítica.");
+        }
+        RangoFechasDTO actual = PeriodosDashboard.rangoActual(periodo, hoy);
+        RangoFechasDTO anterior = PeriodosDashboard.rangoAnterior(periodo, hoy);
+
+        BigDecimal facturacion = dashboardDAO.facturacion(actual.desde(), actual.hasta());
+        BigDecimal facturacionAnterior = dashboardDAO.facturacion(anterior.desde(), anterior.hasta());
+        BigDecimal comisiones = dashboardDAO.comisiones(actual.desde(), actual.hasta());
+        BigDecimal comisionesAnterior = dashboardDAO.comisiones(anterior.desde(), anterior.hasta());
+        int averias = dashboardDAO.contarAverias(actual.desde(), actual.hasta());
+        int averiasAnterior = dashboardDAO.contarAverias(anterior.desde(), anterior.hasta());
+        double tiempo = dashboardDAO.tiempoMedioResolucionHoras(actual.desde(), actual.hasta());
+        double tiempoAnterior = dashboardDAO.tiempoMedioResolucionHoras(anterior.desde(), anterior.hasta());
+        Map<String, Integer> zonas = dashboardDAO.incidenciasPorZona(actual.desde(), actual.hasta());
+
+        // El gráfico de facturación siempre enseña los últimos 6 meses, elija lo que elija el administrador.
+        RangoFechasDTO grafico = PeriodosDashboard.rangoActual(PeriodoDashboard.ULTIMOS_6_MESES, hoy);
+        Map<YearMonth, BigDecimal> porMes = PeriodosDashboard.completarMeses(
+            dashboardDAO.facturacionPorMes(grafico.desde(), grafico.hasta()), YearMonth.from(hoy));
+
+        return new MetricasDashboardDTO(periodo,
+            facturacion, PeriodosDashboard.variacionPorcentaje(facturacion, facturacionAnterior),
+            comisiones, PeriodosDashboard.variacionPorcentaje(comisiones, comisionesAnterior),
+            averias, PeriodosDashboard.variacionPorcentaje(averias, averiasAnterior),
+            tiempo, tiempoAnterior, PeriodosDashboard.diferenciaMinutos(tiempo, tiempoAnterior),
+            zonas, porMes);
     }
 
     public List<AuditoriaAdmin> listarAuditoriaAdmin(int limite) {

@@ -5,6 +5,7 @@ import com.localrepair.dto.ContactoObraDTO;
 import com.localrepair.dto.DetalleDisputaDTO;
 import com.localrepair.dto.MetricasDashboardDTO;
 import com.localrepair.enums.EstadoCuenta;
+import com.localrepair.enums.PeriodoDashboard;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.models.AuditoriaAdmin;
 import com.localrepair.models.AuditoriaIA;
@@ -195,8 +196,8 @@ public class AdminController {
 
     // Dashboard y auditoría de IA
 
-    public Resultado<MetricasDashboardDTO> obtenerMetricas() {
-        return Resultado.ejecutar(adminService::obtenerMetricas);
+    public Resultado<MetricasDashboardDTO> obtenerMetricas(PeriodoDashboard periodo) {
+        return Resultado.ejecutar(() -> adminService.obtenerMetricas(periodo));
     }
 
     public Resultado<List<AuditoriaIA>> listarAuditoriaIA(int limite) {

@@ -3,6 +3,7 @@ package com.localrepair.views.admin;
 import com.localrepair.views.components.Scroll;
 import com.localrepair.views.components.TextosEnum;
 import com.localrepair.dto.MetricasDashboardDTO;
+import com.localrepair.enums.PeriodoDashboard;
 import com.localrepair.enums.TipoOperacionIA;
 import com.localrepair.models.AuditoriaIA;
 import com.localrepair.views.ContextoApp;
@@ -17,10 +18,14 @@ import com.localrepair.views.components.TarjetaKpi;
 import com.localrepair.views.components.Tema;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.awt.geom.RoundRectangle2D;
 import java.math.BigDecimal;
@@ -32,6 +37,8 @@ import java.util.Map;
 import javax.swing.BorderFactory;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
+import javax.swing.ButtonGroup;
+import javax.swing.JToggleButton;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
@@ -41,20 +48,30 @@ public class PanelDashboard extends PanelNavegable {
     private static final int LIMITE_AUDITORIA = 50;
     private static final int MAX_ZONAS = 10;
     private static final Locale ES = new Locale("es", "ES");
+    private static final String VS_ANTERIOR = "vs. periodo anterior";
+    private static final String SIN_ANTERIOR = "Sin datos del periodo anterior";
 
     private final ContextoApp contexto;
     private final Etiqueta subtitulo = Etiqueta.tenue("Actividad global de la plataforma y calidad de las "
         + "inferencias de la IA.");
-    private final TarjetaKpi kpiFacturacion = new TarjetaKpi("Facturación total", "-", "Pagos registrados",
+    private final TarjetaKpi kpiFacturacion = new TarjetaKpi("Facturación total", "-", " ",
         Iconos.grafica(18, Tema::textoTenue));
-    private final TarjetaKpi kpiComisiones = new TarjetaKpi("Comisiones acumuladas", "-", "Cobradas por la plataforma",
+    private final TarjetaKpi kpiComisiones = new TarjetaKpi("Comisiones acumuladas", "-", " ",
         Iconos.escudo(18, Tema::textoTenue));
-    private final TarjetaKpi kpiAverias = new TarjetaKpi("Averías registradas", "-", "Suma de las averías por zona",
+    private final TarjetaKpi kpiAverias = new TarjetaKpi("Averías registradas", "-", " ",
         Iconos.portapapeles(18, Tema::textoTenue));
-    private final TarjetaKpi kpiTiempo = new TarjetaKpi("Tiempo medio de resolución", "-",
-        "Desde la solicitud hasta el cierre", Iconos.reloj(18, Tema::textoTenue));
+    private final TarjetaKpi kpiTiempo = new TarjetaKpi("Tiempo medio de resolución", "-", " ",
+        Iconos.reloj(18, Tema::textoTenue));
     private final BarrasZona barras = new BarrasZona();
-    private final Etiqueta zonasVacio = Etiqueta.tenue("Aún no hay averías registradas por zona.");
+    private final Etiqueta zonasVacio = Etiqueta.tenue("No hay averías registradas en este periodo.");
+    private final GraficoFacturacion grafico = new GraficoFacturacion();
+    private final JToggleButton btn30Dias = new JToggleButton("30 días");
+    private final JToggleButton btn6Meses = new JToggleButton("6 meses");
+    private PeriodoDashboard periodo = PeriodoDashboard.ULTIMOS_6_MESES;
+    // Periodo de los datos que se ven ahora. Si una carga falla se vuelve a él.
+    private PeriodoDashboard periodoMostrado = PeriodoDashboard.ULTIMOS_6_MESES;
+    // Cada carga lleva un número. Si llega la respuesta de una carga vieja, se descarta.
+    private int cargaActual;
     private final Etiqueta tasa = new Etiqueta("Datos anonimizados · tasa de aceptación: sin datos",
         Iconos.escudo(16, Tema::textoTenue), Etiqueta.Estilo.TENUE);
     private final Etiqueta iaVacio = Etiqueta.tenue("Aún no hay interacciones con el asistente.");
@@ -69,8 +86,13 @@ public class PanelDashboard extends PanelNavegable {
         pagina.setLayout(new BoxLayout(pagina, BoxLayout.Y_AXIS));
         pagina.setBorder(BorderFactory.createEmptyBorder(20, 24, 20, 24));
 
-        JComponent cabecera = CeldasAdmin.cabecera(
-            "Analítica de negocio", subtitulo);
+        JPanel cabecera = new JPanel(new BorderLayout());
+        cabecera.setOpaque(false);
+        cabecera.add(CeldasAdmin.cabecera("Analítica de negocio", subtitulo), BorderLayout.CENTER);
+        JPanel selector = new JPanel(new BorderLayout());
+        selector.setOpaque(false);
+        selector.add(crearSelectorPeriodo(), BorderLayout.NORTH);
+        cabecera.add(selector, BorderLayout.EAST);
         pagina.add(izq(cabecera));
 
         JPanel kpis = new JPanel(new GridLayout(1, 4, 12, 0));
@@ -82,7 +104,7 @@ public class PanelDashboard extends PanelNavegable {
         pagina.add(izq(kpis));
         pagina.add(Box.createVerticalStrut(12));
 
-        pagina.add(alturaLibre(crearTarjetaZonas()));
+        pagina.add(alturaLibre(crearFilaGraficos()));
         pagina.add(Box.createVerticalStrut(12));
         pagina.add(izq(crearTarjetaAuditoria()));
 
@@ -92,6 +114,59 @@ public class PanelDashboard extends PanelNavegable {
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
         add(scroll, BorderLayout.CENTER);
+    }
+
+    // Dos botones que se excluyen entre sí, con el mismo estilo que los filtros de Cuentas.
+    private JComponent crearSelectorPeriodo() {
+        JPanel p = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        p.setOpaque(false);
+        ButtonGroup grupo = new ButtonGroup();
+        for (JToggleButton b : new JToggleButton[] {btn30Dias, btn6Meses}) {
+            b.putClientProperty("JButton.buttonType", "roundRect");
+            b.getAccessibleContext().setAccessibleName("Ver analítica de los últimos " + b.getText());
+            grupo.add(b);
+            p.add(b);
+        }
+        btn6Meses.setSelected(true);
+        btn30Dias.addActionListener(e -> cambiarPeriodo(PeriodoDashboard.ULTIMOS_30_DIAS));
+        btn6Meses.addActionListener(e -> cambiarPeriodo(PeriodoDashboard.ULTIMOS_6_MESES));
+        return p;
+    }
+
+    private void cambiarPeriodo(PeriodoDashboard nuevo) {
+        if (nuevo != periodo) {
+            periodo = nuevo;
+            cargarMetricas();
+        }
+    }
+
+    // Volumen por zona a la izquierda y facturación por meses a la derecha, como en V-14.
+    private JComponent crearFilaGraficos() {
+        JPanel fila = new JPanel(new GridBagLayout());
+        fila.setOpaque(false);
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.BOTH;
+        c.weighty = 1;
+        c.gridx = 0;
+        c.weightx = 0.58;
+        c.insets = new Insets(0, 0, 0, 12);
+        fila.add(crearTarjetaZonas(), c);
+        c.gridx = 1;
+        c.weightx = 0.42;
+        c.insets = new Insets(0, 0, 0, 0);
+        fila.add(crearTarjetaFacturacion(), c);
+        return fila;
+    }
+
+    private JComponent crearTarjetaFacturacion() {
+        Tarjeta t = new Tarjeta(new BorderLayout(0, 10));
+        JPanel cab = new JPanel(new BorderLayout());
+        cab.setOpaque(false);
+        cab.add(Etiqueta.seccion("FACTURACIÓN"), BorderLayout.WEST);
+        cab.add(Etiqueta.tenue("Últimos 6 meses"), BorderLayout.EAST);
+        t.add(cab, BorderLayout.NORTH);
+        t.add(grafico, BorderLayout.CENTER);
+        return t;
     }
 
     private JComponent crearTarjetaZonas() {
@@ -155,32 +230,85 @@ public class PanelDashboard extends PanelNavegable {
 
     @Override
     public void alMostrarse(Object parametro) {
-        TareaAsync.ejecutar(this, "Cargando métricas...", contexto.admin()::obtenerMetricas, rm -> {
+        cargarMetricas();
+        TareaAsync.ejecutarSilencioso(() -> contexto.admin().listarAuditoriaIA(LIMITE_AUDITORIA), ra ->
+            TareaAsync.ejecutarSilencioso(contexto.admin()::tasaAceptacion, rt -> {
+                if (!ra.ok()) {
+                    Dialogos.error(this, ra.mensaje());
+                    return;
+                }
+                mostrarAuditoria(ra.valor(), rt.ok() ? rt.valor() : null);
+            }));
+    }
+
+    private void cargarMetricas() {
+        int numero = ++cargaActual;
+        PeriodoDashboard pedido = periodo;
+        TareaAsync.ejecutar(this, "Cargando métricas...", () -> contexto.admin().obtenerMetricas(pedido), rm -> {
+            if (numero != cargaActual) {
+                return;
+            }
             if (!rm.ok()) {
+                // El botón marcado vuelve al periodo de los datos que siguen en pantalla.
+                periodo = periodoMostrado;
+                marcarBoton(periodo);
                 Dialogos.error(this, rm.mensaje());
                 return;
             }
+            periodoMostrado = pedido;
             mostrarMetricas(rm.valor());
-            TareaAsync.ejecutarSilencioso(() -> contexto.admin().listarAuditoriaIA(LIMITE_AUDITORIA), ra ->
-                TareaAsync.ejecutarSilencioso(contexto.admin()::tasaAceptacion, rt -> {
-                    if (!ra.ok()) {
-                        Dialogos.error(this, ra.mensaje());
-                        return;
-                    }
-                    mostrarAuditoria(ra.valor(), rt.ok() ? rt.valor() : null);
-                }));
         });
     }
 
+    private void marcarBoton(PeriodoDashboard p) {
+        if (p == PeriodoDashboard.ULTIMOS_30_DIAS) {
+            btn30Dias.setSelected(true);
+        } else {
+            btn6Meses.setSelected(true);
+        }
+    }
+
     private void mostrarMetricas(MetricasDashboardDTO m) {
-        kpiFacturacion.setValor(euros(m.facturacionTotal()));
-        kpiComisiones.setValor(euros(m.comisionesTotal()));
-        int total = m.incidenciasPorZona() == null ? 0
-            : m.incidenciasPorZona().values().stream().mapToInt(Integer::intValue).sum();
-        kpiAverias.setValor(String.valueOf(total));
-        kpiTiempo.setValor(duracion(m.tiempoMedioResolucionHoras()));
+        kpiFacturacion.setValor(euros(m.facturacion()));
+        comparar(kpiFacturacion, m.variacionFacturacion());
+        kpiComisiones.setValor(euros(m.comisiones()));
+        comparar(kpiComisiones, m.variacionComisiones());
+        kpiAverias.setValor(String.valueOf(m.averias()));
+        comparar(kpiAverias, m.variacionAverias());
+        kpiTiempo.setValor(duracion(m.tiempoMedioHoras()));
+        compararTiempo(m);
         barras.setDatos(m.incidenciasPorZona());
-        zonasVacio.setVisible(total == 0);
+        zonasVacio.setVisible(m.incidenciasPorZona() == null || m.incidenciasPorZona().isEmpty());
+        grafico.setDatos(m.facturacionPorMes());
+    }
+
+    // El signo y las palabras dicen si sube o baja. El color solo lo refuerza (RNF-13).
+    private static void comparar(TarjetaKpi kpi, Double variacion) {
+        if (variacion == null) {
+            kpi.setSubtitulo(SIN_ANTERIOR);
+        } else if (variacion == 0) {
+            kpi.setSubtitulo("Sin cambios " + VS_ANTERIOR);
+        } else {
+            kpi.setSubtitulo(String.format(ES, "%+.1f %% ", variacion) + VS_ANTERIOR,
+                variacion > 0 ? Tema::verde : Tema::rojoUrgencia);
+        }
+    }
+
+    // En el tiempo medio, menos tiempo es mejor.
+    private void compararTiempo(MetricasDashboardDTO m) {
+        Long diferencia = m.diferenciaTiempoMinutos();
+        if (m.tiempoMedioAnteriorHoras() <= 0) {
+            kpiTiempo.setSubtitulo(SIN_ANTERIOR);
+        } else if (diferencia == null) {
+            kpiTiempo.setSubtitulo("Ninguna obra resuelta en este periodo");
+        } else if (diferencia == 0) {
+            kpiTiempo.setSubtitulo("Sin cambios " + VS_ANTERIOR);
+        } else {
+            String signo = diferencia < 0 ? "-" : "+";
+            String valoracion = diferencia < 0 ? " · más rápido" : " · más lento";
+            kpiTiempo.setSubtitulo(signo + duracion(Math.abs(diferencia) / 60.0) + " " + VS_ANTERIOR + valoracion,
+                diferencia < 0 ? Tema::verde : Tema::rojoUrgencia);
+        }
     }
 
     private void mostrarAuditoria(List<AuditoriaIA> lista, Double tasaPorcentaje) {
