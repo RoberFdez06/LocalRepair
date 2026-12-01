@@ -59,7 +59,7 @@ Archivo: `App.java`.
 
 Configuración. `AppConfig` lee `config/config.properties` junto a la app. Si no existe, usa `config.properties.example` del classpath y avisa. Cada clave se puede cambiar con una variable de entorno. `db.url` se cambia con `DB_URL`. La plantilla trae `ai.provider=none`.
 
-Datos de demo. `DatosDemo.sembrar` crea 1 administrador, 2 clientes, 3 profesionales, 3 viviendas y 3 solicitudes. Deja acreditados a Juan y Manuel en Fontanería y a Sofía en Electricidad. La clave de todas las cuentas es `Demo1234!`. No se vuelve a sembrar si ya existe `admin@localrepair.es`.
+Datos de demo. `DatosDemo.sembrar` crea 1 administrador, 2 clientes, 3 profesionales, 3 viviendas y 3 solicitudes. Deja acreditados a Juan y Manuel en Fontanería y a Sofía en Electricidad. La clave de todas las cuentas es `Demo1234!`. Además crea a la clienta Carmen, `cliente3@localrepair.es`, con 6 viviendas y trabajos ya pagados en meses pasados para la analítica. Cada parte se siembra solo si falta. Los datos básicos no se repiten si ya existe `admin@localrepair.es`. Los trabajos antiguos no se repiten si Carmen ya tiene solicitudes. Así un segundo `--seed` en una base ya creada añade solo lo que falta.
 
 Logs. `LoggerConfig` manda `java.util.logging` a `logs/localrepair.log`.
 
