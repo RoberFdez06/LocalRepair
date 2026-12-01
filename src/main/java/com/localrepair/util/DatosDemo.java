@@ -1,6 +1,7 @@
 package com.localrepair.util;
 
 import at.favre.lib.crypto.bcrypt.BCrypt;
+import com.localrepair.config.AppConfig;
 import com.localrepair.config.Database;
 import com.localrepair.config.LoggerConfig;
 import com.localrepair.dto.CodigosVerificacionDTO;
@@ -30,6 +31,7 @@ import com.localrepair.repository.SolicitudDAO;
 import com.localrepair.repository.UsuarioDAO;
 import com.localrepair.repository.ViviendaDAO;
 import com.localrepair.repository.jdbc.AcreditacionDAOJdbc;
+import com.localrepair.repository.jdbc.AdjuntoDAOJdbc;
 import com.localrepair.repository.jdbc.CategoriaDAOJdbc;
 import com.localrepair.repository.jdbc.CitaDAOJdbc;
 import com.localrepair.repository.jdbc.HistoricoDemoDAOJdbc;
@@ -39,7 +41,9 @@ import com.localrepair.repository.jdbc.UsuarioDAOJdbc;
 import com.localrepair.repository.jdbc.ViviendaDAOJdbc;
 import com.localrepair.security.SessionManager;
 import com.localrepair.services.AuthService;
+import com.localrepair.services.SolicitudService;
 import java.math.BigDecimal;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -53,11 +57,30 @@ import java.util.logging.Logger;
 // Datos de demostración: se ejecuta con "mvn -q exec:java -Dexec.args=--seed" (o desde App con --seed).
 // Crea un administrador, 2 clientes con viviendas, 3 profesionales acreditados y algunas solicitudes.
 // Además crea una tercera clienta con trabajos ya pagados en meses pasados para la analítica.
+// Al final pone en cada avería de demo sus fotos de ejemplo.
 // Todas las cuentas usan la misma contraseña de demo; los hashes BCrypt se generan aquí, no están en el SQL.
 public final class DatosDemo {
     public static final String CLAVE_DEMO = "Demo1234!";
     private static final Logger LOG = LoggerConfig.getLogger(DatosDemo.class);
+    private static final String EMAIL_CLIENTE = "cliente@localrepair.es";
+    private static final String EMAIL_CLIENTE2 = "cliente2@localrepair.es";
     private static final String EMAIL_HISTORICO = "cliente3@localrepair.es";
+
+    // Una avería abierta de los datos básicos.
+    private record Abierta(String email, String categoria, String titulo, String descripcion,
+                           NivelUrgencia urgencia) {
+    }
+
+    private static final Abierta FUGA_BANO = new Abierta(EMAIL_CLIENTE, "Fontanería",
+        "Fuga de agua en baño principal",
+        "Sale agua de forma continua bajo el lavabo. He cerrado la llave de paso. El suelo está mojado.",
+        NivelUrgencia.EMERGENCIA);
+    private static final Abierta DIFERENCIAL_HORNO = new Abierta(EMAIL_CLIENTE, "Electricidad",
+        "Salta el diferencial al encender el horno",
+        "Cada vez que enciendo el horno salta el diferencial de la cocina.", NivelUrgencia.URGENTE_24H);
+    private static final Abierta GRIFO_COCINA = new Abierta(EMAIL_CLIENTE2, "Fontanería",
+        "Grifo de la cocina gotea", "El grifo monomando de la cocina gotea aunque esté cerrado.",
+        NivelUrgencia.NORMAL);
 
     // Un trabajo antiguo. diasAtras es el día de la obra contado desde hoy y diasEspera los días que pasan
     // desde que se publica hasta la obra. casa es la posición de la vivienda en viviendasDeCarmen.
@@ -138,7 +161,36 @@ public final class DatosDemo {
             sembrarBase(usuarioDAO, auth);
         }
         sembrarHistorico(usuarioDAO, auth);
+        sembrarFotos(usuarioDAO);
         SessionManager.getInstance().cerrarSesion();
+    }
+
+    // Las averías que crea esta clase. Sirve para ponerles fotos sin tocar ninguna otra.
+    static List<FotosDemo.AveriaDemo> averiasDemo() {
+        List<FotosDemo.AveriaDemo> averias = new ArrayList<>();
+        for (Abierta a : List.of(FUGA_BANO, DIFERENCIAL_HORNO, GRIFO_COCINA)) {
+            averias.add(new FotosDemo.AveriaDemo(a.email(), a.categoria(), a.titulo(), a.descripcion()));
+        }
+        for (Trabajo t : TRABAJOS) {
+            averias.add(new FotosDemo.AveriaDemo(EMAIL_HISTORICO, t.categoria(), t.titulo(), descripcionDe(t)));
+        }
+        return averias;
+    }
+
+    // Va al final: si una foto falla, el resto de la demo ya está creado.
+    private static void sembrarFotos(UsuarioDAO usuarioDAO) {
+        SolicitudDAO solicitudDAO = new SolicitudDAOJdbc();
+        FotosDemo fotos = new FotosDemo(
+            email -> usuarioDAO.buscarPorEmail(email)
+                .map(u -> solicitudDAO.listarPorCliente(u.getIdUsuario()))
+                .orElse(List.of()),
+            new AdjuntoDAOJdbc(),
+            Path.of(AppConfig.getUploadsDir(), SolicitudService.CARPETA_ADJUNTOS),
+            origen -> FileManager.guardar(origen, SolicitudService.CARPETA_ADJUNTOS));
+        int fallos = fotos.completar(averiasDemo());
+        if (fallos > 0) {
+            LOG.warning("Faltan fotos de ejemplo en " + fallos + " averías. Lanza --seed otra vez.");
+        }
     }
 
     private static void sembrarBase(UsuarioDAO usuarioDAO, AuthService auth) {
@@ -150,9 +202,9 @@ public final class DatosDemo {
         int idAdmin = crearAdmin(usuarioDAO);
 
         // Los NIF son inventados, con la letra o el dígito de control correctos.
-        Usuario roberto = registrar(auth, cliente("Roberto", "Fernández Ruiz", "cliente@localrepair.es",
+        Usuario roberto = registrar(auth, cliente("Roberto", "Fernández Ruiz", EMAIL_CLIENTE,
             "11111111H", "600111222"));
-        Usuario ana = registrar(auth, cliente("Ana", "Torres Gil", "cliente2@localrepair.es",
+        Usuario ana = registrar(auth, cliente("Ana", "Torres Gil", EMAIL_CLIENTE2,
             "22222222J", "600333444"));
         Usuario juan = registrar(auth, profesional("Juan", "Pérez Soto", "profesional@localrepair.es",
             "33333333P", "611222333", "35.00", 25, "41749"));
@@ -170,13 +222,9 @@ public final class DatosDemo {
         int piso = vivienda(viviendaDAO, roberto.getIdUsuario(), "Piso Lebrija", "Av. Sevilla 45", "41740", "Lebrija");
         int anaPiso = vivienda(viviendaDAO, ana.getIdUsuario(), "Piso Utrera", "C/ Larga 3", "41710", "Utrera");
 
-        solicitud(solicitudDAO, categoriaDAO, roberto.getIdUsuario(), casa, "Fontanería", "Fuga de agua en baño principal",
-            "Sale agua de forma continua bajo el lavabo. He cerrado la llave de paso. El suelo está mojado.",
-            NivelUrgencia.EMERGENCIA);
-        solicitud(solicitudDAO, categoriaDAO, roberto.getIdUsuario(), piso, "Electricidad", "Salta el diferencial al encender el horno",
-            "Cada vez que enciendo el horno salta el diferencial de la cocina.", NivelUrgencia.URGENTE_24H);
-        solicitud(solicitudDAO, categoriaDAO, ana.getIdUsuario(), anaPiso, "Fontanería", "Grifo de la cocina gotea",
-            "El grifo monomando de la cocina gotea aunque esté cerrado.", NivelUrgencia.NORMAL);
+        solicitud(solicitudDAO, categoriaDAO, roberto.getIdUsuario(), casa, FUGA_BANO);
+        solicitud(solicitudDAO, categoriaDAO, roberto.getIdUsuario(), piso, DIFERENCIAL_HORNO);
+        solicitud(solicitudDAO, categoriaDAO, ana.getIdUsuario(), anaPiso, GRIFO_COCINA);
 
         LOG.info("Datos de demostración creados. Contraseña de todas las cuentas: ver README.");
     }
@@ -263,6 +311,10 @@ public final class DatosDemo {
         return ids;
     }
 
+    private static String descripcionDe(Trabajo t) {
+        return t.titulo() + ". Reparación ya terminada y pagada.";
+    }
+
     // Fechas en el orden real: se publica, se presupuesta, se paga al reservar, se hace la obra
     // con el adelanto al empezar y al día siguiente el cliente da el trabajo por bueno.
     private static HistoricoDemoDAO.TrabajoTerminado trabajoTerminado(Trabajo t, int idCliente, int idVivienda,
@@ -280,7 +332,7 @@ public final class DatosDemo {
         s.setIdVivienda(idVivienda);
         s.setIdCategoria(categoria.getIdCategoria());
         s.setTitulo(t.titulo());
-        s.setDescripcion(t.titulo() + ". Reparación ya terminada y pagada.");
+        s.setDescripcion(descripcionDe(t));
         s.setUrgencia(t.urgencia());
         s.setEstado(EstadoSolicitud.PAGADO);
         s.setFechaCreacion(publicada);
@@ -372,14 +424,14 @@ public final class DatosDemo {
     }
 
     private static void solicitud(SolicitudDAO dao, CategoriaDAO categoriaDAO, int idCliente, int idVivienda,
-                                  String categoria, String titulo, String descripcion, NivelUrgencia urgencia) {
+                                  Abierta abierta) {
         SolicitudAveria s = new SolicitudAveria();
         s.setIdCliente(idCliente);
         s.setIdVivienda(idVivienda);
-        s.setIdCategoria(categoriaDAO.buscarPorNombre(categoria).orElseThrow().getIdCategoria());
-        s.setTitulo(titulo);
-        s.setDescripcion(descripcion);
-        s.setUrgencia(urgencia);
+        s.setIdCategoria(categoriaDAO.buscarPorNombre(abierta.categoria()).orElseThrow().getIdCategoria());
+        s.setTitulo(abierta.titulo());
+        s.setDescripcion(abierta.descripcion());
+        s.setUrgencia(abierta.urgencia());
         dao.insertar(s);
     }
 }

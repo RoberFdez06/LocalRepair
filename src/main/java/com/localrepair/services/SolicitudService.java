@@ -53,7 +53,7 @@ import com.localrepair.util.Validador;
 public class SolicitudService {
 
     private static final Logger LOG = LoggerConfig.getLogger(SolicitudService.class);
-    private static final String CARPETA_ADJUNTOS = "averias";
+    public static final String CARPETA_ADJUNTOS = "averias";
     private static final int LONGITUD_PREFIJO_ZONA = 3;
     public static final int MIN_FOTOS = 2;
 
