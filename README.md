@@ -213,6 +213,7 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    * `01_usuarios_nif.sql` añade la columna `nif`. Sin ella fallan el inicio de sesión y el registro.
    * `02_profesionales_telefono.sql` añade la columna `telefono` a los profesionales. Sin ella fallan el registro y el inicio de sesión de los técnicos y las pantallas que cargan un profesional. Los técnicos que ya existen quedan sin teléfono.
    * `03_pagos_adelanto.sql` añade a los pagos el adelanto que recibe el técnico al empezar la obra. Sin él fallan el pago, el avance de las obras y las disputas. Los pagos que ya existen quedan sin adelanto.
+   * `04_categorias_licencia.sql` marca todas las categorías como que exigen licencia. Se puede repetir sin problema.
 
    Con el contenedor en marcha, ejecuta estos comandos en PowerShell o en cmd desde la raíz del proyecto:
    ```powershell
@@ -222,6 +223,8 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/02_profesionales_telefono.sql"
    docker cp db/actualizaciones/03_pagos_adelanto.sql localrepair-db:/tmp/03_pagos_adelanto.sql
    docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/03_pagos_adelanto.sql"
+   docker cp db/actualizaciones/04_categorias_licencia.sql localrepair-db:/tmp/04_categorias_licencia.sql
+   docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/04_categorias_licencia.sql"
    ```
    Los comandos `docker exec` piden la contraseña del usuario de la base. Por defecto es `localrepair_dev`. Si cambiaste `MYSQL_USER` o `MYSQL_PASSWORD`, usa los tuyos.
 
@@ -265,7 +268,16 @@ La app no envía correos ni SMS de verdad. Es una simulación.
 * **Recuperar contraseña**: si el correo no tiene una cuenta activa, la app lo avisa. Si la tiene, el código sale en la misma ventana simulada y también se guarda en `logs/correo_simulado.txt`.
 
 ### Copia de seguridad
-`db/backup/backup.sh` (Linux y macOS) y `db/backup/backup.bat` (Windows) vuelcan la base de datos a un archivo `.sql` que se puede restaurar con el cliente de MySQL.
+Los scripts de `scripts/` hacen un volcado completo de `localrepair_db` desde el contenedor `localrepair-db`. Las copias se guardan en `backups/` con el nombre `localrepair_AAAA-MM-DD_HHMM.sql`. Esa carpeta no se sube a git.
+
+Usan el usuario y la contraseña de las variables `MYSQL_USER` y `MYSQL_PASSWORD`. Si no existen, usan los valores de desarrollo del ejemplo de configuración.
+
+* **Crear una copia.** En Windows: `.\scripts\backup.ps1`. En Linux o macOS: `./scripts/backup.sh`.
+* **Restaurar una copia.** En Windows: `.\scripts\restore.ps1 backups\localrepair_2026-12-02_1030.sql`. En Linux o macOS: `./scripts/restore.sh backups/localrepair_2026-12-02_1030.sql`. Antes de sobrescribir la base piden que escribas `SI`.
+* **Programarla en Windows.** En el Programador de tareas crea una tarea diaria con la acción "Iniciar un programa". Programa: `powershell.exe`. Argumentos: `-NoProfile -ExecutionPolicy Bypass -File "C:\ruta\al\proyecto\scripts\backup.ps1"`.
+* **Programarla en Linux o macOS.** Con `crontab -e` añade una línea como esta para copiar cada día a las 03:00: `0 3 * * * /ruta/al/proyecto/scripts/backup.sh`.
+
+También siguen disponibles `db/backup/backup.sh` y `db/backup/backup.bat`.
 
 ---
 

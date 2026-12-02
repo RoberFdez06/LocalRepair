@@ -28,3 +28,6 @@ docs/SUPERVISION.md
 graphify-out/
 
 .agents/
+
+# copias de seguridad de la base de datos
+backups/
