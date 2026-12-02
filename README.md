@@ -286,6 +286,15 @@ Usan el usuario y la contraseña de las variables `MYSQL_USER` y `MYSQL_PASSWORD
 
 También siguen disponibles `db/backup/backup.sh` y `db/backup/backup.bat`.
 
+### Datos de demostración
+`db/demo/` guarda una copia de la base de prueba con averías, presupuestos, citas, pagos y mensajes ya creados. También trae sus 68 fotos. Todos los datos son inventados. Sirve para enseñar la app con contenido sin tener que crearlo a mano.
+
+1. Arranca MySQL con Docker como en los pasos de configuración.
+2. Carga la base. En Windows: `.\scripts\restore.ps1 db\demo\localrepair_demo.sql`. En Linux o macOS: `./scripts/restore.sh db/demo/localrepair_demo.sql`. Escribe `SI` cuando lo pida.
+3. Copia las fotos. En Windows: `Copy-Item db\demo\uploads\averias\* uploads\averias\`. En Linux o macOS: `cp db/demo/uploads/averias/* uploads/averias/`.
+
+Esto sustituye lo que haya en tu base local.
+
 ---
 
 ## Pruebas y Calidad
