@@ -139,5 +139,21 @@ El resto del v1 (RF-01 a RF-18, RF-23 a RF-26, RF-28 a RF-33) se implementa. Al 
 - **Cambiar contraseña y Mi perfil del cliente (RF-03)**: diálogo en el pie del menú para los tres roles y pantalla Mi perfil del cliente. `AuthService.cambiarPassword` ahora lanza `ValidationException` con el campo `actual` o `nueva` y ya no `AccessDeniedException`. La nueva debe ser distinta de la actual. Commit 02db490.
 - **Cambiar fecha de una cita (CU-11, RF-10, RF-18)**: diálogo compartido por cliente y técnico. Conserva la duración. Límites sin arreglar. Las franjas son de 1 hora. El técnico no da causa justificada al reprogramar. No hay límite de veces. Commit b1fc000.
 - **Mensajes entre cliente y técnico (RF-31)**: diálogo desde Mis solicitudes y Mis obras. Pendientes sin decidir. El técnico solo entra desde Mis obras, así que no ve lo que el cliente escribe antes de aceptar su presupuesto. El servicio no mira el estado de la solicitud ni del presupuesto. No hay contador de no leídos ni refresco. Commit a1a3657.
-- **Pruebas**: 394 según los informes de surefire del 02/12/2026.
+- **Pruebas**: 401 según la última ejecución del 02/12/2026.
 - Ninguna de estas pantallas se ha visto en la aplicación real.
+
+## 13. Cierre del 02/12/2026
+
+- **Pedir reenvío (CU-21 E-01)**: el administrador pide al técnico que vuelva a enviar un documento que no se ve. Motivo obligatorio de hasta 200 caracteres, aviso al técnico y auditoría. La acreditación sigue PENDIENTE. El técnico no puede resubir mientras esté pendiente. Dos salidas posibles. Dejar cambiar el documento pendiente, o que el administrador rechace y el técnico reenvíe. No hubo tiempo de cerrarlo.
+- **Copias de seguridad (RNF-15)**: scripts en `scripts/backup` y `scripts/restore` para Windows y Linux, con guía en el README. Se lanzan a mano.
+- **Licencias**: script `db/actualizaciones/04_categorias_licencia.sql`. Todas las categorías piden licencia.
+- **Aviso de avería**: el título ahora es "Nueva avería en tu zona y categoría".
+- **Demo con dos zonas**: 417 y 410. Manuel vive en 41010. En la zona 410 solo hay fontanero. Hay que vaciar la base y volver a crearla con `--seed`.
+- **Numeración**: en el v2 los RNF-08 y RNF-09 de usabilidad pasan a RNF-16 y RNF-17.
+- **No programado y sus motivos**:
+  - CU-16 no guarda la ubicación. La app es de escritorio y el v1 deja GPS y rastreo fuera de alcance. Se guarda solo la hora.
+  - Sin pantalla de reintento si se pierde MySQL. La app muestra el error en un diálogo y el usuario repite la acción. No hubo tiempo.
+  - La cobertura del 80 % no se mide. No se añadió JaCoCo porque no estaba en el stack del v1. Se probaron las reglas críticas con JUnit. Es una diferencia con RNF-09.
+  - Sin enlace de recuperar contraseña en el registro repetido. No hubo tiempo.
+  - Sin comprobar la firma real del archivo. Demasiado trabajo para un proyecto de clase. Se comprueban extensión y tamaño.
+- Ninguna de estas novedades se ha visto en la aplicación real.

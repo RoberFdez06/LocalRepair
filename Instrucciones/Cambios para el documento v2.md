@@ -138,7 +138,7 @@ También afecta al objetivo específico 5 y a la fila de JUnit de la sección 1.
 
 - Estado: parcial.
 - Pide: 80 % de cobertura en los servicios y pruebas de los flujos críticos.
-- Falta: el 26/11/2026 había 23 clases de prueba y 254 pruebas. Los informes de surefire del 02/12/2026 suman 394 pruebas sin fallos ni errores. Los flujos críticos tienen pruebas. El porcentaje no se mide porque el `pom.xml` no tiene JaCoCo. El README lo deja para más adelante. No hay pruebas de controladores ni de acceso a datos.
+- Falta: el 26/11/2026 había 23 clases de prueba y 254 pruebas. Los informes de surefire del 02/12/2026 suman 401 pruebas sin fallos ni errores según la última ejecución. Los flujos críticos tienen pruebas. El porcentaje no se mide porque el `pom.xml` no tiene JaCoCo. El README lo deja para más adelante. No hay pruebas de controladores ni de acceso a datos.
 - Sin pruebas propias el 26/11/2026: AcreditacionService, AdminService, AsistenteService, AuditoriaIAService, NotificacionService, PdfService, ViviendaService, AIServiceClient, AIServiceFactory y AsistenteIAManual.
 - Tamaño: pequeño para añadir JaCoCo. Medio para llegar al 80 %.
 - Evidencia: `pom.xml`, `README.md:262`, `src/test/`.
@@ -1038,7 +1038,7 @@ Los matices de RNF-07, RNF-14, RNF-15 y de los requisitos visuales están en la 
 
 ## 12. Cambios programados tras las respuestas de Roberto
 
-Estos cambios se hicieron después de la lista de la sección 9. Todos están en el código y tienen commit. Ninguno se ha visto en la aplicación real. Sin push. La base de Docker ya creada necesita los scripts 01, 02 y 03 de `db/actualizaciones`.
+Estos cambios se hicieron después de la lista de la sección 9. Todos están en el código y tienen commit. Ninguno se ha visto en la aplicación real. Sin push. La base de Docker ya creada necesita los scripts 01, 02, 03 y 04 de `db/actualizaciones`.
 
 ### 12.1 NIF en el registro
 - Qué dice el v1: el registro pide nombre, apellidos, correo y contraseña. El NIF o CIF solo aparece en el caso límite de duplicados de la sección 1.8, pero no es un campo de `usuarios`.
@@ -1079,7 +1079,8 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - No hay radio en km real. No hay coordenadas.
 - Motivo: decisión de Roberto, respuesta 3.
 - Evidencia: `services/SolicitudService.java:57` y `:249-310`, prueba `SolicitudAvisoZonaTest`.
-- Sin decidir. El título del aviso sigue siendo "Nueva avería en tu categoría". En la demo todos los códigos postales empiezan por 417 y no se ve el filtro.
+- El título del aviso es ahora "Nueva avería en tu zona y categoría". Cambio del 02/12/2026.
+- La demo tiene dos zonas para que se vea el filtro. Ver 12.20.
 
 ### 12.6 Matching con éxito real
 - Qué dice el v1: RF-20 y CU-18 hablan de tasa de éxito previo. No dicen cómo se calcula.
@@ -1093,7 +1094,7 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - Qué hace la app: las 6 categorías iniciales piden licencia, también Albañilería y Pintura. Un técnico necesita acreditación validada en cualquier categoría para presupuestar.
 - Motivo: decisión de Roberto, respuesta 9.
 - Evidencia: `db/seeds/01_categorias.sql`.
-- Una base ya creada con Albañilería y Pintura sin licencia hay que actualizarla a mano. Queda por confirmar con Roberto si va en un script.
+- Una base ya creada con Albañilería y Pintura sin licencia se actualiza con el script `db/actualizaciones/04_categorias_licencia.sql`. Ver 12.19.
 
 ### 12.8 Panel del administrador
 - Qué dice el v1: RF-26 pide métricas globales. La captura V-14 enseña un selector de fechas y un gráfico.
@@ -1159,9 +1160,37 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - Evidencia: `views/components/DialogoMensajes.java`, `services/MensajeriaService.java`, `controllers/GeneralController.java`, prueba `MensajeriaServiceTest` con 9 casos. Commit a1a3657.
 - Sin ver en la aplicación real.
 
+### 12.17 Pedir reenvío de un documento, CU-21 E-01
+- Qué dice el v1: CU-21 E-01. Si el archivo está corrupto o no se ve, el sistema informa al administrador y le deja pedir el reenvío al profesional.
+- Qué hace la app: botón Pedir reenvío en Credenciales. El administrador escribe un motivo obligatorio de hasta 200 caracteres. El técnico recibe un aviso y queda una fila en la auditoría. La acreditación sigue en PENDIENTE.
+- Limitación: el técnico no puede subir otro documento mientras la acreditación esté pendiente. Solo puede si se la rechazan. El aviso se manda pero el técnico no tiene dónde reenviar.
+- Pendiente con dos salidas, ver sección 14. Una es dejar cambiar el documento de una acreditación pendiente. La otra es que el administrador rechace y el técnico reenvíe.
+- Motivo: no hubo tiempo de cerrarlo.
+- Corregido tras revisar: el límite del motivo, botones sin estilo y pruebas de fallo que faltaban.
+- Sin ver en la aplicación real.
+
+### 12.18 Copias de seguridad, RNF-15
+- Qué dice el v1: RNF-15 pide un procedimiento o script de respaldo de MySQL que permita restaurar el esquema y los datos.
+- Qué hace la app: carpetas `scripts/backup` y `scripts/restore` con versión para Windows y para Linux. La guía está en el README. Se lanzan a mano. No hay copia programada.
+- Sustituye la fila que decía que no había copias programadas.
+- Motivo: cumplir RNF-15 con scripts simples que Roberto pueda explicar.
+- Sin ver en la aplicación real.
+
+### 12.19 Script de licencias de categorías
+- Qué dice el v1: `requiere_licencia` vale verdadero por defecto.
+- Qué hace la app: script `db/actualizaciones/04_categorias_licencia.sql`. Pone todas las categorías con licencia en una base ya creada. Así Albañilería y Pintura también piden acreditación. Ver 12.7.
+- Motivo: no borrar el volumen de Docker para aplicar la decisión de Roberto.
+
+### 12.20 Demo con dos zonas
+- Qué dice el v1: no habla de datos de demo.
+- Qué hace la app: la demo usa dos zonas. La 417 y la 410. Manuel vive en 41010. En la zona 410 solo hay fontanero. Así se ve que el aviso y el marketplace filtran por los 3 primeros dígitos del código postal.
+- Para verlo hay que vaciar la base y volver a crearla con `--seed`.
+- Motivo: sin dos zonas el filtro de 12.5 no se notaba.
+- Sin ver en la aplicación real.
+
 ## 13. Diferencias frente al v1
 
-Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db` o en `pom.xml`. Donde no consta el motivo pone motivo por confirmar con Roberto.
+Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db` o en `pom.xml`. Los motivos de lo no programado los dio Roberto el 02/12/2026.
 
 ### 13.1 Requisitos funcionales y no funcionales
 
@@ -1184,9 +1213,9 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | RF-31 mensajería | Diálogo de mensajes en Mis solicitudes y Mis obras. Sin contador ni refresco automático | Decisión de Roberto. Ver 12.16 y la sección 14 |
 | RF-29 categorías | Pantalla de Categorías hecha | Ver 12.10 |
 | RNF-01 BCrypt o Argon2 | BCrypt con la librería `bcrypt` | Elección entre las dos opciones del v1 |
-| RNF-09 cobertura del 80 % | Hay pruebas JUnit 5 en servicios pero la cobertura no se mide | Falta JaCoCo. Motivo por confirmar con Roberto |
-| RNF-15 copias de seguridad | Scripts a mano. No se lanzan solos | Motivo por confirmar con Roberto |
-| RNF-08 y RNF-09 aparecen dos veces con distinto texto | Se tratan como cuatro requisitos | Numeración repetida del v1 |
+| RNF-09 el primero, cobertura del 80 % | Hay pruebas JUnit 5 de las reglas críticas. La cobertura del 80 % no se mide. Es una diferencia con RNF-09 | No se añadió JaCoCo porque no estaba en el stack del v1. Se probaron las reglas críticas con pruebas JUnit |
+| RNF-15 copias de seguridad | Scripts de copia y restauración en `scripts/backup` y `scripts/restore` para Windows y Linux, con guía en el README | Ver 12.18 |
+| RNF-08 y RNF-09 aparecen dos veces con distinto texto | En el v2 los de usabilidad pasan a RNF-16 y RNF-17. Los de arquitectura y calidad siguen como RNF-08 y RNF-09 | Numeración repetida del v1 |
 
 ### 13.2 Casos de uso y especificaciones
 
@@ -1199,8 +1228,8 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | CU-07 reserva y acepta el presupuesto | Además registra el pago retenido en la reserva y hay botón Pagar ahora si falla | Cambio ligado al pago en dos partes. Ver 12.3 |
 | CU-14 precondición con solicitud en la zona del técnico | Al emitir presupuesto se comprueba la zona con los 3 primeros dígitos | Se cumple la precondición del v1. Ver 12.12 |
 | CU-16 camino feliz con PENDIENTE_REPUESTO | Igual. Sin pago retenido no se puede pasar a En proceso. El adelanto se envía en ese paso | Ver 12.3 |
-| CU-16 paso 4 guarda la ubicación geográfica si aplica | No se guarda ubicación | GPS fuera de alcance del v1. Motivo por confirmar con Roberto |
-| CU-21 E-01 permite pedir reenvío del documento | Solo se aprueba o se rechaza con motivo | Motivo por confirmar con Roberto |
+| CU-16 paso 4 guarda la ubicación geográfica si aplica | No se guarda ubicación | La app es de escritorio y el v1 deja GPS y rastreo fuera de alcance. La ubicación no aporta y se guarda solo la hora |
+| CU-21 E-01 permite pedir reenvío del documento | Botón Pedir reenvío con motivo de hasta 200 caracteres, aviso y auditoría. La acreditación sigue PENDIENTE y el técnico no puede resubir hasta que la rechacen | No hubo tiempo de cerrarlo. Ver 12.17 y la sección 14 |
 | CU-22 gestionar categorías | Pantalla hecha | Ver 12.10 |
 | CU-23 FA-02 BLOQUEADO_DEFINITIVO | Estado BLOQUEADO | Contradicción del v1 con la base |
 | CU-11 reprogramar o cancelar con RN-07 | Cancelar con RN-07. Reprogramar con botón Cambiar fecha, al menos 24 horas antes y sin solapes | Ver 12.15 |
@@ -1214,10 +1243,10 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 |---|---|---|
 | Validar con `StringUtils.isBlank` | Clase propia `Validador` | Respuesta 17. No se añadió una librería |
 | Duplicados por correo o NIF | Correo único y NIF único con restricciones UNIQUE y `DuplicateKeyException` | Ver 12.1 |
-| Registro duplicado sugiere recuperar contraseña | El error sale en el campo. El enlace no está junto al error | Motivo por confirmar con Roberto |
-| Adjuntos con firma MIME | `FileManager` comprueba extensión y tamaño | Motivo por confirmar con Roberto |
+| Registro duplicado sugiere recuperar contraseña | El error sale en el campo. El enlace no está junto al error | No hubo tiempo de desarrollarlo |
+| Adjuntos con firma MIME | `FileManager` comprueba extensión y tamaño | Comprobar la firma real del archivo es demasiado trabajo para un proyecto de clase y no hubo tiempo |
 | Fallo de IA a los 5 segundos con modo manual | Igual. Hay un simulador con `ai.provider=mock` | El simulador sirve para la demo sin clave |
-| Pérdida de conexión con pantalla de reintento | Rollback y aviso. No hay pantalla de reintento propia | Motivo por confirmar con Roberto |
+| Pérdida de conexión con pantalla de reintento | Rollback y aviso. No hay pantalla de reintento propia | La app muestra el error en un diálogo y el usuario repite la acción. No hubo tiempo de hacer una pantalla propia |
 | Transacciones con rollback | `TransaccionUtil` hace el rollback | Respuesta 36 |
 
 ### 13.4 Modelo de datos y DDL
@@ -1231,7 +1260,7 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | `comision_plataforma` descrita como porcentaje | Importe en euros | Contradicción del v1 |
 | Índices y columnas del v1 | Índices nuevos y columna `fecha_actualizacion` | Respuestas 18, 19 y 20 |
 | Diagrama ER en blanco | Sigue sin hacerse | Ver fallos graves |
-| Sin scripts de actualización | Tres scripts en `db/actualizaciones` | Para no borrar el volumen de Docker |
+| Sin scripts de actualización | Cuatro scripts en `db/actualizaciones` | Para no borrar el volumen de Docker |
 
 ### 13.5 Arquitectura
 
@@ -1289,6 +1318,7 @@ Pendientes de decidir con Roberto.
 | El servicio de mensajes no mira el estado | RF-31 | `MensajeriaService` exige que el técnico tenga un presupuesto en la solicitud. No mira el estado de la solicitud ni del presupuesto | Decidir si se cierra el chat con obras canceladas, pagadas o presupuestos rechazados |
 | Mensajes sin contador ni refresco | RF-31 | No hay contador de no leídos. No hay refresco automático. Hay que pulsar Actualizar. Los mensajes se marcan leídos al abrir | Decidir si se añaden |
 | Reprogramar con franjas de 1 hora | CU-11 | La pantalla enseña franjas de 1 hora. Una cita de 2 horas puede verse libre y el servicio la rechaza al guardar | Mirar la duración al calcular las franjas libres |
+| El técnico no puede resubir un documento pendiente | CU-21 E-01 | Pedir reenvío avisa al técnico pero la acreditación sigue PENDIENTE y no puede subir otro archivo | Dos salidas. Dejar cambiar el documento de una acreditación pendiente, o que el administrador rechace y el técnico reenvíe |
 | El técnico no da causa al reprogramar | RF-18 | El v1 solo define la causa justificada al cancelar. Reprogramar no la pide | Decidir si el técnico puede dar causa al reprogramar |
 | Sin límite de reprogramaciones | CU-11 | Una cita se puede mover todas las veces que se quiera si faltan al menos 24 horas | Decidir si se pone un tope |
 
@@ -1297,6 +1327,7 @@ Otros fallos conocidos sin arreglar.
 - Las pantallas del registro con verificación, del pago en dos partes, del panel con gráfico, de Categorías, de cambiar contraseña, de Mi perfil, de cambiar fecha y de mensajes no se han visto en la aplicación real.
 - El SQL del panel no se ha probado en MySQL.
 - A 1000 píxeles el panel azul del registro corta el final del lema.
-- La base de Docker ya creada necesita los scripts 01, 02 y 03. Los datos de Albañilería y Pintura también.
+- La base de Docker ya creada necesita los scripts 01 a 04 de `db/actualizaciones`.
 - No hay diagrama entidad relación ni medida de cobertura.
+- Sin programar por falta de tiempo. Enlace de recuperar contraseña en el registro repetido, firma real del archivo, pantalla de reintento si se pierde MySQL y medida de cobertura con JaCoCo.
 - Cambiar fecha no tiene pruebas propias. Reprogramar en `CancelacionService` sí las tiene desde antes.

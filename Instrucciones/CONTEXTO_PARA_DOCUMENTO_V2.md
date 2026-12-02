@@ -2,7 +2,7 @@
 
 Este archivo es para quien escriba el documento v2 de LocalRepair. Léelo entero antes de empezar.
 
-Estado a 02/12/2026. El código está terminado salvo los pendientes de la sección 7. El documento v2 aún no está escrito.
+Estado a 02/12/2026 por la noche. El código está terminado salvo los pendientes de la sección 7. El documento v2 aún no está escrito.
 
 ## 0. Qué leer primero y en qué orden
 
@@ -29,10 +29,16 @@ Hecho y con commit.
 - Cambiar contraseña para los tres roles y Mi perfil del cliente, RF-03, commit 02db490. `AuthService.cambiarPassword` ahora lanza `ValidationException` con el campo `actual` o `nueva` y ya no `AccessDeniedException`.
 - Cambiar la fecha de una cita, RF-10, RF-18 y CU-11, commit b1fc000.
 - Mensajes entre cliente y técnico, RF-31, commit a1a3657.
+- Copias de seguridad, RNF-15. Scripts en `scripts/backup` y `scripts/restore` para Windows y Linux, con guía en el README.
+- Script `db/actualizaciones/04_categorias_licencia.sql`. Todas las categorías piden licencia.
+- Pedir reenvío de un documento, CU-21 E-01. Motivo obligatorio de hasta 200 caracteres, aviso al técnico y auditoría. La acreditación sigue PENDIENTE. El técnico no puede resubir mientras esté pendiente.
+- Aviso de avería con el título "Nueva avería en tu zona y categoría".
+- Demo con dos zonas, 417 y 410. Manuel vive en 41010. En la zona 410 solo hay fontanero. Para verlo hay que vaciar la base y volver a crear con `--seed`.
 - Los datos de demo ya se han cargado con el modo `--seed`.
-- Hay 394 pruebas. Es la suma de los informes de surefire de `target/surefire-reports` del 02/12/2026, con 0 fallos y 0 errores. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra en el documento.
+- Según la última ejecución pasan 401 pruebas. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra en el documento.
+- Las 4 pantallas nuevas del día están hechas. Categorías, cambiar contraseña con Mi perfil del cliente, cambiar fecha y mensajes.
 
-Todas las pantallas que faltaban ya están programadas. Ninguna se ha visto en la aplicación real.
+Todas las pantallas que faltaban ya están programadas. La aplicación no se ha visto andando en pantalla. Nada de lo nuevo se ha visto en la aplicación real.
 
 Límites y pendientes de las pantallas nuevas. Detalle en la sección 14 del archivo de cambios.
 - Cambiar fecha. Las franjas son de 1 hora. Una cita de 2 horas puede verse libre y el servicio la rechaza al guardar. El técnico no puede dar causa justificada al reprogramar. No hay límite de veces. No tiene pruebas nuevas.
@@ -41,14 +47,15 @@ Límites y pendientes de las pantallas nuevas. Detalle en la sección 14 del arc
 
 ## 0.2. Cómo seguir en casa
 
-1. Clona el repositorio con `git clone https://github.com/RoberFdez06/localrepair.git`.
-2. Levanta MySQL con `docker compose -f docker/docker-compose.yml up -d`.
-3. Si la base ya existía, aplica los scripts de `db/actualizaciones`. Son `01_usuarios_nif.sql`, `02_profesionales_telefono.sql` y `03_pagos_adelanto.sql`. Los comandos exactos están en `README.md`.
+1. En casa haz `git pull`. Si no tienes el repositorio, clónalo con `git clone https://github.com/RoberFdez06/localrepair.git`.
+2. Pon Docker en marcha y levanta MySQL con `docker compose -f docker/docker-compose.yml up -d`.
+3. Si la base ya existía, aplica los scripts de `db/actualizaciones`. Son 01 a 04. El 04 es `04_categorias_licencia.sql`. Los comandos exactos están en `README.md`.
 4. Copia `src/main/resources/config/config.properties.example` a `config/config.properties`. Ese archivo no se sube a git.
 5. Ejecuta las pruebas con `mvn -q test`.
+   - Para ver las dos zonas de la demo vacía la base y vuelve a crearla con `--seed`.
 6. Ejecuta la app con `mvn -q exec:java`. Para cargar los datos de demo usa `mvn -q exec:java -Dexec.args="--seed"`.
 7. En el PC de Roberto Maven no está en el PATH. La ruta es `C:\Users\PC-08\tools\apache-maven-3.9.9\bin\mvn.cmd`.
-8. Antes de escribir el documento mira `git log --oneline -10` para ver si hay commits nuevos. Después del 02/12/2026 el último fue a1a3657, mensajes.
+8. Antes de escribir el documento mira `git log --oneline -10` para ver si hay commits nuevos.
 9. Empieza por las secciones 12, 13 y 14 de `Cambios para el documento v2.md`. Los pendientes de decidir con Roberto están en la 14.
 
 ## 1. Qué hay que hacer
@@ -73,7 +80,7 @@ Escribir el documento de análisis y diseño v2 de LocalRepair. Es la segunda ve
 | `docs/EXPLICACION_PROYECTO.md` | Explicación del proyecto para Roberto |
 | `docs/wireframes/` | Capturas de pantalla V-01 a V-14 y su README |
 | `db/schema/01_schema.sql` | Base de datos actual con 18 tablas |
-| `db/actualizaciones/` | Scripts 01, 02 y 03 para bases antiguas |
+| `db/actualizaciones/` | Scripts 01 a 04 para bases antiguas |
 
 Todos los ficheros de código están en `src/main/java/com/localrepair`.
 
@@ -92,7 +99,7 @@ Todos los ficheros de código están en `src/main/java/com/localrepair`.
 9. Las 36 respuestas de Roberto a los motivos.
 10. Texto del v1 que hay que corregir en el v2.
 11. Anexo con los puntos que sí cumplen.
-12. Cambios programados tras las respuestas. NIF, verificación, pago en dos partes, 4 días, zona, matching, licencias, panel, fotos de demo, Categorías, fotos mínimas, disputa sin pago, cambiar contraseña, Mi perfil, cambiar fecha y mensajes.
+12. Cambios programados tras las respuestas. NIF, verificación, pago en dos partes, 4 días, zona, matching, licencias, panel, fotos de demo, Categorías, fotos mínimas, disputa sin pago, cambiar contraseña, Mi perfil, cambiar fecha, mensajes, pedir reenvío, copias de seguridad, script de licencias y demo con dos zonas.
 13. Diferencias frente al v1. Una tabla por apartado con tres columnas. Qué dice el v1, qué hace la app y por qué.
 14. Pendiente y límites conocidos.
 
@@ -165,12 +172,17 @@ Debe aparecer en el v2 como pendiente o como trabajo futuro. El detalle está en
 - Cambiar fecha. Franjas de 1 hora, sin causa justificada del técnico y sin límite de reprogramaciones. Decisión de Roberto pendiente.
 - El administrador no tiene pantalla de perfil.
 - La aceptación de las respuestas de la IA no se guarda.
+- Pedir reenvío. El técnico no puede resubir el documento mientras la acreditación esté pendiente. Dos salidas. Dejar cambiar el documento pendiente, o que el administrador rechace y el técnico reenvíe.
+- Sin programar. Enlace de recuperar contraseña en el registro repetido, comprobar la firma real del archivo, pantalla de reintento si se pierde MySQL y medida de cobertura con JaCoCo.
 - No hay diagrama entidad relación ni medida de cobertura de pruebas.
 
-Ya hecho el 02/12/2026. La disputa sin pago, la zona al emitir presupuesto, cambiar contraseña, Mi perfil del cliente, cambiar fecha y mensajes. Ver 12.12 a 12.16 del archivo de cambios.
+Ya hecho el 02/12/2026. La disputa sin pago, la zona al emitir presupuesto, cambiar contraseña, Mi perfil del cliente, cambiar fecha, mensajes, pedir reenvío, copias de seguridad, licencias y demo con dos zonas. Ver 12.12 a 12.20 del archivo de cambios.
+
+Los motivos de lo no programado ya los dio Roberto el 02/12/2026 y están en la sección 13. Son GPS fuera de alcance, sin pantalla de reintento, sin JaCoCo, sin enlace de recuperar en el registro repetido y sin firma real del archivo.
 
 ## 8. Lo que no se ha visto en la aplicación real
 
+- Ninguna pantalla nueva ni los scripts de copia. La aplicación no se ha visto andando en pantalla.
 - La pantalla del registro con verificación.
 - La pantalla del pago en dos partes.
 - El panel con selector y gráfico.
@@ -186,11 +198,11 @@ No lo afirmes como probado en el v2.
 - Pila. Java 17, Swing con FlatLaf, MySQL 8 por Docker en el puerto 3307, JDBC con `PreparedStatement`, Maven, BCrypt, Gson con `HttpClient`, OpenPDF y JUnit 5.
 - Capas. views, controllers, services, repository y models. Más dto, enums, util, security, config y exceptions.
 - Reglas de negocio. RN-01 a RN-05 y la política de cancelación RN-07 en `CancelacionService`.
-- Hay 394 pruebas según los informes de surefire del 02/12/2026. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra.
+- Según la última ejecución pasan 401 pruebas. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra.
 
 ## 10. Cosas que debes preguntar a Roberto
 
-- Cada fila marcada motivo por confirmar con Roberto en las secciones 13 y 14 del archivo de cambios.
+- Si queda alguna fila marcada motivo por confirmar con Roberto en la sección 6 o 7 del archivo de cambios.
 - Qué hacer con los pendientes de mensajes y de cambiar fecha. Entran en el v2 como límites conocidos o se arreglan antes.
-- Si el script de Albañilería y Pintura con licencia va en `db/actualizaciones`.
+- Cuál de las dos salidas se elige para Pedir reenvío.
 - Qué numeración nueva usar para los requisitos repetidos del v1.
