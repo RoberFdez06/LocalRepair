@@ -31,8 +31,8 @@ Un mismo fallo puede contar en varios informes. En las secciones siguientes se e
 El orden es un criterio de esta revisión. El v1 no lo fija.
 
 1. La pantalla de categorías y comisiones se programó y ya existe. Ver 12.10. CU-22 y RF-29.
-2. La pantalla de mensajería se programó el 02/12/2026. RF-31. Ver 12.16. Quedan pendientes en la sección 14.
-3. La pantalla para cambiar la fecha de una cita se programó el 02/12/2026. RF-10, RF-18 y CU-11. Ver 12.15. Quedan límites en la sección 14.
+2. La pantalla de mensajería se programó el 02/12/2026. RF-31. Ver 12.16. Los contadores y la entrada del técnico antes de ser aceptado se hicieron después. Ver 12.21.
+3. La pantalla para cambiar la fecha de una cita se programó el 02/12/2026. RF-10, RF-18 y CU-11. Ver 12.15. Sus límites se arreglaron después. Ver 12.22.
 4. Los técnicos recomendados enseñan una distancia en km que no se calcula. Son valores fijos. CU-18. La tasa de éxito ya es real. Ver 12.6.
 5. La aceptación de las respuestas de la IA nunca se registra. RF-27. Ver sección 14.
 6. Faltan el diagrama entidad relación y el diagrama de clases. Sección 1.9.5.
@@ -1241,6 +1241,22 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | RNF-09 el primero, cobertura del 80 % | Hay pruebas JUnit 5 de las reglas críticas. La cobertura del 80 % no se mide. Es una diferencia con RNF-09 | No se añadió JaCoCo porque no estaba en el stack del v1. Se probaron las reglas críticas con pruebas JUnit |
 | RNF-15 copias de seguridad | Scripts de copia y restauración en `scripts/backup` y `scripts/restore` para Windows y Linux, con guía en el README | Ver 12.18 |
 | RNF-08 y RNF-09 aparecen dos veces con distinto texto | En el v2 los de usabilidad pasan a RNF-16 y RNF-17. Los de arquitectura y calidad siguen como RNF-08 y RNF-09 | Numeración repetida del v1 |
+| RF-09 muestra los repuestos utilizados | Los materiales son un importe y un texto, no una lista de repuestos | Sin motivo escrito. Preguntar a Roberto. Ver anexo 11 |
+| RF-11 comprobante o factura simplificada | Factura simplificada en PDF desde el libro técnico con la obra terminada. No hay justificante al pagar | Aceptado por Roberto como mejora. Ver 5.10 |
+| RF-17 el técnico lleva la obra hasta el cobro | El técnico avanza hasta FINALIZADO. PAGADO llega con la conformidad del cliente o solo a los 4 días | Respuestas 4 y 5. Ver 4.4 y 5.3 |
+| RF-20 cercanía en km | La distancia en km que se enseña es fija según el parecido del código postal | No hay coordenadas y el GPS está fuera de alcance. Ver 4.6 |
+| RF-22 ServiBot para el técnico | Solo se abre desde Mis obras | Sin motivo escrito. Preguntar a Roberto. Ver anexo 11 |
+| RF-25 y RN-04 cancelaciones de 7 días | Se cuentan en la tabla `cancelaciones`. El administrador puede cambiar una cancelación a justificada o injustificada | Respuesta 14. Ver 5.2 |
+| RF-28 bloquear cuentas | Una cuenta BLOQUEADO no puede iniciar sesión | Respuesta 10. Ver 5.8 |
+| RF-32 guarda comprobantes de pago | Se guardan fotos y licencias. No hay archivos de comprobante de pago | Sin motivo escrito. Preguntar a Roberto. Ver 3.6 |
+| RN-07 citada sin definir | Retención del 0 % con más de 48 h, 10 % entre 24 y 48 h y 30 % con menos de 24 h. Reembolso total si cancela el técnico | Respuesta 13. Ver 5.1 |
+| Sin regla de horario de las citas | De 08:00 a 20:00 y de 1 a 8 horas, igual al reservar y al reprogramar | Respuesta 11. Ver 5.5 |
+| Sin regla para solicitudes sin presupuestos | Una solicitud sin presupuestos vivos vuelve a abierta y se avisa al cliente | Respuesta 12. Ver 5.4 |
+| RNF-02 quita los datos personales | Se quitan correo, teléfono, DNI, direcciones y códigos postales. Un nombre propio escrito en el texto no se quita. La auditoría guarda un resumen y no el texto | Límite conocido. Decisión de Roberto. Ver 3.8 y 6.10 |
+| RNF-06 menos de 1,5 s con 10.000 registros y 50 consultas | No se ha medido así. Hay una medida de 55 a 60 ms con 20.003 solicitudes y un usuario | No comprobado. Ver 7.3 |
+| RNF-10 logs sin datos personales | El log principal no tiene correos. El buzón simulado guarda correo y código en claro y no se sube al repositorio. El log es texto plano | Es parte de la simulación. Ver 3.10 |
+| RNF-13 teclado completo | Enter funciona en acceso, registro, recuperación, valorar, viviendas y mensajes. Esc solo en algunos diálogos. El contraste no se ha medido | Sin motivo escrito. Ver 3.11 y 7.4 |
+| RNF-14 fallo de la IA a los 5 s | El modo manual existe. La API real no se ha probado. Se usa el simulador | No comprobado. Ver 7.1 |
 
 ### 13.2 Casos de uso y especificaciones
 
@@ -1261,6 +1277,12 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | CU-24 disputas | Hay pestaña de Disputas en Cuentas. Si no hay pago registrado solo se puede cancelar la obra sin reembolso | Ver 12.12 |
 | CU-18 usa RN-11 | Se implementa con la fórmula de 12.6. RN-11 no está definida en el v1 | Contradicción del v1 |
 | RN-05 a RN-11 sin definir | RN-05 y RN-07 se programaron. De las demás el v1 no da texto | Contradicción del v1 |
+| CU-14 paso 2 botón Generar presupuesto | El botón se llama Ofertar | Sin motivo escrito. Ver anexo 11 |
+| CU-16 paso 5 guarda cada estado con fecha y hora | Solo se guarda la fecha del último cambio. No hay tabla de historial. Los pasos de la ficha son aproximados en obras canceladas o en disputa | Sin motivo escrito. Preguntar a Roberto. Ver 3.13 |
+| CU-18 distancia real | La cercanía sale del parecido del código postal | No hay coordenadas. Ver 3.14 y 4.6 |
+| CU-23 paso 5 aviso por correo al congelar | Aviso en la campana de la app. El envío externo solo se anota en el log | Fuera de alcance práctico. Ver 4.7 |
+| CU-23 E-01 se puede terminar la obra EN_PROCESO | Se pueden terminar las obras EN_CAMINO, EN_PROCESO y PENDIENTE_REPUESTO. Una cuenta bloqueada no mueve ninguna | Son obras ya empezadas. Ver 4.5 |
+| CU-24 y RN-09 disputas | Se abren desde la cita confirmada hasta finalizada. Se sale a pagado o a cancelado por el cliente | Respuesta 15. Ver 5.6 |
 
 ### 13.3 Casos límite de la sección 1.8
 
@@ -1273,6 +1295,10 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | Fallo de IA a los 5 segundos con modo manual | Igual. Hay un simulador con `ai.provider=mock` | El simulador sirve para la demo sin clave |
 | Pérdida de conexión con pantalla de reintento | Rollback y aviso. No hay pantalla de reintento propia | La app muestra el error en un diálogo y el usuario repite la acción. No hubo tiempo de hacer una pantalla propia |
 | Transacciones con rollback | `TransaccionUtil` hace el rollback | Respuesta 36 |
+| Botón desactivado hasta tener lo mínimo | Se cumple al publicar una avería. En Emitir presupuesto el botón está activo y avisa al enviar | Sin motivo escrito. Ver 3.17 |
+| Aviso con la lista exacta de campos que faltan | El aviso no da la lista | Sin motivo escrito. Ver 3.18 |
+| Archivo de más de 10 MB se avisa al elegirlo | Se comprueba al publicar | Sin motivo escrito. Ver 3.19 |
+| Recurso que ya no existe refresca la lista. Acceso denegado vuelve al panel | Sale el mensaje de error. No se refresca ni se vuelve al panel. Solo la cuenta suspendida cierra la sesión | Sin motivo escrito. Ver 3.21 |
 
 ### 13.4 Modelo de datos y DDL
 
@@ -1286,6 +1312,12 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | Índices y columnas del v1 | Índices nuevos y columna `fecha_actualizacion` | Respuestas 18, 19 y 20 |
 | Diagrama ER en blanco | Sigue sin hacerse | Ver fallos graves |
 | Sin scripts de actualización | Cinco scripts en `db/actualizaciones` | Para no borrar el volumen de Docker |
+| 1.9.4 cada cliente tiene al menos una vivienda | Cero o más. La vivienda solo se exige al publicar una avería | Sin motivo escrito. Preguntar a Roberto. Ver 3.23 |
+| `acreditaciones_profesional` con estado y fecha | Añade motivo, administrador y fecha de la revisión | Para CU-21. Ver 4.11 |
+| `auditoria_ia` sin latencia | Añade `latencia_ms` y la enseña al administrador | El v1 hablaba de la latencia. Ver 4.16 |
+| `presupuestos` sin descripción | Añade `descripcion` | Guardar el texto del presupuesto. Ver 4.13 |
+| `cancelaciones_semana` en profesionales | Sigue, pero RN-04 cuenta en la tabla `cancelaciones`. El matching y las vistas usan la columna | Dato repetido. Ver sección 6 |
+| Sin datos iniciales | Carga de 6 categorías que piden licencia | Respuestas 9 y 27. Ver 5.16 |
 
 ### 13.5 Arquitectura
 
@@ -1296,6 +1328,9 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | Pool de conexiones `DataSource` | `DriverManager` con una conexión por operación | Más simple y suficiente. HikariCP descartada |
 | `AIServiceClient` recomienda profesionales | El matching es `MatchingService` en local. El cliente de IA hace triaje, redacción y ServiBot | Respuesta 6 |
 | Docker y Portainer | Solo Docker con MySQL en el puerto 3307 | Respuesta 32 |
+| Transacciones entre acceso a datos y servicios | Las abren y cierran los servicios con `TransaccionUtil`. Los DAO hacen los bloqueos | Respuesta 36. Ver 4.17 |
+| Bloqueo de filas solo en las citas | También en presupuestos y solicitudes | Ver 3.33 |
+| Toda la lógica en services | Algunas vistas repiten cálculos y avisos. Los servicios vuelven a validar, así que no hay agujero | Sin motivo escrito. Ver 3.25 |
 
 ### 13.6 Clases
 
@@ -1308,6 +1343,9 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | DAO `guardar` y `obtenerPorId` | `insertar` y `buscarPorId` | Respuesta 26 |
 | `double` en `Profesional` y `Presupuesto` | `BigDecimal` | Precisión con dinero |
 | Sin clases de pago ni cancelación | `PagoService`, `CancelacionService`, `DisputaService`, `EstadoObraService` y otras | Necesarias para RF-11, RN-07 y RF-17 |
+| `Cliente` gestiona sus viviendas | `agregarVivienda` y `obtenerViviendaPorId` existen pero nadie los llama. Las viviendas se leen con el DAO | Sin motivo escrito. Ver 3.27 |
+| `SolicitudAveria.esEditable` | Existe sin usarse | Sin motivo escrito. Ver 4.21 |
+| Sin clases de apoyo | `MatchingService`, `TransaccionUtil`, `JdbcUtils` y los paquetes `dto`, `security`, `config` y `util` | `JdbcUtils` es la refactorización R1. Ver 5.15 |
 
 ### 13.7 Interfaz
 
@@ -1319,6 +1357,13 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | V-11 con nombre, dirección y Llamar cliente | Se enseñan datos de contacto del cliente | Ver sección 5.12 |
 | Tema Dark Slate | Arranca en tema claro y se puede cambiar | Respuesta 28 |
 | Cliente con Mi perfil | Pantalla Mi perfil con nombre, apellidos, teléfono y dirección. Cambiar contraseña en el menú | Ver 12.13 y 12.14 |
+| `FlatLaf.properties` con Dark Slate | Archivos `LocalRepair.properties` y `LocalRepairDark.properties`. El verde es `#059669` o `#34D399` | Sin motivo escrito del nombre. Ver 3.28 |
+| V-01 tres cuentas de demo | Las tarjetas Cliente y Profesional abren una lista con todas las cuentas | Ver 12.23 |
+| V-03 botón Ver en libro | Ficha Ver detalle con estado, pasos, cita y fotos | Revisión de usabilidad P10. Ver 4.25 y 5.11 |
+| V-05 tarjetas de presupuestos | Añade Mejor precio y Técnicos recomendados | Que el matching se vea. Ver 4.26 |
+| V-08 filtro por radio | Filtra por código postal. El radio no filtra | No hay coordenadas. Ver 6.5 |
+| V-10 agenda | Calendario del mes y hoja de ruta del día | Petición de Roberto. Ver 4.27 |
+| Sin pantalla | Mensajes, Categorías, Cambiar contraseña, Cambiar fecha, Disputas y Registro de acciones | Respuestas 30 y 34. Ver 12.10, 12.13, 12.15, 12.21 y 4.28 |
 
 ### 13.8 Tecnologías
 
@@ -1330,6 +1375,22 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | Sin librería de PDF | OpenPDF | Exportar el libro y la factura |
 | Sin empaquetado | `maven-shade` | Respuesta 33 |
 | Docker y Portainer | Solo Docker | Respuesta 32 |
+| Git con ramas por funcionalidad y mensajes semánticos | Todo en `main`, mensajes en español sin prefijos. El historial se reescribió dos veces | Instrucciones de trabajo del proyecto. Registro filas IM-05 e IM-13. Ver 4.29 |
+| `HttpClient` con peticiones HTTP/2 asíncronas | Envío síncrono | Sin motivo escrito. Ver 4.6 y 10.12 |
+| Sin datos de demo | Modo `--seed` con 12 técnicos, 7 clientes y trabajos antiguos con fotos de ejemplo | Ver 5.21, 12.9, 12.20 y 12.23 |
+
+### 13.9 Registro y evaluación del uso de IA
+
+| Qué dice el v1 | Qué es cierto ahora | Por qué |
+|---|---|---|
+| 1.12 solo recoge las filas IA-01 a IA-08 del diseño | Hay que añadir el registro de la implementación, filas IM-01 a IM-58 | Ver 10.17 |
+| 1.12 IA-02 formaliza RN-05 a RN-11 | Solo existen RN-05 y RN-07 | Ver 3.31 |
+| 1.12 IA-07 y 1.13.1 citan `FlatLaf.properties` | No existe con ese nombre | Ver 10.11 |
+| 1.13.1 dice que el diagrama ER se hizo en Mermaid | La sección 1.9.5 está en blanco y sigue sin diagrama | Ver 10.8 |
+| 1.13.2 propuestas rechazadas | Añadir que también se descartó HikariCP | Ver 10.15 |
+| 1.13.3 cita la auditoría como RF-24 | Es RF-27 y hoy guarda un resumen | Ver 10.13 |
+| 1.13.4 decisiones propias | Faltan Maven, OpenPDF y BCrypt. El bloqueo de filas no está solo en las citas. La anonimización no quita nombres | Ver 10.14 |
+| 1.13.5 dice que se pasó de 24 a 32 requisitos | Hay 33 y la numeración no coincide | Ver 10.16 |
 
 ## 14. Pendiente, no programado
 
