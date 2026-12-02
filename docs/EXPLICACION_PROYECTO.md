@@ -59,7 +59,7 @@ Archivo: `App.java`.
 
 Configuración. `AppConfig` lee `config/config.properties` junto a la app. Si no existe, usa `config.properties.example` del classpath y avisa. Cada clave se puede cambiar con una variable de entorno. `db.url` se cambia con `DB_URL`. La plantilla trae `ai.provider=none`.
 
-Datos de demo. `DatosDemo.sembrar` crea 1 administrador, 2 clientes, 3 profesionales, 3 viviendas y 3 solicitudes. Deja acreditados a Juan y Manuel en Fontanería y a Sofía en Electricidad. La clave de todas las cuentas es `Demo1234!`. Además crea a la clienta Carmen, `cliente3@localrepair.es`, con 6 viviendas y trabajos ya pagados en meses pasados para la analítica. Cada parte se siembra solo si falta. Los datos básicos no se repiten si ya existe `admin@localrepair.es`. Los trabajos antiguos no se repiten si Carmen ya tiene solicitudes. Así un segundo `--seed` en una base ya creada añade solo lo que falta.
+Datos de demo. `DatosDemo.sembrar` crea 1 administrador, 2 clientes, 3 profesionales, 3 viviendas y 3 solicitudes. Deja acreditados a Juan y Manuel en Fontanería y a Sofía en Electricidad. La clave de todas las cuentas es `Demo1234!`. Además crea a la clienta Carmen, `cliente3@localrepair.es`, con 6 viviendas y trabajos ya pagados en meses pasados para la analítica. Cada parte se siembra solo si falta. Los datos básicos no se repiten si ya existe `admin@localrepair.es`. Los trabajos antiguos no se repiten si Carmen ya tiene solicitudes. Al final pone 2 fotos de ejemplo en cada avería de demo. Las dibuja `DibujoFotoDemo` y las reparte `FotosDemo`. Así un segundo `--seed` en una base ya creada añade solo lo que falta, también las fotos.
 
 Logs. `LoggerConfig` manda `java.util.logging` a `logs/localrepair.log`.
 
@@ -276,6 +276,8 @@ Todos los métodos públicos de negocio empiezan con `Rbac.exigirRol`, salvo los
 - `Validador`. Email y teléfono con regex. Campo obligatorio. Rangos. Tarifa de 0,01 a 500,00. Datos de presupuesto. Texto con máximo. No valida DNI ni código postal.
 - `FileManager`. Valida archivo, copia a `uploads/<subcarpeta>/` con nombre UUID. Solo `jpg`, `jpeg`, `png` y `pdf`. Máximo por `uploads.maxMb`, 10 por defecto. Comprueba la firma de los primeros bytes, no el tipo MIME. Evita salir de la carpeta de uploads.
 - `DatosDemo`. Datos de demostración. Ver sección 3.
+- `DibujoFotoDemo`. Dibuja con Java2D las fotos PNG de ejemplo. Sin pantalla y sin librerías.
+- `FotosDemo`. Decide qué fotos faltan en las averías de demo y las crea sin duplicar.
 
 ### 5.12 `views`
 

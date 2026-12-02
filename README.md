@@ -170,7 +170,7 @@ src/main/java/com/localrepair/
 ├── security/                # SessionManager (sesión y expiración) y Rbac (control de roles)
 ├── services/                # Reglas de negocio RN-01 a RN-05, máquina de estados, matching, PDF
 │   └── ai/                  # Cliente de IA (HTTP y mock), Anonimizador, fábrica de proveedor
-├── util/                    # Validador, FileManager y DatosDemo (--seed)
+├── util/                    # Validador, FileManager, DatosDemo con el modo --seed y fotos de ejemplo
 └── views/                   # Swing + FlatLaf
     ├── auth/                # Login, registro y recuperar contraseña
     ├── cliente/             # Viviendas, solicitudes, comparador, agenda, pago, libro técnico
@@ -239,6 +239,7 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    ```bash
    mvn -q exec:java -Dexec.args="--seed"
    ```
+   Deja también 2 fotos de ejemplo, dibujadas por la app, en cada avería de demo. Se puede lanzar otra vez y solo añade lo que falte.
 
 5. **Compilar y ejecutar:**
    ```bash

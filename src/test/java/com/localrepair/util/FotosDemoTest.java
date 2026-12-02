@@ -129,11 +129,31 @@ class FotosDemoTest {
         Path subcarpeta = carpeta.resolve("averias");
         Path ruta = subcarpeta.resolve("perdida.png");
         publicar(1, GRIFO);
+        Files.createDirectories(subcarpeta);
+        DibujoFotoDemo.guardarPng(ruta, GRIFO.categoria(), GRIFO.titulo(), 1);
         adjuntos.poner(1, ruta.toString(), "foto-ejemplo-1.png");
+        Files.delete(ruta);
+        Files.delete(subcarpeta);
+        assertFalse(Files.exists(subcarpeta));
 
-        fotos.completar(List.of(GRIFO));
+        assertEquals(0, fotos.completar(List.of(GRIFO)));
 
         assertTrue(Files.isRegularFile(ruta));
+        assertNotNull(ImageIO.read(ruta.toFile()));
+        assertEquals(2, adjuntos.filas.size());
+    }
+
+    @Test
+    void siElArchivoMideCeroBytesSeVuelveADibujar() throws IOException {
+        Path ruta = carpeta.resolve("vacia.png");
+        publicar(1, GRIFO);
+        Files.createFile(ruta);
+        adjuntos.poner(1, ruta.toString(), "foto-ejemplo-1.png");
+
+        assertEquals(0, fotos.completar(List.of(GRIFO)));
+
+        assertTrue(Files.size(ruta) > 0);
+        assertNotNull(ImageIO.read(ruta.toFile()));
         assertEquals(2, adjuntos.filas.size());
     }
 

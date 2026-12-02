@@ -8,6 +8,7 @@ import com.localrepair.services.SolicitudService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -102,7 +103,12 @@ final class FotosDemo {
             try {
                 adjuntoDAO.insertar(a);
             } catch (RuntimeException e) {
-                Files.deleteIfExists(Path.of(ruta));
+                try {
+                    Files.deleteIfExists(Path.of(ruta));
+                } catch (IOException ioe) {
+                    e.addSuppressed(ioe);
+                    LOG.warning("No se pudo borrar la foto de ejemplo tras el fallo: " + ioe.getMessage());
+                }
                 throw e;
             }
         } finally {
@@ -117,7 +123,7 @@ final class FotosDemo {
             LOG.warning("Foto de ejemplo fuera de la carpeta de fotos en la solicitud " + fila.getIdSolicitud());
             return;
         }
-        if (Files.exists(destino)) {
+        if (Files.exists(destino) && Files.size(destino) > 0) {
             return;
         }
         Files.createDirectories(destino.getParent());
@@ -125,7 +131,7 @@ final class FotosDemo {
         Path temporal = Files.createTempFile(destino.getParent(), "foto-ejemplo-", ".tmp");
         try {
             DibujoFotoDemo.guardarPng(temporal, demo.categoria(), demo.titulo(), numero);
-            Files.move(temporal, destino);
+            Files.move(temporal, destino, StandardCopyOption.REPLACE_EXISTING);
         } finally {
             Files.deleteIfExists(temporal);
         }
