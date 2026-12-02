@@ -262,6 +262,17 @@ public class ProfesionalController {
             nuevoFin));
     }
 
+    // Con causa justificada el técnico puede mover la cita aunque falten menos de 24 horas (RF-18).
+    public Resultado<Cita> reprogramar(int idSolicitud, LocalDate nuevaFecha, LocalTime nuevoInicio,
+                                       LocalTime nuevoFin, String motivo, boolean justificada) {
+        return Resultado.ejecutar(() -> cancelacionService.reprogramarCita(idSolicitud, nuevaFecha, nuevoInicio,
+            nuevoFin, motivo, justificada));
+    }
+
+    public Resultado<List<FranjaDTO>> franjasParaReprogramar(int idSolicitud, LocalDate fecha) {
+        return Resultado.ejecutar(() -> cancelacionService.franjasParaReprogramar(idSolicitud, fecha));
+    }
+
     // Valoraciones recibidas por el profesional de la sesión
 
     public Resultado<List<Valoracion>> misValoracionesRecibidas() {

@@ -7,13 +7,16 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 import com.localrepair.config.LoggerConfig;
+import com.localrepair.dto.FranjaDTO;
 import com.localrepair.enums.EstadoCita;
 import com.localrepair.enums.EstadoPago;
 import com.localrepair.enums.EstadoSolicitud;
@@ -27,6 +30,7 @@ import com.localrepair.models.Cancelacion;
 import com.localrepair.models.Cita;
 import com.localrepair.models.Pago;
 import com.localrepair.models.Presupuesto;
+import com.localrepair.models.Reprogramacion;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Usuario;
 import com.localrepair.repository.CancelacionDAO;
@@ -34,12 +38,14 @@ import com.localrepair.repository.CitaDAO;
 import com.localrepair.repository.PagoDAO;
 import com.localrepair.repository.PresupuestoDAO;
 import com.localrepair.repository.ProfesionalDAO;
+import com.localrepair.repository.ReprogramacionDAO;
 import com.localrepair.repository.SolicitudDAO;
 import com.localrepair.repository.jdbc.CancelacionDAOJdbc;
 import com.localrepair.repository.jdbc.CitaDAOJdbc;
 import com.localrepair.repository.jdbc.PagoDAOJdbc;
 import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
 import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
+import com.localrepair.repository.jdbc.ReprogramacionDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
 import com.localrepair.security.Rbac;
 import com.localrepair.util.TextosEnum;
@@ -58,6 +64,8 @@ public class CancelacionService {
     private static final BigDecimal RETENCION_ALTA = new BigDecimal("30");
     private static final BigDecimal HORAS_MAXIMAS_GUARDADAS = new BigDecimal("99999.99");
     private static final long HORAS_MINIMAS_REPROGRAMAR = 24;
+    // Veces que se puede mover una misma cita. Decisión de Roberto del 02/12/2026.
+    public static final int MAX_REPROGRAMACIONES = 2;
 
     private static final Set<EstadoSolicitud> SIN_CITA = EnumSet.of(
         EstadoSolicitud.SOLICITUD_ABIERTA, EstadoSolicitud.PRESUPUESTADA);
@@ -75,15 +83,18 @@ public class CancelacionService {
     private final ProfesionalDAO profesionalDAO;
     private final PenalizacionService penalizacionService;
     private final NotificacionService notificacionService;
+    private final ReprogramacionDAO reprogramacionDAO;
 
     public CancelacionService() {
         this(new SolicitudDAOJdbc(), new PresupuestoDAOJdbc(), new CitaDAOJdbc(), new PagoDAOJdbc(),
-            new CancelacionDAOJdbc(), new ProfesionalDAOJdbc(), new PenalizacionService(), new NotificacionService());
+            new CancelacionDAOJdbc(), new ProfesionalDAOJdbc(), new PenalizacionService(), new NotificacionService(),
+            new ReprogramacionDAOJdbc());
     }
 
     public CancelacionService(SolicitudDAO solicitudDAO, PresupuestoDAO presupuestoDAO, CitaDAO citaDAO,
                               PagoDAO pagoDAO, CancelacionDAO cancelacionDAO, ProfesionalDAO profesionalDAO,
-                              PenalizacionService penalizacionService, NotificacionService notificacionService) {
+                              PenalizacionService penalizacionService, NotificacionService notificacionService,
+                              ReprogramacionDAO reprogramacionDAO) {
         this.solicitudDAO = solicitudDAO;
         this.presupuestoDAO = presupuestoDAO;
         this.citaDAO = citaDAO;
@@ -92,6 +103,7 @@ public class CancelacionService {
         this.profesionalDAO = profesionalDAO;
         this.penalizacionService = penalizacionService;
         this.notificacionService = notificacionService;
+        this.reprogramacionDAO = reprogramacionDAO;
     }
 
     // RF-10. Devuelve la cancelación guardada (con el porcentaje y el importe retenido).
@@ -179,11 +191,24 @@ public class CancelacionService {
         return cancelacion;
     }
 
-    // CU-11. Gratis si faltan más de 24 h para la cita actual; con menos hay que cancelar (RN-07).
+    // CU-11 sin causa justificada.
     public Cita reprogramarCita(int idSolicitud, LocalDate nuevaFecha, LocalTime nuevoInicio, LocalTime nuevoFin) {
+        return reprogramarCita(idSolicitud, nuevaFecha, nuevoInicio, nuevoFin, null, false);
+    }
+
+    // CU-11. Gratis si faltan más de 24 h para la cita actual. Con menos hay que cancelar (RN-07), salvo que el
+    // técnico dé una causa justificada con su motivo (RF-18). Esa causa queda apuntada para el administrador.
+    // Una misma cita se puede mover como mucho MAX_REPROGRAMACIONES veces. El cliente no da causa: se ignora.
+    public Cita reprogramarCita(int idSolicitud, LocalDate nuevaFecha, LocalTime nuevoInicio, LocalTime nuevoFin,
+                                String motivo, boolean justificada) {
         Usuario u = Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL);
         FranjaHoraria.validar(nuevaFecha, nuevoInicio, nuevoFin);
+        boolean conCausa = justificada && u.getRol() == RolUsuario.PROFESIONAL;
+        if (conCausa) {
+            Validador.exigirTexto("motivo", motivo, MAX_MOTIVO);
+        }
         Cita cita;
+        boolean urgente;
         Connection c = TransaccionUtil.abrir();
         try {
             SolicitudAveria s = bloquearSolicitud(idSolicitud, c);
@@ -200,11 +225,17 @@ public class CancelacionService {
             }
             cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c)
                 .orElseThrow(() -> new EntityNotFoundException("La cita ya no está disponible."));
-            long horas = Duration.between(LocalDateTime.now(),
-                cita.getFechaIntervencion().atTime(cita.getHoraInicio())).toHours();
-            if (horas < HORAS_MINIMAS_REPROGRAMAR) {
-                throw new ValidationException("Faltan menos de 24 h para la cita: no se puede reprogramar, "
-                    + "tienes que cancelarla.");
+            BigDecimal horas = horasHasta(cita);
+            urgente = horas.compareTo(BigDecimal.valueOf(HORAS_MINIMAS_REPROGRAMAR)) < 0;
+            if (urgente && !conCausa) {
+                throw new ValidationException(u.getRol() == RolUsuario.PROFESIONAL
+                    ? "Faltan menos de 24 h para la cita. Solo puedes cambiarla con una causa justificada, "
+                        + "como una avería del vehículo o fuerza mayor. Márcala y escribe el motivo."
+                    : "Faltan menos de 24 h para la cita: no se puede reprogramar, tienes que cancelarla.");
+            }
+            if (reprogramacionDAO.contarPorCita(cita.getIdCita(), c) >= MAX_REPROGRAMACIONES) {
+                throw new ValidationException("Esta cita ya se ha cambiado de fecha " + MAX_REPROGRAMACIONES
+                    + " veces y no se puede cambiar más. Si no se puede hacer ese día, hay que cancelarla.");
             }
             // RN-02: la nueva franja no puede chocar con otra cita del profesional (sin contar esta).
             if (citaDAO.existeSolapamientoExcluyendo(p.getIdProfesional(), nuevaFecha, nuevoInicio, nuevoFin,
@@ -212,14 +243,19 @@ public class CancelacionService {
                 throw new AgendaConflictException(
                     "La franja horaria seleccionada ya no está disponible. Por favor, elija otro horario.");
             }
+            reprogramacionDAO.insertar(nuevaReprogramacion(cita, s, u, urgente && conCausa,
+                conCausa ? motivo.trim() : null, horas), c);
             citaDAO.actualizarFechaHora(cita.getIdCita(), nuevaFecha, nuevoInicio, nuevoFin, c);
             cita.setFechaIntervencion(nuevaFecha);
             cita.setHoraInicio(nuevoInicio);
             cita.setHoraFin(nuevoFin);
             int otraParte = u.getRol() == RolUsuario.CLIENTE ? p.getIdProfesional() : s.getIdCliente();
-            notificacionService.notificar(otraParte, "Cita reprogramada",
-                "La cita de \"" + s.getTitulo() + "\" pasa al " + TextosEnum.fecha(nuevaFecha) + " de "
-                    + TextosEnum.hora(nuevoInicio) + " a " + TextosEnum.hora(nuevoFin) + ".", c);
+            String aviso = "La cita de \"" + s.getTitulo() + "\" pasa al " + TextosEnum.fecha(nuevaFecha) + " de "
+                + TextosEnum.hora(nuevoInicio) + " a " + TextosEnum.hora(nuevoFin) + ".";
+            if (urgente && conCausa) {
+                aviso += " El técnico la ha cambiado con menos de 24 h por esta causa: " + motivo.trim();
+            }
+            notificacionService.notificar(otraParte, "Cita reprogramada", aviso, c);
             TransaccionUtil.commit(c);
         } catch (RuntimeException e) {
             TransaccionUtil.rollback(c);
@@ -227,8 +263,64 @@ public class CancelacionService {
         } finally {
             TransaccionUtil.cerrar(c);
         }
-        LOG.info("Cita reprogramada: solicitud id " + idSolicitud);
+        LOG.info("Cita reprogramada: solicitud id " + idSolicitud + (urgente ? ", urgente con causa justificada" : ""));
         return cita;
+    }
+
+    // Franjas para mover una cita en ese día. Cada franja dura lo mismo que la cita, así lo que se ve libre es
+    // lo que el servicio deja guardar. La propia cita no cuenta como ocupada.
+    public List<FranjaDTO> franjasParaReprogramar(int idSolicitud, LocalDate fecha) {
+        Usuario u = Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL);
+        if (fecha == null) {
+            throw new ValidationException("Indica una fecha.", List.of("fecha"));
+        }
+        SolicitudAveria s = solicitudDAO.buscarPorId(idSolicitud)
+            .orElseThrow(() -> new EntityNotFoundException("La solicitud ya no está disponible."));
+        Presupuesto p = presupuestoDAO.buscarAceptadoPorSolicitud(idSolicitud)
+            .orElseThrow(() -> new EntityNotFoundException("La solicitud no tiene un presupuesto aceptado."));
+        if (u.getRol() == RolUsuario.CLIENTE) {
+            Rbac.exigirPropietario(u, s.getIdCliente());
+        } else {
+            exigirProfesionalAsignado(u, p);
+        }
+        Cita cita = citaDAO.buscarPorPresupuesto(p.getIdPresupuesto())
+            .orElseThrow(() -> new EntityNotFoundException("La cita ya no está disponible."));
+        Duration duracion = Duration.between(cita.getHoraInicio(), cita.getHoraFin());
+        List<Cita> otras = citaDAO.listarPorProfesional(p.getIdProfesional(), fecha).stream()
+            .filter(o -> o.getIdCita() != cita.getIdCita() && o.getEstado() != EstadoCita.CANCELADA)
+            .toList();
+        LocalDateTime ahora = LocalDateTime.now();
+        List<FranjaDTO> franjas = new ArrayList<>();
+        for (LocalTime h = FranjaHoraria.INICIO_JORNADA; !h.plus(duracion).isAfter(FranjaHoraria.FIN_JORNADA)
+            && !h.isBefore(FranjaHoraria.INICIO_JORNADA); h = h.plusHours(1)) {
+            LocalTime fin = h.plus(duracion);
+            boolean pasada = !fecha.atTime(h).isAfter(ahora);
+            LocalTime ini = h;
+            boolean choca = otras.stream().anyMatch(o -> ini.isBefore(o.getHoraFin()) && o.getHoraInicio().isBefore(fin));
+            franjas.add(new FranjaDTO(h, fin, !pasada && !choca));
+        }
+        return franjas;
+    }
+
+    private Reprogramacion nuevaReprogramacion(Cita cita, SolicitudAveria s, Usuario u, boolean justificada,
+                                               String motivo, BigDecimal horas) {
+        Reprogramacion r = new Reprogramacion();
+        r.setIdCita(cita.getIdCita());
+        r.setIdSolicitud(s.getIdSolicitud());
+        r.setIdUsuario(u.getIdUsuario());
+        r.setRolReprograma(u.getRol());
+        r.setJustificada(justificada);
+        r.setMotivo(motivo);
+        r.setHorasAntelacion(horas);
+        r.setFechaAnterior(cita.getFechaIntervencion());
+        r.setHoraInicioAnterior(cita.getHoraInicio());
+        return r;
+    }
+
+    // Para el expediente del administrador: cambios urgentes del técnico con causa justificada.
+    public List<Reprogramacion> listarReprogramacionesJustificadas(int idProfesional) {
+        Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
+        return reprogramacionDAO.listarJustificadasDeProfesional(idProfesional, 50);
     }
 
     // RN-07: porcentaje retenido al cliente según las horas que faltan para la cita.

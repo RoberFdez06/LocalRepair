@@ -329,9 +329,10 @@ public class PanelMisSolicitudes extends PanelPagina {
                 }
                 Cita cita = r.valor();
                 DialogoCambiarFecha.abrir(this, cita,
-                    dia -> ctx.cliente().franjasLibres(cita.getIdProfesional(), dia),
-                    (dia, ini, fin) -> ctx.cliente().reprogramar(s.getIdSolicitud(), dia, ini, fin),
-                    this::cargar);
+                    dia -> ctx.cliente().franjasParaReprogramar(s.getIdSolicitud(), dia),
+                    (dia, ini, fin, motivo, justificada) -> ctx.cliente().reprogramar(s.getIdSolicitud(), dia,
+                        ini, fin),
+                    false, this::cargar);
             });
     }
 

@@ -10,6 +10,8 @@ import com.localrepair.enums.RolUsuario;
 import com.localrepair.models.AuditoriaAdmin;
 import com.localrepair.models.AuditoriaIA;
 import com.localrepair.models.Cancelacion;
+import com.localrepair.models.Reprogramacion;
+import com.localrepair.services.CancelacionService;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Profesional;
 import com.localrepair.models.SolicitudAveria;
@@ -39,6 +41,8 @@ public class AdminController {
     private final SolicitudService solicitudService;
     private final ContactoObraService contactoObraService;
     private final DisputaService disputaService;
+    // Solo para leer las reprogramaciones del expediente. Igual en todos los constructores.
+    private final CancelacionService cancelacionService = new CancelacionService();
 
     public AdminController(AcreditacionService acreditacionService, CategoriaService categoriaService,
                            AdminService adminService, PenalizacionService penalizacionService,
@@ -159,6 +163,11 @@ public class AdminController {
 
     public Resultado<List<Cancelacion>> listarCancelacionesDeProfesional(int idProfesional) {
         return Resultado.ejecutar(() -> penalizacionService.listarCancelacionesDeProfesional(idProfesional));
+    }
+
+    // Cambios de fecha que el técnico hizo con menos de 24 horas y causa justificada (RF-18).
+    public Resultado<List<Reprogramacion>> listarReprogramacionesJustificadas(int idProfesional) {
+        return Resultado.ejecutar(() -> cancelacionService.listarReprogramacionesJustificadas(idProfesional));
     }
 
     public Resultado<Void> revisarCancelacion(int idCancelacion, boolean justificada, String motivo) {

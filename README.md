@@ -214,6 +214,7 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    * `02_profesionales_telefono.sql` añade la columna `telefono` a los profesionales. Sin ella fallan el registro y el inicio de sesión de los técnicos y las pantallas que cargan un profesional. Los técnicos que ya existen quedan sin teléfono.
    * `03_pagos_adelanto.sql` añade a los pagos el adelanto que recibe el técnico al empezar la obra. Sin él fallan el pago, el avance de las obras y las disputas. Los pagos que ya existen quedan sin adelanto.
    * `04_categorias_licencia.sql` marca todas las categorías como que exigen licencia. Se puede repetir sin problema.
+   * `05_reprogramaciones.sql` crea la tabla `reprogramaciones`. Sin ella falla Cambiar fecha. Guarda cada cambio de fecha para el tope de 2 cambios por cita y la causa justificada del técnico.
 
    Con el contenedor en marcha, ejecuta estos comandos en PowerShell o en cmd desde la raíz del proyecto:
    ```powershell
@@ -225,6 +226,8 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/03_pagos_adelanto.sql"
    docker cp db/actualizaciones/04_categorias_licencia.sql localrepair-db:/tmp/04_categorias_licencia.sql
    docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/04_categorias_licencia.sql"
+   docker cp db/actualizaciones/05_reprogramaciones.sql localrepair-db:/tmp/05_reprogramaciones.sql
+   docker exec -it localrepair-db sh -c "mysql -ulocalrepair -p localrepair_db < /tmp/05_reprogramaciones.sql"
    ```
    Los comandos `docker exec` piden la contraseña del usuario de la base. Por defecto es `localrepair_dev`. Si cambiaste `MYSQL_USER` o `MYSQL_PASSWORD`, usa los tuyos.
 

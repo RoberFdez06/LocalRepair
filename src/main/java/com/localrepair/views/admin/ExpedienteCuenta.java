@@ -6,6 +6,7 @@ import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoCuenta;
 import com.localrepair.models.AuditoriaAdmin;
 import com.localrepair.models.Cancelacion;
+import com.localrepair.models.Reprogramacion;
 import com.localrepair.models.Profesional;
 import com.localrepair.models.Usuario;
 import com.localrepair.models.Valoracion;
@@ -132,7 +133,7 @@ class ExpedienteCuenta extends Tarjeta {
     }
 
     private void construirHistorial(Profesional pro) {
-        contenido.add(izq(Etiqueta.seccion("HISTORIAL DE VALORACIONES Y CANCELACIONES")));
+        contenido.add(izq(Etiqueta.seccion("HISTORIAL DE VALORACIONES, CANCELACIONES Y CAMBIOS URGENTES")));
         contenido.add(Box.createVerticalStrut(6));
         JPanel zona = new JPanel() {
             @Override
@@ -150,19 +151,21 @@ class ExpedienteCuenta extends Tarjeta {
         int mio = ticket;
         int id = pro.getIdUsuario();
         TareaAsync.ejecutarSilencioso(() -> contexto.admin().valoracionesDeProfesional(id), rv ->
-            TareaAsync.ejecutarSilencioso(() -> contexto.admin().listarCancelacionesDeProfesional(id), rc -> {
-                if (mio != ticket) {
-                    return;
-                }
-                zona.removeAll();
-                if (!rv.ok() || !rc.ok()) {
-                    zona.add(izq(Etiqueta.tenue(!rv.ok() ? rv.mensaje() : rc.mensaje())));
-                } else {
-                    rellenarHistorial(zona, rv.valor(), rc.valor());
-                }
-                zona.revalidate();
-                zona.repaint();
-            }));
+            TareaAsync.ejecutarSilencioso(() -> contexto.admin().listarCancelacionesDeProfesional(id), rc ->
+                TareaAsync.ejecutarSilencioso(() -> contexto.admin().listarReprogramacionesJustificadas(id), rr -> {
+                    if (mio != ticket) {
+                        return;
+                    }
+                    zona.removeAll();
+                    if (!rv.ok() || !rc.ok()) {
+                        zona.add(izq(Etiqueta.tenue(!rv.ok() ? rv.mensaje() : rc.mensaje())));
+                    } else {
+                        // Si fallan las reprogramaciones se enseña el resto igual.
+                        rellenarHistorial(zona, rv.valor(), rc.valor(), rr.ok() ? rr.valor() : List.of());
+                    }
+                    zona.revalidate();
+                    zona.repaint();
+                })));
     }
 
     /** Panel que se ajusta al ancho del visor para que el contenido nunca desborde en horizontal. */
@@ -196,13 +199,17 @@ class ExpedienteCuenta extends Tarjeta {
     private record Entrada(LocalDateTime fecha, JComponent componente) {
     }
 
-    private void rellenarHistorial(JPanel zona, List<Valoracion> valoraciones, List<Cancelacion> cancelaciones) {
+    private void rellenarHistorial(JPanel zona, List<Valoracion> valoraciones, List<Cancelacion> cancelaciones,
+                                   List<Reprogramacion> reprogramaciones) {
         List<Entrada> entradas = new ArrayList<>();
         for (Valoracion v : valoraciones) {
             entradas.add(new Entrada(v.getFechaValoracion(), filaValoracion(v)));
         }
         for (Cancelacion c : cancelaciones) {
             entradas.add(new Entrada(c.getFechaCancelacion(), filaCancelacion(c)));
+        }
+        for (Reprogramacion r : reprogramaciones) {
+            entradas.add(new Entrada(r.getFechaReprogramacion(), filaReprogramacion(r)));
         }
         entradas.sort(Comparator.comparing(Entrada::fecha, Comparator.nullsFirst(Comparator.naturalOrder()))
             .reversed());
@@ -241,6 +248,16 @@ class ExpedienteCuenta extends Tarjeta {
         marcar.addActionListener(e -> revisar(c));
         return filaHistorial(c.getFechaCancelacion(), "Cancelación",
             c.isJustificada() ? Tema.naranja() : Tema.rojoUrgencia(), texto, marcar);
+    }
+
+    // Cambio de fecha con menos de 24 h por causa justificada. No cuenta para RN-04: solo se enseña.
+    private JComponent filaReprogramacion(Reprogramacion r) {
+        String antelacion = r.getHorasAntelacion() == null ? ""
+            : " con " + r.getHorasAntelacion().stripTrailingZeros().toPlainString() + " h de antelación";
+        String motivo = r.getMotivo() == null || r.getMotivo().isBlank() ? "" : " · " + recortar(r.getMotivo());
+        String texto = "Cita movida" + antelacion + " (solicitud #" + r.getIdSolicitud() + ") · causa justificada"
+            + motivo;
+        return filaHistorial(r.getFechaReprogramacion(), "Cambio de fecha", Tema.naranja(), texto, null);
     }
 
     private JComponent filaHistorial(LocalDateTime fecha, String tipo, java.awt.Color colorTipo, String texto,

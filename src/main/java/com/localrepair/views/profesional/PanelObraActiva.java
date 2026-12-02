@@ -525,7 +525,7 @@ public class PanelObraActiva extends PanelNavegable {
         btnMensajes.setVisible(actual != null);
         btnCambiarFecha.setVisible(estado == EstadoSolicitud.CITA_CONFIRMADA && actual != null
             && citas.containsKey(actual.getIdSolicitud()));
-        btnCambiarFecha.setToolTipText("Propón otro día u hora. Solo con más de 24 horas de antelación");
+        btnCambiarFecha.setToolTipText("Propón otro día u hora. Con menos de 24 horas solo con causa justificada");
         lblSinAccion.setText(" ");
         TareaAsync.ejecutarSilencioso(() -> controlador.siguientesEstadosValidos(estado), r -> {
             if (actual == null || actual.getEstado() != estado) {
@@ -621,8 +621,9 @@ public class PanelObraActiva extends PanelNavegable {
             return;
         }
         DialogoCambiarFecha.abrir(this, cita,
-            dia -> controlador.franjasLibres(p.getIdProfesional(), dia),
-            (dia, ini, fin) -> controlador.reprogramar(id, dia, ini, fin), this::recargar);
+            dia -> controlador.franjasParaReprogramar(id, dia),
+            (dia, ini, fin, motivo, justificada) -> controlador.reprogramar(id, dia, ini, fin, motivo, justificada),
+            true, this::recargar);
     }
 
     private void cancelarObra() {

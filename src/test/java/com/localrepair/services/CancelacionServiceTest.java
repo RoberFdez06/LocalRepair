@@ -50,6 +50,7 @@ class CancelacionServiceTest {
     private DaosFalsos.Presupuestos presupuestoDAO;
     private DaosFalsos.PenalizacionEspia penalizacion;
     private DaosFalsos.Notificaciones notificacionDAO;
+    private DaosFalsos.Reprogramaciones reprogramacionDAO;
     private CancelacionService service;
 
     @BeforeEach
@@ -87,8 +88,9 @@ class CancelacionServiceTest {
         profesionalDAO = new DaosFalsos.Profesionales();
         penalizacion = new DaosFalsos.PenalizacionEspia();
         notificacionDAO = new DaosFalsos.Notificaciones();
+        reprogramacionDAO = new DaosFalsos.Reprogramaciones();
         service = new CancelacionService(solicitudDAO, presupuestoDAO, citaDAO, pagoDAO, cancelacionDAO,
-            profesionalDAO, penalizacion, new NotificacionService(notificacionDAO));
+            profesionalDAO, penalizacion, new NotificacionService(notificacionDAO), reprogramacionDAO);
     }
 
     @AfterEach
@@ -371,6 +373,111 @@ class CancelacionServiceTest {
 
         assertThrows(AccessDeniedException.class, () -> service.reprogramarCita(ID_SOLICITUD,
             LocalDate.now().plusDays(5), LocalTime.of(10, 0), LocalTime.of(12, 0)));
+    }
+
+    // Tope de cambios y causa justificada (decisión del 02/12/2026) ---------------
+
+    @Test
+    void unaCitaSoloSePuedeMoverDosVeces() {
+        LocalDate dia = LocalDate.now().plusDays(5);
+        service.reprogramarCita(ID_SOLICITUD, dia, LocalTime.of(10, 0), LocalTime.of(12, 0));
+        service.reprogramarCita(ID_SOLICITUD, dia.plusDays(1), LocalTime.of(10, 0), LocalTime.of(12, 0));
+
+        ValidationException e = assertThrows(ValidationException.class, () -> service.reprogramarCita(ID_SOLICITUD,
+            dia.plusDays(2), LocalTime.of(10, 0), LocalTime.of(12, 0)));
+
+        assertTrue(e.getMessage().contains("2 veces"), e.getMessage());
+        assertEquals(2, citaDAO.fechaHoraActualizadas);
+        assertEquals(2, reprogramacionDAO.insertadas.size());
+    }
+
+    @Test
+    void cadaCambioGuardaDondeEstabaLaCitaAntes() {
+        LocalDate antes = cita.getFechaIntervencion();
+        LocalTime inicioAntes = cita.getHoraInicio();
+
+        service.reprogramarCita(ID_SOLICITUD, LocalDate.now().plusDays(5), LocalTime.of(10, 0), LocalTime.of(12, 0));
+
+        var r = reprogramacionDAO.insertadas.get(0);
+        assertEquals(antes, r.getFechaAnterior());
+        assertEquals(inicioAntes, r.getHoraInicioAnterior());
+        assertEquals(RolUsuario.CLIENTE, r.getRolReprograma());
+        assertTrue(!r.isJustificada());
+    }
+
+    @Test
+    void elTecnicoConCausaJustificadaMueveLaCitaConMenosDe24Horas() {
+        citaDentroDe(5);
+        sesion(ID_PRO, RolUsuario.PROFESIONAL);
+
+        service.reprogramarCita(ID_SOLICITUD, LocalDate.now().plusDays(3), LocalTime.of(10, 0),
+            LocalTime.of(12, 0), "  Avería de la furgoneta  ", true);
+
+        var r = reprogramacionDAO.insertadas.get(0);
+        assertTrue(r.isJustificada());
+        assertEquals("Avería de la furgoneta", r.getMotivo());
+        String aviso = notificacionDAO.enviadas.get(0).getMensaje();
+        assertTrue(aviso.contains("Avería de la furgoneta"), aviso);
+        assertEquals(ID_CLIENTE, notificacionDAO.enviadas.get(0).getIdUsuario());
+        sesion(1, RolUsuario.ADMINISTRADOR);
+        assertEquals(1, service.listarReprogramacionesJustificadas(ID_PRO).size());
+    }
+
+    @Test
+    void elTecnicoSinCausaNoMueveLaCitaConMenosDe24Horas() {
+        citaDentroDe(5);
+        sesion(ID_PRO, RolUsuario.PROFESIONAL);
+
+        assertThrows(ValidationException.class, () -> service.reprogramarCita(ID_SOLICITUD,
+            LocalDate.now().plusDays(3), LocalTime.of(10, 0), LocalTime.of(12, 0), null, false));
+        assertThrows(ValidationException.class, () -> service.reprogramarCita(ID_SOLICITUD,
+            LocalDate.now().plusDays(3), LocalTime.of(10, 0), LocalTime.of(12, 0), "  ", true));
+        assertEquals(0, citaDAO.fechaHoraActualizadas);
+    }
+
+    @Test
+    void elClienteNoPuedeUsarLaCausaJustificada() {
+        citaDentroDe(5);
+
+        assertThrows(ValidationException.class, () -> service.reprogramarCita(ID_SOLICITUD,
+            LocalDate.now().plusDays(3), LocalTime.of(10, 0), LocalTime.of(12, 0), "Me viene mal", true));
+        assertEquals(0, citaDAO.fechaHoraActualizadas);
+    }
+
+    @Test
+    void lasFranjasParaReprogramarDuranLoQueLaCitaYNoChocanConOtras() {
+        LocalDate dia = LocalDate.now().plusDays(5);
+        cita.setFechaIntervencion(dia);
+        cita.setHoraInicio(LocalTime.of(9, 0));
+        cita.setHoraFin(LocalTime.of(11, 0));
+        Cita otra = new Cita();
+        otra.setIdCita(99);
+        otra.setIdPresupuesto(99);
+        otra.setIdProfesional(ID_PRO);
+        otra.setFechaIntervencion(dia);
+        otra.setHoraInicio(LocalTime.of(14, 0));
+        otra.setHoraFin(LocalTime.of(15, 0));
+        citaDAO.guardarConTransaccion(otra, null);
+
+        List<com.localrepair.dto.FranjaDTO> franjas = service.franjasParaReprogramar(ID_SOLICITUD, dia);
+
+        // De 08:00 a 18:00 empiezan franjas de 2 horas: la última acaba a las 20:00.
+        assertEquals(11, franjas.size());
+        assertEquals(LocalTime.of(9, 0), franjas.get(1).inicio());
+        assertEquals(LocalTime.of(11, 0), franjas.get(1).fin());
+        // Su propia franja sale libre. Las que pisan la cita de 14:00 a 15:00 salen ocupadas.
+        assertTrue(franjas.get(1).libre());
+        assertTrue(!franjas.get(5).libre());
+        assertTrue(!franjas.get(6).libre());
+        assertTrue(franjas.get(7).libre());
+    }
+
+    @Test
+    void lasFranjasParaReprogramarSoloLasVeLaGenteDeLaObra() {
+        sesion(99, RolUsuario.CLIENTE);
+
+        assertThrows(AccessDeniedException.class,
+            () -> service.franjasParaReprogramar(ID_SOLICITUD, LocalDate.now().plusDays(5)));
     }
 
     // Ayudas ----------------------------------------------------------------

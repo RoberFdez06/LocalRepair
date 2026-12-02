@@ -10,7 +10,6 @@ import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.awt.Window;
-import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -19,6 +18,8 @@ import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
+import javax.swing.JTextField;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
@@ -34,7 +35,8 @@ public class DialogoCambiarFecha extends JDialog {
     /** Llamada al controlador que guarda la nueva fecha. */
     @FunctionalInterface
     public interface Reprogramador {
-        Resultado<Cita> reprogramar(LocalDate fecha, LocalTime inicio, LocalTime fin);
+        Resultado<Cita> reprogramar(LocalDate fecha, LocalTime inicio, LocalTime fin, String motivo,
+                                    boolean justificada);
     }
 
     private final Cita cita;
@@ -44,18 +46,20 @@ public class DialogoCambiarFecha extends JDialog {
     private final CalendarioMes calendario = new CalendarioMes();
     private final Etiqueta lblFranjas = Etiqueta.seccion("FRANJAS DISPONIBLES");
     private final Etiqueta lblSeleccion = Etiqueta.tenue("Elige un día y una franja.");
-    private final JPanel panelFranjas = new JPanel(new GridLayout(0, 5, 8, 8));
+    private final JPanel panelFranjas = new JPanel(new GridLayout(0, 4, 8, 8));
     private final JButton btnGuardar = new JButton("Cambiar fecha");
     private final JButton btnCancelar = new JButton("Cancelar");
     private ButtonGroup grupo = new ButtonGroup();
-    private final Duration duracion;
+    private final boolean permitirCausa;
+    private final JCheckBox chkJustificada = new JCheckBox("Causa justificada: avería del vehículo o fuerza mayor");
+    private final JTextField txtMotivo = new JTextField();
     private FranjaDTO franjaElegida;
 
     private DialogoCambiarFecha(Window padre, Cita cita, Function<LocalDate, Resultado<List<FranjaDTO>>> franjasLibres,
-                                Reprogramador reprogramador, Runnable alCambiar) {
+                                Reprogramador reprogramador, boolean permitirCausa, Runnable alCambiar) {
         super(padre, "Cambiar fecha de la cita", ModalityType.APPLICATION_MODAL);
         this.cita = cita;
-        this.duracion = Duration.between(cita.getHoraInicio(), cita.getHoraFin());
+        this.permitirCausa = permitirCausa;
         this.franjasLibres = franjasLibres;
         this.reprogramador = reprogramador;
         this.alCambiar = alCambiar;
@@ -66,12 +70,13 @@ public class DialogoCambiarFecha extends JDialog {
 
     /**
      * Abre el dialogo. cita es la cita actual (para mostrarla). alCambiar se ejecuta si se guarda el cambio.
+     * permitirCausa es true para el técnico: puede marcar causa justificada y escribir el motivo.
      */
     public static void abrir(Component padre, Cita cita,
                              Function<LocalDate, Resultado<List<FranjaDTO>>> franjasLibres,
-                             Reprogramador reprogramador, Runnable alCambiar) {
+                             Reprogramador reprogramador, boolean permitirCausa, Runnable alCambiar) {
         new DialogoCambiarFecha(SwingUtilities.getWindowAncestor(padre), cita, franjasLibres, reprogramador,
-            alCambiar).setVisible(true);
+            permitirCausa, alCambiar).setVisible(true);
     }
 
     private void construir() {
@@ -83,8 +88,11 @@ public class DialogoCambiarFecha extends JDialog {
         cabecera.add(new Etiqueta("Cita actual: " + TextosEnum.fecha(cita.getFechaIntervencion()) + ", de "
             + TextosEnum.hora(cita.getHoraInicio()) + " a " + TextosEnum.hora(cita.getHoraFin()),
             Etiqueta.Estilo.NEGRITA), BorderLayout.NORTH);
-        cabecera.add(Etiqueta.tenue("Elige el nuevo día y la franja. Solo se puede cambiar con más de 24 horas "
-            + "de antelación. Si falta menos, hay que cancelar la cita. Franjas de 1 hora: la cita mantiene su duración."), BorderLayout.SOUTH);
+        String reglas = "Elige el nuevo día y la franja. La cita mantiene su duración. Una cita se puede cambiar "
+            + "como mucho 2 veces. Solo con más de 24 horas de antelación"
+            + (permitirCausa ? ", salvo causa justificada." : ". Si falta menos, hay que cancelar la cita.");
+        cabecera.add(Etiqueta.tenue("<html><div style='width:460px'>" + reglas + "</div></html>"),
+            BorderLayout.SOUTH);
         raiz.add(cabecera, BorderLayout.NORTH);
 
         JPanel centro = new JPanel(new BorderLayout(0, 12));
@@ -97,6 +105,9 @@ public class DialogoCambiarFecha extends JDialog {
         franjas.add(panelFranjas, BorderLayout.CENTER);
         franjas.add(lblSeleccion, BorderLayout.SOUTH);
         centro.add(franjas, BorderLayout.CENTER);
+        if (permitirCausa) {
+            centro.add(crearCausa(), BorderLayout.SOUTH);
+        }
         raiz.add(centro, BorderLayout.CENTER);
 
         Botones.primario(btnGuardar);
@@ -127,6 +138,22 @@ public class DialogoCambiarFecha extends JDialog {
         cargarFranjas(inicio);
     }
 
+    // Solo para el técnico (RF-18). El motivo se pide cuando se marca la casilla.
+    private JPanel crearCausa() {
+        JPanel causa = new JPanel(new BorderLayout(0, 6));
+        causa.setOpaque(false);
+        chkJustificada.setOpaque(false);
+        txtMotivo.putClientProperty("JTextField.placeholderText", "Motivo de la causa justificada");
+        txtMotivo.getAccessibleContext().setAccessibleName("Motivo de la causa justificada");
+        txtMotivo.setEnabled(false);
+        chkJustificada.addActionListener(e -> txtMotivo.setEnabled(chkJustificada.isSelected()));
+        causa.add(chkJustificada, BorderLayout.NORTH);
+        causa.add(txtMotivo, BorderLayout.CENTER);
+        causa.add(Etiqueta.tenue("Solo hace falta si quedan menos de 24 horas. El administrador lo verá en tu "
+            + "expediente."), BorderLayout.SOUTH);
+        return causa;
+    }
+
     private void cargarFranjas(LocalDate fecha) {
         franjaElegida = null;
         btnGuardar.setEnabled(false);
@@ -149,10 +176,10 @@ public class DialogoCambiarFecha extends JDialog {
         panelFranjas.removeAll();
         grupo = new ButtonGroup();
         for (FranjaDTO f : franjas) {
-            String hora = TextosEnum.hora(f.inicio());
+            String hora = TextosEnum.hora(f.inicio()) + "-" + TextosEnum.hora(f.fin());
             if (f.libre()) {
                 JToggleButton b = new JToggleButton(hora);
-                b.setPreferredSize(new Dimension(80, 34));
+                b.setPreferredSize(new Dimension(110, 34));
                 b.getAccessibleContext().setAccessibleName("Franja " + hora + " disponible");
                 b.addActionListener(e -> elegir(f));
                 grupo.add(b);
@@ -160,7 +187,7 @@ public class DialogoCambiarFecha extends JDialog {
             } else {
                 JButton b = new JButton("<html><strike>" + hora + "</strike></html>");
                 b.setEnabled(false);
-                b.setPreferredSize(new Dimension(80, 34));
+                b.setPreferredSize(new Dimension(110, 34));
                 b.getAccessibleContext().setAccessibleName("Franja " + hora + " ocupada");
                 panelFranjas.add(b);
             }
@@ -180,9 +207,9 @@ public class DialogoCambiarFecha extends JDialog {
             + TextosEnum.hora(f.inicio()) + " a " + TextosEnum.hora(finDe(f)));
     }
 
-    // Las franjas son de 1 hora, pero la cita conserva la duración que tenía.
+    // Las franjas ya llegan del servicio con la duración de la cita.
     private LocalTime finDe(FranjaDTO f) {
-        return f.inicio().plus(duracion);
+        return f.fin();
     }
 
     private void guardar() {
@@ -191,9 +218,11 @@ public class DialogoCambiarFecha extends JDialog {
         if (dia == null || franja == null) {
             return;
         }
+        boolean justificada = permitirCausa && chkJustificada.isSelected();
+        String motivo = justificada ? txtMotivo.getText() : null;
         btnGuardar.setEnabled(false);
         TareaAsync.ejecutar(this, "Guardando el cambio...",
-            () -> reprogramador.reprogramar(dia, franja.inicio(), finDe(franja)), r -> {
+            () -> reprogramador.reprogramar(dia, franja.inicio(), finDe(franja), motivo, justificada), r -> {
                 if (r.esFallo()) {
                     // Si la franja se ocupó mientras tanto, se avisa y se recargan las franjas del día.
                     Dialogos.error(this, r.mensaje());

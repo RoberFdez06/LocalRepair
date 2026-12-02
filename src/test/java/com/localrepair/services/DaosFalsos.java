@@ -35,6 +35,7 @@ import com.localrepair.models.Notificacion;
 import com.localrepair.models.Pago;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.Profesional;
+import com.localrepair.models.Reprogramacion;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.TokenRecuperacion;
 import com.localrepair.models.Usuario;
@@ -51,6 +52,7 @@ import com.localrepair.repository.NotificacionDAO;
 import com.localrepair.repository.PagoDAO;
 import com.localrepair.repository.PresupuestoDAO;
 import com.localrepair.repository.ProfesionalDAO;
+import com.localrepair.repository.ReprogramacionDAO;
 import com.localrepair.repository.SolicitudDAO;
 import com.localrepair.repository.TokenRecuperacionDAO;
 import com.localrepair.repository.UsuarioDAO;
@@ -359,6 +361,22 @@ final class DaosFalsos {
         public Optional<Cancelacion> buscarPorId(int id) { return Optional.empty(); }
         public List<Cancelacion> listarPorProfesional(int id, int limite) { return List.of(); }
         public boolean actualizarJustificada(int id, boolean justificada, Connection c) { return true; }
+    }
+
+    static class Reprogramaciones implements ReprogramacionDAO {
+        final List<Reprogramacion> insertadas = new ArrayList<>();
+
+        public int insertar(Reprogramacion r, Connection conn) {
+            insertadas.add(r);
+            r.setIdReprogramacion(insertadas.size());
+            return r.getIdReprogramacion();
+        }
+        public int contarPorCita(int idCita, Connection conn) {
+            return (int) insertadas.stream().filter(r -> r.getIdCita() == idCita).count();
+        }
+        public List<Reprogramacion> listarJustificadasDeProfesional(int id, int limite) {
+            return insertadas.stream().filter(r -> r.getIdUsuario() == id && r.isJustificada()).toList();
+        }
     }
 
     static class Valoraciones implements ValoracionDAO {

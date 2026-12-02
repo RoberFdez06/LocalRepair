@@ -83,7 +83,8 @@ class PagoEnDosPartesTest {
         pagos = new PagoService(pagoDAO, presupuestoDAO, solicitudDAO, new DaosFalsos.AuditoriasAdmin(),
             new DaosFalsos.Usuarios(), notificaciones);
         cancelaciones = new CancelacionService(solicitudDAO, presupuestoDAO, citaDAO, pagoDAO,
-            new DaosFalsos.Cancelaciones(), profesionalDAO, new DaosFalsos.PenalizacionEspia(), notificaciones);
+            new DaosFalsos.Cancelaciones(), profesionalDAO, new DaosFalsos.PenalizacionEspia(), notificaciones,
+            new DaosFalsos.Reprogramaciones());
     }
 
     @AfterEach

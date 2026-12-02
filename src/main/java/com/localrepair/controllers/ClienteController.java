@@ -226,4 +226,9 @@ public class ClienteController {
         return Resultado.ejecutar(() -> cancelacionService.reprogramarCita(idSolicitud, nuevaFecha, nuevoInicio,
             nuevoFin));
     }
+
+    // Franjas de la misma duración que la cita, para moverla a otro día u hora.
+    public Resultado<List<FranjaDTO>> franjasParaReprogramar(int idSolicitud, LocalDate fecha) {
+        return Resultado.ejecutar(() -> cancelacionService.franjasParaReprogramar(idSolicitud, fecha));
+    }
 }
