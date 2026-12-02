@@ -2,7 +2,7 @@
 
 Este archivo es para quien escriba el documento v2 de LocalRepair. Léelo entero antes de empezar.
 
-Estado a 02/12/2026. El código está casi terminado. Quedan unas pantallas por programar. El documento v2 aún no está escrito.
+Estado a 02/12/2026. El código está terminado salvo los pendientes de la sección 7. El documento v2 aún no está escrito.
 
 ## 0. Qué leer primero y en qué orden
 
@@ -23,14 +23,21 @@ Hecho y con commit.
 - Pago en dos partes. El técnico recibe el 50 % al empezar la obra.
 - Panel del administrador con selector de 30 días y 6 meses.
 - Fotos de ejemplo en los datos de demo.
-- Pantalla de Categorías y comisiones del administrador.
+- Pantalla de Categorías y comisiones del administrador, commit 87f5ad2.
+- Arreglo de la disputa sin pago, commit c5488eb. Si no hay pago, la disputa solo se cierra cancelando la obra sin reembolso.
+- Comprobación de la zona del técnico al emitir un presupuesto, CU-14, mismo commit.
+- Cambiar contraseña para los tres roles y Mi perfil del cliente, RF-03, commit 02db490. `AuthService.cambiarPassword` ahora lanza `ValidationException` con el campo `actual` o `nueva` y ya no `AccessDeniedException`.
+- Cambiar la fecha de una cita, RF-10, RF-18 y CU-11, commit b1fc000.
+- Mensajes entre cliente y técnico, RF-31, commit a1a3657.
 - Los datos de demo ya se han cargado con el modo `--seed`.
-- Hay unas 367 pruebas según Roberto. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra.
+- Hay 394 pruebas. Es la suma de los informes de surefire de `target/surefire-reports` del 02/12/2026, con 0 fallos y 0 errores. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra en el documento.
 
-En curso el 02/12/2026.
-- Arreglo de la disputa sin pago.
-- Comprobación de la zona del técnico al emitir un presupuesto.
-- Pantallas de cambiar contraseña, perfil del cliente, cambiar fecha de cita y mensajes. Pueden quedar pendientes. Pregunta a Roberto cómo quedaron.
+Todas las pantallas que faltaban ya están programadas. Ninguna se ha visto en la aplicación real.
+
+Límites y pendientes de las pantallas nuevas. Detalle en la sección 14 del archivo de cambios.
+- Cambiar fecha. Las franjas son de 1 hora. Una cita de 2 horas puede verse libre y el servicio la rechaza al guardar. El técnico no puede dar causa justificada al reprogramar. No hay límite de veces. No tiene pruebas nuevas.
+- Mensajes. El técnico solo entra desde Mis obras. Si el cliente le escribe antes de aceptar su presupuesto, no puede leerlo ni contestar. El servicio no restringe por estado de la solicitud ni del presupuesto. No hay contador de no leídos ni refresco automático.
+- El administrador no tiene pantalla de perfil.
 
 ## 0.2. Cómo seguir en casa
 
@@ -41,6 +48,8 @@ En curso el 02/12/2026.
 5. Ejecuta las pruebas con `mvn -q test`.
 6. Ejecuta la app con `mvn -q exec:java`. Para cargar los datos de demo usa `mvn -q exec:java -Dexec.args="--seed"`.
 7. En el PC de Roberto Maven no está en el PATH. La ruta es `C:\Users\PC-08\tools\apache-maven-3.9.9\bin\mvn.cmd`.
+8. Antes de escribir el documento mira `git log --oneline -10` para ver si hay commits nuevos. Después del 02/12/2026 el último fue a1a3657, mensajes.
+9. Empieza por las secciones 12, 13 y 14 de `Cambios para el documento v2.md`. Los pendientes de decidir con Roberto están en la 14.
 
 ## 1. Qué hay que hacer
 
@@ -83,9 +92,9 @@ Todos los ficheros de código están en `src/main/java/com/localrepair`.
 9. Las 36 respuestas de Roberto a los motivos.
 10. Texto del v1 que hay que corregir en el v2.
 11. Anexo con los puntos que sí cumplen.
-12. Cambios programados tras las respuestas. NIF, verificación, pago en dos partes, 4 días, zona, matching, licencias, panel, fotos de demo, Categorías y fotos mínimas.
+12. Cambios programados tras las respuestas. NIF, verificación, pago en dos partes, 4 días, zona, matching, licencias, panel, fotos de demo, Categorías, fotos mínimas, disputa sin pago, cambiar contraseña, Mi perfil, cambiar fecha y mensajes.
 13. Diferencias frente al v1. Una tabla por apartado con tres columnas. Qué dice el v1, qué hace la app y por qué.
-14. Pendiente, no programado.
+14. Pendiente y límites conocidos.
 
 Para el v2 usa sobre todo las secciones 4, 5, 6, 9, 10, 12, 13 y 14.
 
@@ -144,23 +153,21 @@ Todo está detallado en las secciones 12 y 13 del archivo de cambios. Resumen.
 - Todas las categorías piden licencia.
 - El panel del administrador tiene selector de 30 días y 6 meses y un gráfico de facturación por meses.
 - Hay pantalla de Categorías y comisiones para el administrador.
+- Hay cambiar contraseña para los tres roles, Mi perfil del cliente, cambiar fecha de cita y mensajes entre cliente y técnico.
 - La IA tiene un simulador para la demo y un modo manual cuando falla.
 - Importes en `BigDecimal`. Maven como sistema de build. BCrypt, OpenPDF y `maven-shade` añadidos.
 - Controladores agrupados por rol. Conexión con `DriverManager` en vez de un pool.
 
-## 7. Lo que sigue sin programar o en curso
+## 7. Lo que sigue pendiente
 
-Debe aparecer en el v2 como pendiente o como trabajo futuro si no se termina. Comprueba con Roberto o con `git log` qué quedó hecho.
-- Mensajería entre cliente y técnico, RF-31. Puede quedar pendiente.
-- Cambiar la fecha de una cita, RF-10, RF-18 y CU-11. Puede quedar pendiente.
-- Cambiar la contraseña. Puede quedar pendiente.
-- Perfil del cliente, RF-03. Puede quedar pendiente.
-- Una disputa sin pago resuelta a favor del técnico deja la obra en PAGADO sin dinero. Se arregla el 02/12/2026.
-- Al emitir un presupuesto no se comprueba la zona del técnico, CU-14. Se arregla el 02/12/2026.
+Debe aparecer en el v2 como pendiente o como trabajo futuro. El detalle está en la sección 14 del archivo de cambios.
+- Mensajes. El técnico solo entra desde Mis obras y no ve lo que el cliente escribe antes de aceptar su presupuesto. El servicio no mira el estado de la solicitud ni del presupuesto. No hay contador de no leídos ni refresco automático. Decisión de Roberto pendiente.
+- Cambiar fecha. Franjas de 1 hora, sin causa justificada del técnico y sin límite de reprogramaciones. Decisión de Roberto pendiente.
+- El administrador no tiene pantalla de perfil.
 - La aceptación de las respuestas de la IA no se guarda.
 - No hay diagrama entidad relación ni medida de cobertura de pruebas.
 
-En los cuatro primeros casos los servicios y controladores ya existen. Falta la pantalla.
+Ya hecho el 02/12/2026. La disputa sin pago, la zona al emitir presupuesto, cambiar contraseña, Mi perfil del cliente, cambiar fecha y mensajes. Ver 12.12 a 12.16 del archivo de cambios.
 
 ## 8. Lo que no se ha visto en la aplicación real
 
@@ -179,11 +186,11 @@ No lo afirmes como probado en el v2.
 - Pila. Java 17, Swing con FlatLaf, MySQL 8 por Docker en el puerto 3307, JDBC con `PreparedStatement`, Maven, BCrypt, Gson con `HttpClient`, OpenPDF y JUnit 5.
 - Capas. views, controllers, services, repository y models. Más dto, enums, util, security, config y exceptions.
 - Reglas de negocio. RN-01 a RN-05 y la política de cancelación RN-07 en `CancelacionService`.
-- Hay unas 367 pruebas según Roberto. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra.
+- Hay 394 pruebas según los informes de surefire del 02/12/2026. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra.
 
 ## 10. Cosas que debes preguntar a Roberto
 
 - Cada fila marcada motivo por confirmar con Roberto en las secciones 13 y 14 del archivo de cambios.
-- Si la tarea de las pantallas que faltan se programa antes de entregar o se deja como futuro.
+- Qué hacer con los pendientes de mensajes y de cambiar fecha. Entran en el v2 como límites conocidos o se arreglan antes.
 - Si el script de Albañilería y Pintura con licencia va en `db/actualizaciones`.
 - Qué numeración nueva usar para los requisitos repetidos del v1.

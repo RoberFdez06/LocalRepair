@@ -2,7 +2,7 @@
 
 ## 1. Cómo usar este documento
 
-Fecha: 26/11/2026.
+Fecha: 26/11/2026. Actualizado el 02/12/2026 con las pantallas programadas ese día. Ver 12.10 y 12.13 a 12.16.
 
 Compara el documento v1 de esta carpeta con la aplicación. El v1 no se ha modificado.
 
@@ -31,15 +31,15 @@ Un mismo fallo puede contar en varios informes. En las secciones siguientes se e
 El orden es un criterio de esta revisión. El v1 no lo fija.
 
 1. La pantalla de categorías y comisiones se programó y ya existe. Ver 12.10. CU-22 y RF-29.
-2. No hay pantalla de mensajería. RF-31. Ver sección 14.
-3. No hay pantalla para reprogramar una cita. RF-10, RF-18 y CU-11. Ver sección 14.
+2. La pantalla de mensajería se programó el 02/12/2026. RF-31. Ver 12.16. Quedan pendientes en la sección 14.
+3. La pantalla para cambiar la fecha de una cita se programó el 02/12/2026. RF-10, RF-18 y CU-11. Ver 12.15. Quedan límites en la sección 14.
 4. Los técnicos recomendados enseñan una distancia en km que no se calcula. Son valores fijos. CU-18. La tasa de éxito ya es real. Ver 12.6.
 5. La aceptación de las respuestas de la IA nunca se registra. RF-27. Ver sección 14.
 6. Faltan el diagrama entidad relación y el diagrama de clases. Sección 1.9.5.
 7. La cobertura de pruebas del 80 % no se mide. RNF-09.
 8. La optimización O1 no tiene una medición que se pueda demostrar.
 9. El README describe clases y pantallas que no existen.
-10. El cliente y el administrador no pueden editar su perfil. Nadie puede cambiar su contraseña con la sesión abierta. RF-03. Ver sección 14.
+10. Cambiar contraseña y Mi perfil del cliente se programaron el 02/12/2026. RF-03. Ver 12.13 y 12.14. El administrador sigue sin pantalla de perfil.
 11. No se guarda la hora de cada cambio de estado de la obra. CU-16.
 12. La zona del profesional ya se aplica al aviso de avería nueva. Ver 12.5. También se comprueba al emitir un presupuesto. CU-14. Ver 12.12.
 13. El NIF ya existe en el registro. Ver 12.1.
@@ -65,18 +65,16 @@ Se comprobaron en el código.
 
 #### 3.1 RF-03 Gestionar perfil de usuario
 
-- Estado: parcial.
+- Estado: cumple en lo principal desde el 02/12/2026. Falta el perfil del administrador.
 - Pide: consultar y cambiar datos, contacto y preferencias.
-- Falta: el cliente y el administrador no pueden editar su perfil. No hay pantalla para cambiar la contraseña. El profesional sí tiene pantalla y el tema claro u oscuro funciona.
-- Tamaño: pequeño o medio.
+- Hecho el 02/12/2026: Mi perfil del cliente y Cambiar contraseña para los tres roles. Ver 12.13 y 12.14. Falta: el administrador no tiene pantalla de perfil. El profesional sí tiene pantalla y el tema claro u oscuro funciona.
 - Evidencia: `services/UsuarioService.java:41-95`, `views/cliente/PanelDashboard.java:130`, `controllers/GeneralController.java:30`, `controllers/AuthController.java:30`.
 
 #### 3.2 RF-10, RF-18 y CU-11 Reprogramar una cita
 
-- Estado: parcial.
+- Estado: cumple con límites desde el 02/12/2026.
 - Pide: cancelar o cambiar la fecha de una cita. Para cliente y profesional.
-- Falta: cancelar funciona. Reprogramar existe en el servicio y en los controladores pero ninguna pantalla lo usa. La revisión de cancelaciones justificadas por el administrador sí existe.
-- Tamaño: medio. Sirve un botón Cambiar fecha que reutilice el calendario de reservar.
+- Hecho el 02/12/2026: cancelar funciona y reprogramar tiene pantalla con el botón Cambiar fecha. Ver 12.15. Falta: el técnico no puede dar causa justificada al reprogramar y las franjas son de 1 hora. La revisión de cancelaciones justificadas por el administrador sí existe.
 - Evidencia: `services/CancelacionService.java:176-225`, `controllers/ClienteController.java:202`, `controllers/ProfesionalController.java:220`.
 
 #### 3.3 RF-27 Auditoría de la IA
@@ -101,11 +99,10 @@ También afecta al objetivo específico 4 de la sección 1.2.1.
 
 #### 3.5 RF-31 Mensajería entre cliente y profesional
 
-- Estado: no cumple.
+- Estado: cumple con pendientes desde el 02/12/2026.
 - Pide: un chat ligado a una solicitud.
-- Falta: existen el servicio, la tabla `mensajes` y el controlador. No hay pantalla.
-- Tamaño: medio. Sirve un botón Mensajes en la ficha y en Mis obras.
-- Evidencia: `services/MensajeriaService.java:70-82`, `controllers/GeneralController.java:53-57`, `docs/entrega-v2/CAMBIOS_V2.md:69`.
+- Hecho el 02/12/2026: hay diálogo de mensajes en Mis solicitudes y en Mis obras. Ver 12.16. Falta decidir cómo entra el técnico antes de ser aceptado. No hay contador de no leídos ni refresco automático.
+- Evidencia: `services/MensajeriaService.java`, `controllers/GeneralController.java`, `views/components/DialogoMensajes.java`.
 
 #### 3.6 RF-32 Archivos y adjuntos
 
@@ -141,8 +138,8 @@ También afecta al objetivo específico 5 y a la fila de JUnit de la sección 1.
 
 - Estado: parcial.
 - Pide: 80 % de cobertura en los servicios y pruebas de los flujos críticos.
-- Falta: hay 23 clases de prueba. El informe del 26/11/2026 a las 08:41 da 254 pruebas sin fallos ni errores. Los flujos críticos tienen pruebas. El porcentaje no se mide porque el `pom.xml` no tiene JaCoCo. El README lo deja para más adelante. No hay pruebas de controladores ni de acceso a datos.
-- Sin pruebas propias: AcreditacionService, AdminService, AsistenteService, AuditoriaIAService, CategoriaService, MensajeriaService, NotificacionService, PdfService, UsuarioService, ViviendaService, AIServiceClient, AIServiceFactory y AsistenteIAManual.
+- Falta: el 26/11/2026 había 23 clases de prueba y 254 pruebas. Los informes de surefire del 02/12/2026 suman 394 pruebas sin fallos ni errores. Los flujos críticos tienen pruebas. El porcentaje no se mide porque el `pom.xml` no tiene JaCoCo. El README lo deja para más adelante. No hay pruebas de controladores ni de acceso a datos.
+- Sin pruebas propias el 26/11/2026: AcreditacionService, AdminService, AsistenteService, AuditoriaIAService, NotificacionService, PdfService, ViviendaService, AIServiceClient, AIServiceFactory y AsistenteIAManual.
 - Tamaño: pequeño para añadir JaCoCo. Medio para llegar al 80 %.
 - Evidencia: `pom.xml`, `README.md:262`, `src/test/`.
 
@@ -397,7 +394,7 @@ También afecta a la pantalla V-02.
 ### 4.3 Zona de cobertura, RF-12, CU-12 y alcance 1.2.3
 
 - El v1 decía: códigos postales o radio en km.
-- La aplicación: usa un solo código postal base y compara los 3 primeros dígitos. El radio se guarda pero no filtra. El aviso de avería nueva y el marketplace usan este criterio. El presupuesto todavía no lo comprueba. Ver sección 14.
+- La aplicación: usa un solo código postal base y compara los 3 primeros dígitos. El radio se guarda pero no filtra. El aviso de avería nueva, el marketplace y la emisión de presupuestos usan este criterio. Ver 12.12.
 - Motivo escrito: no hay coordenadas y la geolocalización está fuera de alcance. El radio se guarda para una versión futura.
 - Evidencia: `services/UsuarioService.java:73-81`, `services/SolicitudService.java`, `docs/entrega-v2/CAMBIOS_V2.md:48` y `:82`.
 
@@ -758,7 +755,7 @@ También afecta a la pantalla V-02.
 
 ## 6. Eliminado o sustituido
 
-Las funciones sin pantalla no se han eliminado. Quedan como P2 en `docs/entrega-v2/CAMBIOS_V2.md:69`.
+Las funciones sin pantalla ya tienen pantalla desde el 02/12/2026. Ver 12.10 y 12.13 a 12.16.
 
 - Pantallas dejadas como P2. Motivo: pendiente de confirmar.
 - Posible motivo: falta de tiempo. Motivo 34 de la sección 9.
@@ -791,7 +788,7 @@ Las funciones sin pantalla no se han eliminado. Quedan como P2 en `docs/entrega-
 | `cancelaciones_semana` | Dato repetido. Lo usan el matching y las vistas. RN-04 cuenta en la tabla `cancelaciones` | `repository/jdbc/ProfesionalDAOJdbc.java:164-206`, `repository/jdbc/CancelacionDAOJdbc.java:68`, `views/admin/PanelCuentas.java:200` |
 | `aceptado_por_usuario` | Siempre vale verdadero | `repository/jdbc/AuditoriaIADAOJdbc.java:70-90` |
 | `importe_reembolsado` | Se guarda pero ninguna vista ni servicio lo lee | `repository/jdbc/PagoDAOJdbc.java:87` y `:144` |
-| Tabla `mensajes` | Sin pantalla | `db/schema/01_schema.sql:247-262` |
+| Tabla `mensajes` | Con pantalla desde el 02/12/2026 | `db/schema/01_schema.sql:247-262` |
 | Métodos de modelos | Existen sin que nadie los llame | `models/Cliente.java:7-15`, `models/Profesional.java:8-19`, `models/SolicitudAveria.java:30` |
 
 Hay tres scripts para migrar una base antigua en `db/actualizaciones`. Son 01_usuarios_nif, 02_profesionales_telefono y 03_pagos_adelanto. Una base de Docker ya creada necesita los tres. Ver sección 12.
@@ -827,7 +824,7 @@ Hay tres scripts para migrar una base antigua en `db/actualizaciones`. Son 01_us
 | Optimización O2 | Cumple con matices | El programa de medida no está en el repositorio. Dice 2 consultas y son 4. Dice puerto 3306 y la base usa el 3307 | `services/MatchingService.java:55-76`, `repository/jdbc/CitaDAOJdbc.java:160` |
 | Optimización O3 | Cumple con matices | El programa no está en el repositorio. La pantalla solo envía el código postal y la mejora no se nota en ella | `db/schema/01_schema.sql:109`, `views/profesional/PanelMarketplace.java:335` |
 | Registro de IA | Cumple con matices | Las filas IM-14 a IM-17 llevan fecha anterior y van detrás. La fila IM-34 da 246 pruebas y el último informe da 254 | `docs/registro-ia/registro-uso-ia-implementacion.md` |
-| Cambios para el v2 | Parcial | Dice que RF-31 y RF-29 se implementan y luego que no tienen pantalla | `docs/entrega-v2/CAMBIOS_V2.md:60` y `:69` |
+| Cambios para el v2 | Parcial el 26/11. Corregido el 02/12 | Decía que RF-31 y RF-29 se implementan y luego que no tienen pantalla. Ya tienen pantalla | `docs/entrega-v2/CAMBIOS_V2.md:60` y `:69` |
 | Cambios para el v2 | Igual | Dice que RN-05 a RN-11 se definen abajo. Solo se definen RN-05 y RN-07 y se describe RN-04 | `docs/entrega-v2/CAMBIOS_V2.md:15` |
 | Cambios para el v2 | Igual | Faltan notas sobre el motivo del matching sin IA, Portainer, la cobertura sin medir, el tema claro, el NIF y las pestañas de V-13 | `docs/entrega-v2/CAMBIOS_V2.md` |
 | Explicación del proyecto | Con errores | Dice que hay una sola optimización y hay tres. Cita un archivo de instrucciones que no se sube | `docs/EXPLICACION_PROYECTO.md:612` |
@@ -873,7 +870,7 @@ Roberto contestó los 36 puntos el 30/11/2026. Aquí van sus respuestas. Donde d
 | 31 | Panel sin selector ni gráfico | Cambiar. Programar el selector de fechas y el gráfico por meses | Hecho. Ver 12.8 |
 | 32 | Sin Portainer | Sí | Sin cambio |
 | 33 | Empaquetado con `maven-shade` | Sí | Sin cambio |
-| 34 | Pantallas dejadas como P2 | Cambiar. Programar las pantallas que faltan | Hecho a medias. Ver 12.10 y la sección 14 |
+| 34 | Pantallas dejadas como P2 | Cambiar. Programar las pantallas que faltan | Hecho el 02/12/2026. Ver 12.10 y 12.13 a 12.16 |
 | 35 | Datos de demo que se saltan reglas | Cambiar. Poner fotos de ejemplo en las averías de la demo | Hecho. Ver 12.9 |
 | 36 | Transacciones con `TransaccionUtil` | Sí | Sin cambio |
 
@@ -1111,24 +1108,56 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - Motivo: decisión de Roberto, respuesta 35.
 - Evidencia: `util/DibujoFotoDemo.java`, `util/FotosDemo.java`, `util/DatosDemo.java`, pruebas `DibujoFotoDemoTest` y `FotosDemoTest`.
 
-### 12.12 Disputa sin pago y zona al emitir presupuesto
-- Qué dice el v1: CU-24 reembolsa al cliente o libera el pago al técnico. CU-14 pide una avería en la zona del técnico.
-- Qué hace la app: si el cliente no registró ningún pago, la disputa solo se resuelve cancelando la obra sin reembolso. Dar la razón al técnico lanza `ValidationException`. La pantalla desactiva Liberar pago y la auditoría guarda `DISPUTA_CANCELACION_SIN_PAGO`. Al emitir un presupuesto el servicio comprueba la zona con los 3 primeros dígitos. El botón Ofertar se desactiva si la avería está fuera de zona.
-- Motivo: sin pago no hay dinero que liberar y la obra no puede quedar en PAGADO. La zona ya filtraba el marketplace y el aviso, y faltaba al presupuestar.
-- Evidencia: `services/PagoService.java`, `services/PresupuestoService.java`, `services/SolicitudService.java`, `views/admin/PanelDisputas.java`, `views/profesional/PanelMarketplace.java`, pruebas `PagoServiceTest`, `PresupuestoServiceTest` y `SolicitudAvisoZonaTest`.
-
 ### 12.10 Pantalla de Categorías del administrador
 - Qué dice el v1: CU-22 y RF-29 piden dar de alta, baja y modificar categorías y sus comisiones.
 - Qué hace la app: opción Categorías en el menú del administrador con tabla y formulario. Usa `listar`, `crear`, `actualizar` y `eliminar` del servicio.
 - Motivo: decisión de Roberto, respuesta 34. Programar las pantallas que faltan.
 - Evidencia: `views/admin/PanelCategorias.java`, `views/admin/PanelesAdmin.java:17`, `services/CategoriaService.java`, prueba `CategoriaServiceTest`.
-- Quedan sin pantalla las cuatro de la sección 14.
 
 ### 12.11 Mínimo 2 fotos JPG o PNG
 - Qué dice el v1: CU-05 y RF-05 hablan de imágenes adjuntas sin mínimo. El límite es 10 MB y formato JPG, PNG o PDF.
 - Qué hace la app: hacen falta al menos 2 fotos JPG o PNG. El PDF se puede adjuntar pero no cuenta como foto. La regla está en el servicio y la vista solo avisa.
 - Motivo: decisión de Roberto del 16/11. Ver respuesta 2.
 - Evidencia: `services/SolicitudService.java:58` y `:278-283`, `util/FileManager.java`, prueba `FotosSolicitudTest`.
+
+### 12.12 Disputa sin pago y zona al emitir presupuesto
+- Qué dice el v1: CU-24 reembolsa al cliente o libera el pago al técnico. CU-14 pide una avería en la zona del técnico.
+- Qué hace la app: si el cliente no registró ningún pago, la disputa solo se resuelve cancelando la obra sin reembolso. Dar la razón al técnico lanza `ValidationException`. La pantalla desactiva Liberar pago y la auditoría guarda `DISPUTA_CANCELACION_SIN_PAGO`. Al emitir un presupuesto el servicio comprueba la zona con los 3 primeros dígitos. El botón Ofertar se desactiva si la avería está fuera de zona.
+- Motivo: sin pago no hay dinero que liberar y la obra no puede quedar en PAGADO. La zona ya filtraba el marketplace y el aviso, y faltaba al presupuestar.
+- Evidencia: `services/PagoService.java`, `services/PresupuestoService.java`, `services/SolicitudService.java`, `views/admin/PanelDisputas.java`, `views/profesional/PanelMarketplace.java`, pruebas `PagoServiceTest`, `PresupuestoServiceTest` y `SolicitudAvisoZonaTest`.
+
+### 12.13 Cambiar la contraseña con la sesión abierta
+- Qué dice el v1: RF-03 pide consultar y modificar datos y preferencias de la cuenta. CU-03 solo cubre recuperar la contraseña olvidada.
+- Qué hace la app: opción Cambiar contraseña en el pie del menú lateral para los tres roles. El diálogo pide la contraseña actual, la nueva y su repetición. La nueva tiene que cumplir las reglas de contraseña y ser distinta de la actual.
+- Cambio de comportamiento: `AuthService.cambiarPassword` lanza `ValidationException` con el campo `actual` si la contraseña actual está vacía o es incorrecta. Antes lanzaba `AccessDeniedException`. Una contraseña nueva débil o igual a la actual lanza `ValidationException` con el campo `nueva`. La vista usa el campo para pintarlo en rojo.
+- Motivo: la vista necesita saber qué campo falla. Decisión de Roberto, respuesta 34, programar las pantallas que faltan.
+- Evidencia: `views/DialogoCambiarPassword.java`, `services/AuthService.java`, `controllers/AuthController.java`, prueba `AuthServiceTest`. Commit 02db490.
+- Sin ver en la aplicación real.
+
+### 12.14 Mi perfil del cliente
+- Qué dice el v1: RF-03 pide que los usuarios consulten y modifiquen sus datos personales. Solo el técnico tenía pantalla de perfil.
+- Qué hace la app: pantalla Mi perfil del cliente con nombre, apellidos, teléfono y dirección. El correo y el NIF se ven pero no se editan. El servicio comprueba largos y formato de teléfono y marca el campo que falla. Al guardar se refresca el nombre del menú con `SessionManager.actualizarUsuario`, sin reiniciar la sesión.
+- Motivo: decisión de Roberto, respuesta 34.
+- Evidencia: `views/cliente/PanelPerfilCliente.java`, `views/cliente/PanelesCliente.java`, `services/UsuarioService.java`, `security/SessionManager.java`, pruebas `UsuarioServiceTest` y `AuthServiceTest`. Commit 02db490.
+- El administrador sigue sin pantalla de perfil. Solo tiene cambiar contraseña.
+- Sin ver en la aplicación real.
+
+### 12.15 Cambiar la fecha de una cita
+- Qué dice el v1: RF-10 permite solicitar el cambio de fecha y hora de una cita confirmada. RF-18 define la cancelación justificada del técnico. CU-11 agrupa cancelar y reprogramar con RN-07.
+- Qué hace la app: botón Cambiar fecha en Mis solicitudes del cliente y en Mis obras del técnico. Un diálogo compartido enseña el calendario y las franjas libres. La cita conserva su duración. Se exigen al menos 24 horas de margen y se comprueba el solapamiento con RN-02, ya en `CancelacionService.reprogramarCita`. La otra parte recibe un aviso.
+- Límites conocidos. Las franjas de la pantalla son de 1 hora. Una cita de 2 horas puede verse libre y el servicio la rechaza al guardar. El técnico no puede dar causa justificada al reprogramar porque el v1 solo la define al cancelar. No hay límite de veces que se reprograma. No hay pruebas nuevas de esta pantalla.
+- Motivo: decisión de Roberto, respuesta 34.
+- Evidencia: `views/components/DialogoCambiarFecha.java`, `views/cliente/PanelMisSolicitudes.java`, `views/profesional/PanelObraActiva.java`, `controllers/ClienteController.java`, `controllers/ProfesionalController.java`, `services/CancelacionService.java`. Commit b1fc000.
+- Sin ver en la aplicación real.
+
+### 12.16 Mensajes entre cliente y técnico
+- Qué dice el v1: RF-31 pide un chat vinculado a una solicitud para resolver dudas antes y durante el servicio.
+- Qué hace la app: diálogo con burbujas, envío con Enter y botón Actualizar. El cliente lo abre desde Mis solicitudes. Si hay varios técnicos con presupuesto elige con quién habla. El técnico lo abre desde Mis obras. El receptor recibe un aviso. Los mensajes se marcan leídos al abrir. El servicio exige que una parte sea el cliente dueño y la otra un técnico con presupuesto en la solicitud.
+- Correcciones tras revisar: los nombres de usuario se pintaban como HTML en la cabecera, había un técnico con el nombre repetido en la elección y faltaba proteger el doble clic al enviar.
+- Pendientes sin decidir, ver sección 14. El técnico solo entra desde Mis obras, así que si el cliente le escribe antes de aceptar su presupuesto no puede leerlo ni contestar. El servicio no restringe por estado de la solicitud ni del presupuesto. No hay contador de no leídos ni refresco automático.
+- Motivo: decisión de Roberto, respuesta 34.
+- Evidencia: `views/components/DialogoMensajes.java`, `services/MensajeriaService.java`, `controllers/GeneralController.java`, prueba `MensajeriaServiceTest` con 9 casos. Commit a1a3657.
+- Sin ver en la aplicación real.
 
 ## 13. Diferencias frente al v1
 
@@ -1150,9 +1179,9 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | RN-01 con categorías con y sin licencia | Todas las categorías piden licencia | Decisión de Roberto. Ver 12.7 |
 | RF-26 métricas globales | Selector de 30 días y 6 meses, porcentaje y gráfico mensual | Decisión de Roberto. Ver 12.8 |
 | RF-27 guarda la tasa de aceptación | La columna existe pero siempre vale verdadero | Sin programar. Ver sección 14 |
-| RF-03 perfil para todos | Perfil del técnico sí. Cliente y administrador no | Falta la pantalla. Ver sección 14 |
-| RF-10 y RF-18 reprogramar | Solo se puede cancelar | Falta la pantalla. Ver sección 14 |
-| RF-31 mensajería | Sin pantalla | Falta la pantalla. Ver sección 14 |
+| RF-03 perfil para todos | Perfil del técnico y del cliente. Cambiar contraseña para los tres roles. El administrador no tiene perfil | Decisión de Roberto. Ver 12.13 y 12.14 |
+| RF-10 y RF-18 reprogramar | Cancelar y cambiar la fecha. El técnico no da causa justificada al reprogramar | Decisión de Roberto. Ver 12.15 y la sección 14 |
+| RF-31 mensajería | Diálogo de mensajes en Mis solicitudes y Mis obras. Sin contador ni refresco automático | Decisión de Roberto. Ver 12.16 y la sección 14 |
 | RF-29 categorías | Pantalla de Categorías hecha | Ver 12.10 |
 | RNF-01 BCrypt o Argon2 | BCrypt con la librería `bcrypt` | Elección entre las dos opciones del v1 |
 | RNF-09 cobertura del 80 % | Hay pruebas JUnit 5 en servicios pero la cobertura no se mide | Falta JaCoCo. Motivo por confirmar con Roberto |
@@ -1174,7 +1203,7 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | CU-21 E-01 permite pedir reenvío del documento | Solo se aprueba o se rechaza con motivo | Motivo por confirmar con Roberto |
 | CU-22 gestionar categorías | Pantalla hecha | Ver 12.10 |
 | CU-23 FA-02 BLOQUEADO_DEFINITIVO | Estado BLOQUEADO | Contradicción del v1 con la base |
-| CU-11 reprogramar o cancelar con RN-07 | Cancelar con RN-07. Reprogramar sin pantalla | Ver sección 14 |
+| CU-11 reprogramar o cancelar con RN-07 | Cancelar con RN-07. Reprogramar con botón Cambiar fecha, al menos 24 horas antes y sin solapes | Ver 12.15 |
 | CU-24 disputas | Hay pestaña de Disputas en Cuentas. Si no hay pago registrado solo se puede cancelar la obra sin reembolso | Ver 12.12 |
 | CU-18 usa RN-11 | Se implementa con la fórmula de 12.6. RN-11 no está definida en el v1 | Contradicción del v1 |
 | RN-05 a RN-11 sin definir | RN-05 y RN-07 se programaron. De las demás el v1 no da texto | Contradicción del v1 |
@@ -1235,7 +1264,7 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | V-13 Cuentas | Pestañas nuevas de Registro y Disputas | Respuesta 30 |
 | V-11 con nombre, dirección y Llamar cliente | Se enseñan datos de contacto del cliente | Ver sección 5.12 |
 | Tema Dark Slate | Arranca en tema claro y se puede cambiar | Respuesta 28 |
-| Cliente con Mi perfil | Falta la pantalla | Ver sección 14 |
+| Cliente con Mi perfil | Pantalla Mi perfil con nombre, apellidos, teléfono y dirección. Cambiar contraseña en el menú | Ver 12.13 y 12.14 |
 
 ### 13.8 Tecnologías
 
@@ -1250,19 +1279,24 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 
 ## 14. Pendiente, no programado
 
-Los servicios y los controladores de estas cuatro cosas ya existen y funcionan. Falta solo la pantalla. Roberto pidió programar las pantallas que faltan en la respuesta 34. Motivo de que sigan sin hacer: por confirmar con Roberto.
+Las pantallas que faltaban se programaron el 02/12/2026. Eran Categorías, cambiar contraseña, Mi perfil del cliente, cambiar fecha y mensajes. Ver 12.10 y 12.13 a 12.16. Lo que queda es esto.
 
-| Pendiente | Requisito | Qué existe | Qué falta |
+Pendientes de decidir con Roberto.
+
+| Pendiente | Requisito | Qué pasa hoy | Qué falta decidir |
 |---|---|---|---|
-| Mensajería entre cliente y técnico | RF-31 | `MensajeriaService`, `MensajeDAO`, tabla `mensajes` y `GeneralController.enviar` y `listarConversacion` | Pantalla de chat en la ficha y en Mis obras |
-| Cambiar la fecha de una cita | RF-10, RF-18 y CU-11 | `reprogramar` en `ClienteController` y en `ProfesionalController` | Botón Cambiar fecha que reutilice el calendario de la reserva |
-| Cambiar la contraseña | RF-03 | `AuthController.cambiarPassword` | Opción en el menú lateral |
-| Perfil del cliente | RF-03 | `GeneralController.actualizarPerfil` | Pantalla Mi perfil |
+| El técnico no ve mensajes antes de ser aceptado | RF-31 | El técnico solo abre el chat desde Mis obras. Si el cliente le escribe antes de aceptar su presupuesto, no puede leerlo ni contestar | Dar al técnico una entrada al chat desde sus presupuestos enviados, o limitar el chat a obras aceptadas |
+| El servicio de mensajes no mira el estado | RF-31 | `MensajeriaService` exige que el técnico tenga un presupuesto en la solicitud. No mira el estado de la solicitud ni del presupuesto | Decidir si se cierra el chat con obras canceladas, pagadas o presupuestos rechazados |
+| Mensajes sin contador ni refresco | RF-31 | No hay contador de no leídos. No hay refresco automático. Hay que pulsar Actualizar. Los mensajes se marcan leídos al abrir | Decidir si se añaden |
+| Reprogramar con franjas de 1 hora | CU-11 | La pantalla enseña franjas de 1 hora. Una cita de 2 horas puede verse libre y el servicio la rechaza al guardar | Mirar la duración al calcular las franjas libres |
+| El técnico no da causa al reprogramar | RF-18 | El v1 solo define la causa justificada al cancelar. Reprogramar no la pide | Decidir si el técnico puede dar causa al reprogramar |
+| Sin límite de reprogramaciones | CU-11 | Una cita se puede mover todas las veces que se quiera si faltan al menos 24 horas | Decidir si se pone un tope |
 
 Otros fallos conocidos sin arreglar.
 - La aceptación de la IA no se guarda. `aceptado_por_usuario` siempre vale verdadero.
-- Las pantallas del registro con verificación, del pago en dos partes y del panel con gráfico no se han visto en la aplicación real.
+- Las pantallas del registro con verificación, del pago en dos partes, del panel con gráfico, de Categorías, de cambiar contraseña, de Mi perfil, de cambiar fecha y de mensajes no se han visto en la aplicación real.
 - El SQL del panel no se ha probado en MySQL.
 - A 1000 píxeles el panel azul del registro corta el final del lema.
 - La base de Docker ya creada necesita los scripts 01, 02 y 03. Los datos de Albañilería y Pintura también.
 - No hay diagrama entidad relación ni medida de cobertura.
+- Cambiar fecha no tiene pruebas propias. Reprogramar en `CancelacionService` sí las tiene desde antes.

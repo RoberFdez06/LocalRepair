@@ -383,7 +383,7 @@ Es la política decidida por Roberto. No estaba definida en el v1.
   - Con menos de 24 h. Retiene el 30 %.
   - Si ya había pago, pasa a `REEMBOLSADO` y se guarda lo devuelto, que es el bruto menos la retención.
   - Profesional que cancela. Reembolso total y sin retención.
-  - Reprogramar. Solo se puede con más de 24 h.
+  - Reprogramar. Solo se puede con al menos 24 h.
 - Dónde. `CancelacionService.porcentajeRetencion` calcula el porcentaje. `aplicarCancelacionConCita` guarda horas, porcentaje e importe. `reembolsarSiRetenido` actualiza el pago. El cliente puede cancelar en `SOLICITUD_ABIERTA`, `PRESUPUESTADA`, `CITA_CONFIRMADA` y `EN_CAMINO`. El profesional, en `CITA_CONFIRMADA`, `EN_CAMINO`, `EN_PROCESO` y `PENDIENTE_REPUESTO`.
 - Excepción. `InvalidStateTransitionException` si el estado no permite cancelar. `ValidationException` si se reprograma con menos de 24 h. Eso difiere de `CAMBIOS_V2.md`, que dice que en ese caso se trata como cancelación. El código solo rechaza y avisa de que hay que cancelar.
 - Si el profesional cancela sin justificar, suma al contador de RN-04. Si marca justificada, no suma. El administrador puede cambiarlo después con `PenalizacionService.revisarCancelacion`.
@@ -633,13 +633,12 @@ Se contrastó `CAMBIOS_V2.md`, secciones 4 y 5, con el código.
 - Zona por prefijo de CP y radio sin calcular. Sí.
 
 ### Lo que dice CAMBIOS_V2 y hoy no es del todo cierto
-
-- "El resto del v1 se implementa". No es cierto para la interfaz. Existe el servicio y el controlador, pero ninguna pantalla los usa en estos casos. Se comprobó buscando llamadas en `views`.
-  - Gestión de categorías por el administrador, CU-22 y RF-29. Sin pantalla.
-  - Mensajería entre cliente y profesional, RF-31. Sin pantalla.
-  - Reprogramar una cita, parte de RF-10 y CU-11. Sin pantalla.
-  - Cambiar la contraseña con sesión iniciada. Sin pantalla.
-  - Editar el perfil del cliente, parte de RF-03. Sin pantalla. El profesional sí puede.
+- "El resto del v1 se implementa". Al comprobarlo el 16/11 no era cierto para la interfaz, porque cinco casos tenían servicio y controlador sin pantalla. Se programaron todas hasta el 02/12/2026.
+  - Gestión de categorías por el administrador, CU-22 y RF-29. Ya tiene pantalla.
+  - Mensajería entre cliente y profesional, RF-31. Ya tiene pantalla. Pendiente decidir cómo entra el técnico antes de ser aceptado.
+  - Reprogramar una cita, parte de RF-10 y CU-11. Ya tiene pantalla con el botón Cambiar fecha.
+  - Cambiar la contraseña con sesión iniciada. Ya tiene pantalla para los tres roles.
+  - Editar el perfil del cliente, parte de RF-03. Ya tiene pantalla Mi perfil. El administrador no tiene perfil.
 - "Reprogramar con menos de 24 h se trata como cancelación". El código lo rechaza con `ValidationException`. No cancela solo.
 - "La tabla se actualiza al cierre". Sigue sin actualizarse.
 - "Si falla algo el usuario sigue en modo manual". Es cierto. Antes había un fallo de cableado que ya se corrigió. Ver abajo.
@@ -706,7 +705,7 @@ Al escribir este documento se vio que `SolicitudService` y `PresupuestoService` 
     Mira la solicitud en la pestaña Disputas. Decide reembolsar al cliente o liberar el pago al profesional con un motivo. `PagoService.resolverDisputa` lo aplica y lo deja en `auditoria_admin`.
 
 15. **¿Qué se dejó fuera o a medias?**
-    Fuera por diseño. Pasarela de pago real, GPS y apps móviles. A medias. Faltan pantallas para categorías, mensajes, reprogramar y cambio de contraseña. Faltan 2 optimizaciones documentadas. La cobertura de pruebas es baja.
+    Fuera por diseño. Pasarela de pago real, GPS y apps móviles. A medias. Los mensajes dejan sin decidir el acceso del técnico antes de aceptar su presupuesto y reprogramar usa franjas de 1 hora. Faltan 2 optimizaciones documentadas. La cobertura de pruebas es baja.
 
 16. **¿Quién escribió el código?**
     Parte del código se generó con un Asistente de IA en el IDE. Cada fase se revisó antes de aceptarla y las refactorizaciones y optimizaciones quedan documentadas en `docs`. Roberto debe poder explicar cada parte con este documento.
