@@ -1,0 +1,223 @@
+%% Diagrama entidad relación de LocalRepair v2. Sale de db/schema/01_schema.sql. 19 tablas.
+%% Versión en texto Mermaid del mismo diagrama. GitHub y muchos editores la dibujan.
+%% La imagen diagrama-er.png se genera con DiagramaER.java, que está en esta misma carpeta.
+erDiagram
+    usuarios ||--o| clientes : "es"
+    usuarios ||--o| profesionales : "es"
+    clientes ||--o{ viviendas : "posee"
+    clientes ||--o{ solicitudes_averia : "publica"
+    viviendas ||--o{ solicitudes_averia : "tiene"
+    categorias_servicio ||--o{ solicitudes_averia : "clasifica"
+    profesionales ||--o{ acreditaciones_profesional : "solicita"
+    categorias_servicio ||--o{ acreditaciones_profesional : "exige"
+    usuarios |o--o{ acreditaciones_profesional : "revisa"
+    solicitudes_averia ||--o{ adjuntos_solicitud : "lleva"
+    solicitudes_averia ||--o{ presupuestos : "recibe"
+    profesionales ||--o{ presupuestos : "emite"
+    presupuestos ||--o| citas : "genera"
+    profesionales ||--o{ citas : "atiende"
+    clientes ||--o{ citas : "reserva"
+    presupuestos ||--o| pagos : "genera"
+    solicitudes_averia ||--o| valoraciones : "recibe"
+    clientes ||--o{ valoraciones : "escribe"
+    profesionales ||--o{ valoraciones : "recibe"
+    solicitudes_averia ||--o{ cancelaciones : "registra"
+    usuarios ||--o{ cancelaciones : "cancela"
+    citas ||--o{ reprogramaciones : "cambia"
+    solicitudes_averia ||--o{ reprogramaciones : "registra"
+    usuarios ||--o{ reprogramaciones : "mueve"
+    solicitudes_averia ||--o{ mensajes : "contiene"
+    usuarios ||--o{ mensajes : "envia"
+    usuarios ||--o{ mensajes : "recibe"
+    usuarios ||--o{ notificaciones : "recibe"
+    usuarios ||--o{ tokens_recuperacion : "pide"
+    usuarios ||--o{ auditoria_ia : "genera"
+    usuarios |o--o{ auditoria_admin : "hace"
+    usuarios |o--o{ auditoria_admin : "afecta"
+
+    usuarios {
+        int id_usuario PK
+        varchar nombre
+        varchar apellidos
+        varchar email UK
+        varchar nif UK
+        varchar password_hash
+        enum rol
+        timestamp fecha_registro
+        boolean activo
+    }
+    clientes {
+        int id_cliente PK, FK
+        varchar telefono
+        varchar direccion_principal
+    }
+    profesionales {
+        int id_profesional PK, FK
+        decimal tarifa_hora_base
+        int radio_cobertura_km
+        varchar codigo_postal_base
+        varchar telefono
+        decimal puntuacion_media
+        enum estado_cuenta
+        int cancelaciones_semana
+    }
+    viviendas {
+        int id_vivienda PK
+        int id_cliente FK
+        varchar alias
+        varchar direccion
+        varchar codigo_postal
+        varchar poblacion
+        text notas_acceso
+    }
+    categorias_servicio {
+        int id_categoria PK
+        varchar nombre_categoria UK
+        text descripcion
+        decimal porcentaje_comision
+        boolean requiere_licencia
+    }
+    acreditaciones_profesional {
+        int id_acreditacion PK
+        int id_profesional FK
+        int id_categoria FK
+        varchar numero_licencia
+        varchar documento_url
+        enum estado_validacion
+        timestamp fecha_solicitud
+        varchar motivo_revision
+        int id_admin_revisor FK
+        timestamp fecha_revision
+    }
+    solicitudes_averia {
+        int id_solicitud PK
+        int id_cliente FK
+        int id_vivienda FK
+        int id_categoria FK
+        varchar titulo
+        text descripcion
+        enum urgencia
+        enum estado_solicitud
+        timestamp fecha_creacion
+        timestamp fecha_actualizacion
+    }
+    adjuntos_solicitud {
+        int id_adjunto PK
+        int id_solicitud FK
+        varchar ruta_archivo
+        varchar nombre_original
+        timestamp fecha_subida
+    }
+    presupuestos {
+        int id_presupuesto PK
+        int id_solicitud FK
+        int id_profesional FK
+        decimal horas_estimadas
+        decimal tarifa_hora_aplicada
+        decimal coste_materiales
+        decimal importe_total
+        decimal comision_plataforma
+        text descripcion
+        enum estado_presupuesto
+        timestamp fecha_emision
+        timestamp fecha_caducidad
+    }
+    citas {
+        int id_cita PK
+        int id_presupuesto FK, UK
+        int id_profesional FK
+        int id_cliente FK
+        date fecha_intervencion
+        time hora_inicio
+        time hora_fin
+        enum estado_cita
+    }
+    valoraciones {
+        int id_valoracion PK
+        int id_solicitud FK, UK
+        int id_cliente FK
+        int id_profesional FK
+        int puntuacion
+        text comentario
+        timestamp fecha_valoracion
+    }
+    pagos {
+        int id_pago PK
+        int id_presupuesto FK, UK
+        decimal importe_bruto
+        decimal comision_retenida
+        decimal importe_neto_profesional
+        enum estado_pago
+        decimal importe_reembolsado
+        decimal importe_adelanto
+        timestamp fecha_adelanto
+        timestamp fecha_pago
+    }
+    auditoria_ia {
+        int id_auditoria PK
+        int id_usuario FK
+        enum tipo_operacion
+        text prompt_anonimizado
+        text respuesta_ia
+        boolean aceptado_por_usuario
+        int latencia_ms
+        timestamp fecha_registro
+    }
+    cancelaciones {
+        int id_cancelacion PK
+        int id_solicitud FK
+        int id_usuario FK
+        enum rol_cancela
+        boolean justificada
+        varchar motivo
+        decimal horas_antelacion
+        decimal porcentaje_retencion
+        decimal importe_retenido
+        timestamp fecha_cancelacion
+    }
+    reprogramaciones {
+        int id_reprogramacion PK
+        int id_cita FK
+        int id_solicitud FK
+        int id_usuario FK
+        enum rol_reprograma
+        boolean justificada
+        varchar motivo
+        decimal horas_antelacion
+        date fecha_anterior
+        time hora_inicio_anterior
+        timestamp fecha_reprogramacion
+    }
+    notificaciones {
+        int id_notificacion PK
+        int id_usuario FK
+        varchar titulo
+        varchar mensaje
+        boolean leida
+        timestamp fecha_creacion
+    }
+    mensajes {
+        int id_mensaje PK
+        int id_solicitud FK
+        int id_emisor FK
+        int id_receptor FK
+        text contenido
+        boolean leido
+        timestamp fecha_envio
+    }
+    tokens_recuperacion {
+        int id_token PK
+        int id_usuario FK
+        varchar token_hash
+        timestamp fecha_expiracion
+        boolean usado
+        timestamp fecha_creacion
+    }
+    auditoria_admin {
+        int id_auditoria_admin PK
+        int id_admin FK
+        int id_usuario_afectado FK
+        varchar accion
+        varchar motivo
+        timestamp fecha_registro
+    }

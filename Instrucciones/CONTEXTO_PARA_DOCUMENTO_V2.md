@@ -174,7 +174,7 @@ Debe aparecer en el v2 como pendiente o como trabajo futuro. El detalle está en
 - La aceptación de las respuestas de la IA no se guarda.
 - Pedir reenvío. El técnico no puede resubir el documento mientras la acreditación esté pendiente. Dos salidas. Dejar cambiar el documento pendiente, o que el administrador rechace y el técnico reenvíe.
 - Sin programar. Enlace de recuperar contraseña en el registro repetido, comprobar la firma real del archivo, pantalla de reintento si se pierde MySQL y medida de cobertura con JaCoCo.
-- No hay diagrama entidad relación ni medida de cobertura de pruebas.
+- No hay diagrama de clases ni medida de cobertura de pruebas. El diagrama entidad relación está en `docs/modelo-datos/diagrama-er.png`.
 
 Ya hecho el 02/12/2026. La disputa sin pago, la zona al emitir presupuesto, cambiar contraseña, Mi perfil del cliente, cambiar fecha, mensajes, pedir reenvío, copias de seguridad, licencias y demo con dos zonas. Ver 12.12 a 12.20 del archivo de cambios.
 

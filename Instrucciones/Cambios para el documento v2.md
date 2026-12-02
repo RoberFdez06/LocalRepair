@@ -35,7 +35,7 @@ El orden es un criterio de esta revisión. El v1 no lo fija.
 3. La pantalla para cambiar la fecha de una cita se programó el 02/12/2026. RF-10, RF-18 y CU-11. Ver 12.15. Sus límites se arreglaron después. Ver 12.22.
 4. Los técnicos recomendados enseñan una distancia en km que no se calcula. Son valores fijos. CU-18. La tasa de éxito ya es real. Ver 12.6.
 5. La aceptación de las respuestas de la IA nunca se registra. RF-27. Ver sección 14.
-6. Faltan el diagrama entidad relación y el diagrama de clases. Sección 1.9.5.
+6. Faltaba el diagrama entidad relación de la sección 1.9.5. Ya está hecho en `docs/modelo-datos/diagrama-er.png`. Ver 12.24. Sigue sin diagrama de clases.
 7. La cobertura de pruebas del 80 % no se mide. RNF-09.
 8. La optimización O1 no tiene una medición que se pueda demostrar.
 9. El README describe clases y pantallas que no existen.
@@ -1213,6 +1213,12 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - Evidencia: `util/CatalogoDemo.java`, `util/DatosDemo.java`, `views/auth/VistaLogin.java`, prueba `CatalogoDemoTest`. Commit bd14e07.
 - Sin ver en la aplicación real.
 
+### 12.24 Diagrama entidad relación
+- Qué dice el v1: la sección 1.9.5 tiene el título y el hueco del diagrama, pero está en blanco.
+- Qué hay ahora: `docs/modelo-datos/diagrama-er.png` con las 19 tablas, todas sus columnas, PK, FK, UK y cada relación con su verbo y su cardinalidad. La misma información en texto Mermaid en `diagrama-er.mmd`. La imagen la genera `DiagramaER.java`, en la misma carpeta, a partir de las tablas del esquema.
+- Cardinalidades según la app: un cliente tiene cero o más viviendas, no al menos una. Ver 3.23.
+- Motivo: completar el apartado 1.9.5 del v2. Decisión de Roberto del 02/12/2026.
+
 ## 13. Diferencias frente al v1
 
 Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db` o en `pom.xml`. Los motivos de lo no programado los dio Roberto el 02/12/2026. Las filas que no tenían motivo escrito se completaron el 02/12/2026 a petición de Roberto con un motivo lógico.
@@ -1240,7 +1246,7 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | RNF-01 BCrypt o Argon2 | BCrypt con la librería `bcrypt` | Elección entre las dos opciones del v1 |
 | RNF-09 el primero, cobertura del 80 % | Hay pruebas JUnit 5 de las reglas críticas. La cobertura del 80 % no se mide. Es una diferencia con RNF-09 | No se añadió JaCoCo porque no estaba en el stack del v1. Se probaron las reglas críticas con pruebas JUnit |
 | RNF-15 copias de seguridad | Scripts de copia y restauración en `scripts/backup` y `scripts/restore` para Windows y Linux, con guía en el README | Ver 12.18 |
-| RNF-08 y RNF-09 aparecen dos veces con distinto texto | En el v2 los de usabilidad pasan a RNF-16 y RNF-17. Los de arquitectura y calidad siguen como RNF-08 y RNF-09 | Numeración repetida del v1 |
+| RNF-08 y RNF-09 aparecen dos veces con distinto texto | En el v2 los de usabilidad pasan a RNF-16 y RNF-17. Los de arquitectura y calidad siguen como RNF-08 y RNF-09 | Numeración repetida del v1. Así no cambia ningún otro número. Confirmado por Roberto el 02/12/2026 |
 | RF-09 muestra los repuestos utilizados | Los materiales son un importe y un texto, no una lista de repuestos | Un texto libre basta para que el cliente sepa qué se puso. Una lista de repuestos pide un catálogo, y gestionar inventario está fuera de alcance. Ver anexo 11 |
 | RF-11 comprobante o factura simplificada | Factura simplificada en PDF desde el libro técnico con la obra terminada. No hay justificante al pagar | Aceptado por Roberto como mejora. Ver 5.10 |
 | RF-17 el técnico lleva la obra hasta el cobro | El técnico avanza hasta FINALIZADO. PAGADO llega con la conformidad del cliente o solo a los 4 días | Respuestas 4 y 5. Ver 4.4 y 5.3 |
@@ -1310,7 +1316,7 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | `pagos` sin adelanto | `importe_adelanto`, `fecha_adelanto` e `importe_reembolsado` | Ver 12.3 y RN-07 |
 | `comision_plataforma` descrita como porcentaje | Importe en euros | Contradicción del v1 |
 | Índices y columnas del v1 | Índices nuevos y columna `fecha_actualizacion` | Respuestas 18, 19 y 20 |
-| Diagrama ER en blanco | Sigue sin hacerse | Ver fallos graves |
+| Diagrama ER en blanco | Diagrama de las 19 tablas con columnas, claves y cardinalidades en `docs/modelo-datos/diagrama-er.png` | El apartado 1.9.5 estaba vacío. Ver 12.24 |
 | Sin scripts de actualización | Cinco scripts en `db/actualizaciones` | Para no borrar el volumen de Docker |
 | 1.9.4 cada cliente tiene al menos una vivienda | Cero o más. La vivienda solo se exige al publicar una avería | Así el registro es más corto. La vivienda se pide cuando hace falta, al publicar la primera avería. Ver 3.23 |
 | `acreditaciones_profesional` con estado y fecha | Añade motivo, administrador y fecha de la revisión | Para CU-21. Ver 4.11 |
@@ -1386,7 +1392,7 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | 1.12 solo recoge las filas IA-01 a IA-08 del diseño | Hay que añadir el registro de la implementación, filas IM-01 a IM-58 | Ver 10.17 |
 | 1.12 IA-02 formaliza RN-05 a RN-11 | Solo existen RN-05 y RN-07 | Ver 3.31 |
 | 1.12 IA-07 y 1.13.1 citan `FlatLaf.properties` | No existe con ese nombre | Ver 10.11 |
-| 1.13.1 dice que el diagrama ER se hizo en Mermaid | La sección 1.9.5 está en blanco y sigue sin diagrama | Ver 10.8 |
+| 1.13.1 dice que el diagrama ER se hizo en Mermaid | En el v1 la sección 1.9.5 quedó en blanco. El v2 ya lleva el diagrama, con versión Mermaid en `diagrama-er.mmd` | Ver 10.8 y 12.24 |
 | 1.13.2 propuestas rechazadas | Añadir que también se descartó HikariCP | Ver 10.15 |
 | 1.13.3 cita la auditoría como RF-24 | Es RF-27 y hoy guarda un resumen | Ver 10.13 |
 | 1.13.4 decisiones propias | Faltan Maven, OpenPDF y BCrypt. El bloqueo de filas no está solo en las citas. La anonimización no quita nombres | Ver 10.14 |
@@ -1413,6 +1419,6 @@ Otros fallos conocidos sin arreglar.
 - El SQL del panel no se ha probado en MySQL.
 - A 1000 píxeles el panel azul del registro corta el final del lema.
 - La base de Docker ya creada necesita los scripts 01 a 05 de `db/actualizaciones`.
-- No hay diagrama entidad relación ni medida de cobertura.
+- No hay diagrama de clases ni medida de cobertura. El diagrama entidad relación ya está. Ver 12.24.
 - Sin programar por falta de tiempo. Enlace de recuperar contraseña en el registro repetido, firma real del archivo, pantalla de reintento si se pierde MySQL y medida de cobertura con JaCoCo.
 - La pantalla de Cambiar fecha no tiene pruebas propias. Las reglas de `CancelacionService` sí las tienen, también el tope, la causa justificada y las franjas.
