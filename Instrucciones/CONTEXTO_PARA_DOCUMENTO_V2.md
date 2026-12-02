@@ -206,3 +206,11 @@ No lo afirmes como probado en el v2.
 - Qué hacer con los pendientes de mensajes y de cambiar fecha. Entran en el v2 como límites conocidos o se arreglan antes.
 - Cuál de las dos salidas se elige para Pedir reenvío.
 - Qué numeración nueva usar para los requisitos repetidos del v1.
+
+## Decisiones que siguen abiertas a 02/12 por la noche
+- Pedir reenvío. Ahora la acreditación sigue PENDIENTE y el técnico no puede subir otro documento. Opción 1 es dejar que cambie el documento pendiente. Opción 2 es que el admin rechace y el técnico reenvíe. Está escrito como pendiente.
+- Zona 410 de la demo. Solo hay fontanero. Una avería de Electricidad en 41010 no la ve nadie. Se puede añadir un electricista.
+- La base de Docker no tiene las dos zonas. Hay que vaciarla y lanzar --seed. Borra datos.
+- La app no se ha visto andando en pantalla. Registro con códigos, pago en dos partes, panel del admin, categorías, fotos de demo, las cuatro pantallas nuevas y Pedir reenvío.
+- Antes de citar el número de pruebas ejecuta mvn -q test.
+- Las filas pendiente de confirmar de las secciones 4 a 6 del documento de cambios las revisa Roberto.
