@@ -201,11 +201,12 @@ class FotosDemoTest {
     }
 
     @Test
-    void laDemoTieneVeintiseisAveriasDistintas() {
+    void laDemoTieneTreintaYCuatroAveriasDistintas() {
+        // 3 abiertas de siempre, 23 trabajos antiguos y 8 de los 4 clientes nuevos.
         List<FotosDemo.AveriaDemo> averias = DatosDemo.averiasDemo();
 
-        assertEquals(26, averias.size());
-        assertEquals(26, averias.stream().map(a -> a.email() + a.titulo()).distinct().count());
+        assertEquals(34, averias.size());
+        assertEquals(34, averias.stream().map(a -> a.email() + a.titulo()).distinct().count());
     }
 
     private void publicar(int id, FotosDemo.AveriaDemo datos) {

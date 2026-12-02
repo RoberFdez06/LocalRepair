@@ -1,6 +1,7 @@
 package com.localrepair.views.auth;
 
 import com.localrepair.models.Usuario;
+import com.localrepair.util.CatalogoDemo;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.CampoValidado;
@@ -24,6 +25,7 @@ import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.geom.RoundRectangle2D;
+import java.util.List;
 import java.util.function.Consumer;
 import java.util.prefs.Preferences;
 import javax.swing.BorderFactory;
@@ -34,7 +36,9 @@ import javax.swing.Icon;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
+import javax.swing.JPopupMenu;
 import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
@@ -111,8 +115,8 @@ public class VistaLogin extends PanelNavegable {
         JPanel demo = new JPanel(new GridLayout(1, 3, 8, 0));
         demo.setOpaque(false);
         demo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 64));
-        demo.add(botonDemo("CLIENTE", CuentasDemo.NOMBRE_CLIENTE, Iconos.usuario(), CuentasDemo.EMAIL_CLIENTE));
-        demo.add(botonDemo("PROFESIONAL", CuentasDemo.NOMBRE_PROFESIONAL, Iconos.casco(), CuentasDemo.EMAIL_PROFESIONAL));
+        demo.add(botonDemoLista("CLIENTE", CatalogoDemo.clientes(), Iconos.usuario()));
+        demo.add(botonDemoLista("PROFESIONAL", CatalogoDemo.profesionales(), Iconos.casco()));
         demo.add(botonDemo("ADMINISTRADOR", CuentasDemo.NOMBRE_ADMIN, Iconos.escudo(), CuentasDemo.EMAIL_ADMIN));
         columna.add(alineado(demo));
         columna.add(Box.createVerticalStrut(24));
@@ -233,6 +237,30 @@ public class VistaLogin extends PanelNavegable {
             campoCorreo.setTexto(correo);
             campoPassword.setTexto(CuentasDemo.CLAVE);
             btnEntrar.requestFocusInWindow();
+        });
+        return b;
+    }
+
+    // Tarjeta con desplegable: al pulsarla sale la lista de cuentas de ese rol. Al elegir una se rellena el
+    // formulario y se inicia sesión con ella. Pasa por el mismo login que cualquier usuario.
+    private JToggleButton botonDemoLista(String titulo, List<CatalogoDemo.Cuenta> cuentas, Icon icono) {
+        JToggleButton b = new TarjetaDemo(titulo, "Elegir de " + cuentas.size() + " ▾", icono);
+        b.getAccessibleContext().setAccessibleName("Elegir una cuenta de demostración de " + titulo.toLowerCase());
+        grupoDemo.add(b);
+        b.addActionListener(e -> {
+            JPopupMenu menu = new JPopupMenu();
+            for (CatalogoDemo.Cuenta c : cuentas) {
+                JMenuItem item = new JMenuItem("<html><b>" + c.nombre() + "</b><br><font size=-2>" + c.detalle()
+                    + "</font></html>");
+                item.getAccessibleContext().setAccessibleName(c.nombre() + ", " + c.detalle());
+                item.addActionListener(ev -> {
+                    campoCorreo.setTexto(c.email());
+                    campoPassword.setTexto(CuentasDemo.CLAVE);
+                    iniciarSesion();
+                });
+                menu.add(item);
+            }
+            menu.show(b, 0, b.getHeight());
         });
         return b;
     }

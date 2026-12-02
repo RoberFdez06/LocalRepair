@@ -57,6 +57,8 @@ import java.util.logging.Logger;
 // Datos de demostración: se ejecuta con "mvn -q exec:java -Dexec.args=--seed" (o desde App con --seed).
 // Crea un administrador, 2 clientes con viviendas, 3 profesionales acreditados y algunas solicitudes.
 // Además crea una tercera clienta con trabajos ya pagados en meses pasados para la analítica.
+// Luego añade las cuentas de CatalogoDemo: un técnico de cada categoría en las zonas 417 y 410 y
+// 4 clientes con 2 averías abiertas cada uno.
 // Al final pone en cada avería de demo sus fotos de ejemplo.
 // Todas las cuentas usan la misma contraseña de demo; los hashes BCrypt se generan aquí, no están en el SQL.
 public final class DatosDemo {
@@ -161,6 +163,7 @@ public final class DatosDemo {
         } else {
             sembrarBase(usuarioDAO, auth);
         }
+        sembrarAmpliacion(usuarioDAO, auth);
         sembrarHistorico(usuarioDAO, auth);
         sembrarFotos(usuarioDAO);
         SessionManager.getInstance().cerrarSesion();
@@ -175,7 +178,53 @@ public final class DatosDemo {
         for (Trabajo t : TRABAJOS) {
             averias.add(new FotosDemo.AveriaDemo(EMAIL_HISTORICO, t.categoria(), t.titulo(), descripcionDe(t)));
         }
+        for (CatalogoDemo.Cliente c : CatalogoDemo.CLIENTES_NUEVOS) {
+            for (CatalogoDemo.Averia a : c.averias()) {
+                averias.add(new FotosDemo.AveriaDemo(c.email(), a.categoria(), a.titulo(), a.descripcion()));
+            }
+        }
         return averias;
+    }
+
+    // Cuentas de CatalogoDemo. Cada una se crea solo si su correo no existe, así funciona también en una base
+    // que ya tenía la demo antigua: basta con volver a lanzar --seed.
+    private static void sembrarAmpliacion(UsuarioDAO usuarioDAO, AuthService auth) {
+        Optional<Usuario> admin = usuarioDAO.buscarPorEmail("admin@localrepair.es");
+        if (admin.isEmpty()) {
+            LOG.warning("Falta el administrador de demostración; no se crean las cuentas nuevas.");
+            return;
+        }
+        CategoriaDAO categoriaDAO = new CategoriaDAOJdbc();
+        AcreditacionDAO acreditacionDAO = new AcreditacionDAOJdbc();
+        ViviendaDAO viviendaDAO = new ViviendaDAOJdbc();
+        SolicitudDAO solicitudDAO = new SolicitudDAOJdbc();
+        int creadas = 0;
+        for (CatalogoDemo.Tecnico t : CatalogoDemo.TECNICOS_NUEVOS) {
+            if (usuarioDAO.existeEmail(t.email())) {
+                continue;
+            }
+            Usuario u = registrar(auth, profesional(t.nombre(), t.apellidos(), t.email(), t.nif(), t.telefono(),
+                t.tarifa(), t.radioKm(), t.codigoPostal()));
+            acreditar(acreditacionDAO, categoriaDAO, u.getIdUsuario(), t.categoria(), t.licencia(),
+                admin.get().getIdUsuario());
+            creadas++;
+        }
+        for (CatalogoDemo.Cliente c : CatalogoDemo.CLIENTES_NUEVOS) {
+            if (usuarioDAO.existeEmail(c.email())) {
+                continue;
+            }
+            Usuario u = registrar(auth, cliente(c.nombre(), c.apellidos(), c.email(), c.nif(), c.telefono()));
+            int casa = vivienda(viviendaDAO, u.getIdUsuario(), c.aliasVivienda(), c.direccion(), c.codigoPostal(),
+                c.poblacion());
+            for (CatalogoDemo.Averia a : c.averias()) {
+                solicitud(solicitudDAO, categoriaDAO, u.getIdUsuario(), casa,
+                    new Abierta(c.email(), a.categoria(), a.titulo(), a.descripcion(), a.urgencia()));
+            }
+            creadas++;
+        }
+        if (creadas > 0) {
+            LOG.info("Cuentas de demostración nuevas creadas: " + creadas);
+        }
     }
 
     // Va al final: si una foto falla, el resto de la demo ya está creado.

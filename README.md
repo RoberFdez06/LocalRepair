@@ -247,7 +247,7 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    ```
    Deja también 2 fotos de ejemplo, dibujadas por la app, en cada avería de demo. Se puede lanzar otra vez y solo añade lo que falte.
 
-   La demo tiene dos zonas. Manuel (Fontanería) está en el código postal 41010, zona 410. Juan y Sofía están en la zona 417. En la zona 410 solo hay fontanero, así que una avería de Electricidad de Ana en 41010 no la verá nadie. Para ver las zonas nuevas hay que vaciar la base y volver a crearla con `--seed`. Eso borra todos los datos.
+   La demo tiene dos zonas, la 417 y la 410. Cada zona tiene un técnico de cada una de las 6 categorías, todos acreditados. Hay 4 clientes nuevos, 2 por zona, con 2 averías abiertas cada uno. En una base que ya tenía la demo antigua basta con volver a lanzar `--seed`: crea solo las cuentas que falten y no borra nada.
 
 5. **Compilar y ejecutar:**
    ```bash
@@ -260,9 +260,11 @@ Tras cargar los datos con `--seed`, todas usan la contraseña `Demo1234!`:
 
 | Rol | Correo |
 | :--- | :--- |
-| Cliente | `cliente@localrepair.es` |
-| Profesional | `profesional@localrepair.es` |
+| Cliente | `cliente@localrepair.es` a `cliente7@localrepair.es` |
+| Profesional | `profesional@localrepair.es` y de `profesional2@localrepair.es` a `profesional12@localrepair.es` |
 | Administrador | `admin@localrepair.es` |
+
+En la pantalla de inicio de sesión las tarjetas Cliente y Profesional abren un desplegable con todas las cuentas de demo, con su oficio y su zona. Al elegir una se inicia sesión con ella. La lista sale de `util/CatalogoDemo.java`.
 
 La contraseña es solo para desarrollo y se guarda con hash BCrypt.
 
