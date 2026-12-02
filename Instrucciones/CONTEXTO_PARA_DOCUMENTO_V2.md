@@ -2,6 +2,46 @@
 
 Este archivo es para quien escriba el documento v2 de LocalRepair. Léelo entero antes de empezar.
 
+Estado a 02/12/2026. El código está casi terminado. Quedan unas pantallas por programar. El documento v2 aún no está escrito.
+
+## 0. Qué leer primero y en qué orden
+
+1. Este archivo.
+2. `Instrucciones/Cambios para el documento v2.md`. Empieza por las secciones 12, 13 y 14. Después las 4, 5, 6, 9 y 10.
+3. `docs/entrega-v1/especificacion-completa-v1.md`. Es la base del v2.
+4. `docs/entrega-v2/CAMBIOS_V2.md`. Decisiones anotadas durante la programación.
+5. `docs/registro-ia/registro-uso-ia-implementacion.md`.
+6. `docs/refactorizacion/` y `docs/optimizacion/`.
+7. `db/schema/01_schema.sql` y `docs/wireframes/`.
+8. `docs/EXPLICACION_PROYECTO.md` y `README.md` si hace falta más contexto.
+
+## 0.1. Estado del proyecto a 02/12/2026
+
+Hecho y con commit.
+- NIF obligatorio con dígito de control.
+- Verificación simulada de correo y teléfono con dos códigos.
+- Pago en dos partes. El técnico recibe el 50 % al empezar la obra.
+- Panel del administrador con selector de 30 días y 6 meses.
+- Fotos de ejemplo en los datos de demo.
+- Pantalla de Categorías y comisiones del administrador.
+- Los datos de demo ya se han cargado con el modo `--seed`.
+- Hay unas 367 pruebas según Roberto. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra.
+
+En curso el 02/12/2026.
+- Arreglo de la disputa sin pago.
+- Comprobación de la zona del técnico al emitir un presupuesto.
+- Pantallas de cambiar contraseña, perfil del cliente, cambiar fecha de cita y mensajes. Pueden quedar pendientes. Pregunta a Roberto cómo quedaron.
+
+## 0.2. Cómo seguir en casa
+
+1. Clona el repositorio con `git clone https://github.com/RoberFdez06/localrepair.git`.
+2. Levanta MySQL con `docker compose -f docker/docker-compose.yml up -d`.
+3. Si la base ya existía, aplica los scripts de `db/actualizaciones`. Son `01_usuarios_nif.sql`, `02_profesionales_telefono.sql` y `03_pagos_adelanto.sql`. Los comandos exactos están en `README.md`.
+4. Copia `src/main/resources/config/config.properties.example` a `config/config.properties`. Ese archivo no se sube a git.
+5. Ejecuta las pruebas con `mvn -q test`.
+6. Ejecuta la app con `mvn -q exec:java`. Para cargar los datos de demo usa `mvn -q exec:java -Dexec.args="--seed"`.
+7. En el PC de Roberto Maven no está en el PATH. La ruta es `C:\Users\PC-08\tools\apache-maven-3.9.9\bin\mvn.cmd`.
+
 ## 1. Qué hay que hacer
 
 Escribir el documento de análisis y diseño v2 de LocalRepair. Es la segunda versión del documento v1 de Roberto Fernández Mañero. El v1 estaba escrito antes de programar. El v2 refleja lo que hace la aplicación ya terminada.
@@ -108,19 +148,19 @@ Todo está detallado en las secciones 12 y 13 del archivo de cambios. Resumen.
 - Importes en `BigDecimal`. Maven como sistema de build. BCrypt, OpenPDF y `maven-shade` añadidos.
 - Controladores agrupados por rol. Conexión con `DriverManager` en vez de un pool.
 
-## 7. Lo que sigue sin programar
+## 7. Lo que sigue sin programar o en curso
 
-Debe aparecer en el v2 como pendiente o como trabajo futuro.
-- Mensajería entre cliente y técnico, RF-31.
-- Cambiar la fecha de una cita, RF-10, RF-18 y CU-11.
-- Cambiar la contraseña.
-- Perfil del cliente, RF-03.
-- Una disputa sin pago resuelta a favor del técnico deja la obra en PAGADO sin dinero.
-- Al emitir un presupuesto no se comprueba la zona del técnico, CU-14.
+Debe aparecer en el v2 como pendiente o como trabajo futuro si no se termina. Comprueba con Roberto o con `git log` qué quedó hecho.
+- Mensajería entre cliente y técnico, RF-31. Puede quedar pendiente.
+- Cambiar la fecha de una cita, RF-10, RF-18 y CU-11. Puede quedar pendiente.
+- Cambiar la contraseña. Puede quedar pendiente.
+- Perfil del cliente, RF-03. Puede quedar pendiente.
+- Una disputa sin pago resuelta a favor del técnico deja la obra en PAGADO sin dinero. Se arregla el 02/12/2026.
+- Al emitir un presupuesto no se comprueba la zona del técnico, CU-14. Se arregla el 02/12/2026.
 - La aceptación de las respuestas de la IA no se guarda.
 - No hay diagrama entidad relación ni medida de cobertura de pruebas.
 
-En los tres primeros casos los servicios y controladores ya existen. Falta la pantalla.
+En los cuatro primeros casos los servicios y controladores ya existen. Falta la pantalla.
 
 ## 8. Lo que no se ha visto en la aplicación real
 
@@ -138,8 +178,8 @@ No lo afirmes como probado en el v2.
 - Asignatura. Desarrollo Asistido por IA, 2.º DAM, curso 2026/27. Entrega Proyecto Integral II, generación, refactorización y optimización.
 - Pila. Java 17, Swing con FlatLaf, MySQL 8 por Docker en el puerto 3307, JDBC con `PreparedStatement`, Maven, BCrypt, Gson con `HttpClient`, OpenPDF y JUnit 5.
 - Capas. views, controllers, services, repository y models. Más dto, enums, util, security, config y exceptions.
-- Reglas de negocio. RN-01 a RN-05 y RN-07.
-- Las pruebas pasaron a 322 en la última ejecución anotada. Vuelve a comprobarlo antes de escribir una cifra.
+- Reglas de negocio. RN-01 a RN-05 y la política de cancelación RN-07 en `CancelacionService`.
+- Hay unas 367 pruebas según Roberto. Vuelve a comprobarlo con `mvn -q test` antes de escribir una cifra.
 
 ## 10. Cosas que debes preguntar a Roberto
 
