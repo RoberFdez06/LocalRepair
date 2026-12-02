@@ -102,8 +102,94 @@ public final class Iconos {
         });
     }
 
-    /** Logo: cuadrado azul redondeado con la llave en blanco. */
+    // Logo de la app en src/main/resources/images/Logo.png. Se recorta el margen transparente una vez y se
+    // guarda cada tamaño ya escalado. Si falta la imagen se dibuja el logo antiguo.
+    private static final java.awt.image.BufferedImage LOGO = cargarLogo();
+    private static final java.util.Map<Integer, Icon> LOGOS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static java.awt.image.BufferedImage cargarLogo() {
+        for (String ruta : new String[] {"/images/Logo.png", "/images/logo.png"}) {
+            try (java.io.InputStream in = Iconos.class.getResourceAsStream(ruta)) {
+                if (in == null) {
+                    continue;
+                }
+                java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(in);
+                return img == null ? null : recortarTransparente(img);
+            } catch (java.io.IOException e) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    private static java.awt.image.BufferedImage recortarTransparente(java.awt.image.BufferedImage img) {
+        int minX = img.getWidth(), minY = img.getHeight(), maxX = -1, maxY = -1;
+        for (int y = 0; y < img.getHeight(); y += 2) {
+            for (int x = 0; x < img.getWidth(); x += 2) {
+                if ((img.getRGB(x, y) >>> 24) > 40) {
+                    minX = Math.min(minX, x);
+                    minY = Math.min(minY, y);
+                    maxX = Math.max(maxX, x);
+                    maxY = Math.max(maxY, y);
+                }
+            }
+        }
+        if (maxX < 0) {
+            return img;
+        }
+        int lado = Math.max(maxX - minX, maxY - minY) + 2;
+        int x0 = Math.max(0, Math.min(minX, img.getWidth() - lado));
+        int y0 = Math.max(0, Math.min(minY, img.getHeight() - lado));
+        return img.getSubimage(x0, y0, Math.min(lado, img.getWidth() - x0), Math.min(lado, img.getHeight() - y0));
+    }
+
+    /** El logo en varios tamaños para el icono de la ventana. Windows elige el que mejor le va a cada sitio. */
+    public static java.util.List<java.awt.Image> imagenesVentana() {
+        java.util.List<java.awt.Image> lista = new java.util.ArrayList<>();
+        for (int tam : new int[] {16, 20, 24, 32, 40, 48, 64, 128, 256}) {
+            java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(tam, tam,
+                java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            Graphics2D g = img.createGraphics();
+            logo(tam).paintIcon(null, g, 0, 0);
+            g.dispose();
+            lista.add(img);
+        }
+        return lista;
+    }
+
+    /** Logo de la app al tamaño pedido. */
     public static Icon logo(int tam) {
+        if (LOGO == null) {
+            return logoDibujado(tam);
+        }
+        return LOGOS.computeIfAbsent(tam, t -> new javax.swing.ImageIcon(escalar(LOGO, t)));
+    }
+
+    // Escala en pasos de la mitad para que el logo pequeño salga nítido.
+    private static java.awt.image.BufferedImage escalar(java.awt.image.BufferedImage origen, int tam) {
+        java.awt.image.BufferedImage actual = origen;
+        int lado = Math.max(origen.getWidth(), origen.getHeight());
+        while (lado / 2 >= tam) {
+            lado /= 2;
+            actual = redimensionar(actual, lado);
+        }
+        return redimensionar(actual, tam);
+    }
+
+    private static java.awt.image.BufferedImage redimensionar(java.awt.image.BufferedImage img, int tam) {
+        java.awt.image.BufferedImage salida = new java.awt.image.BufferedImage(tam, tam,
+            java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = salida.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.drawImage(img, 0, 0, tam, tam, null);
+        g.dispose();
+        return salida;
+    }
+
+    /** Logo antiguo dibujado: cuadrado índigo redondeado con la llave en blanco. Solo si falta Logo.png. */
+    private static Icon logoDibujado(int tam) {
         return new Icon() {
             private final Icon llave = llave((int) (tam * 0.6), fijo(Color.WHITE));
 

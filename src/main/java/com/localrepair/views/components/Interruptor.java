@@ -26,7 +26,7 @@ public class Interruptor extends JToggleButton {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         int w = getWidth() - 2;
         int h = getHeight() - 4;
-        Color fondo = isSelected() ? Tema.AZUL : (Tema.esOscuro() ? new Color(0x475569) : new Color(0xCBD5E1));
+        Color fondo = isSelected() ? Tema.AZUL : (Tema.esOscuro() ? new Color(0x52525B) : Tema.CARBON_CLARO);
         g.setColor(fondo);
         g.fill(new RoundRectangle2D.Double(1, 2, w, h, h, h));
         g.setColor(Color.WHITE);

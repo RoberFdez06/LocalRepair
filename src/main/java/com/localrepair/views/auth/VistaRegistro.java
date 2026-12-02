@@ -46,7 +46,8 @@ import javax.swing.event.DocumentListener;
 /** V-02 Crear cuenta (cliente o profesional). Solo habla con AuthController. */
 public class VistaRegistro extends PanelNavegable {
     private static final int MIN_PASSWORD = 8;
-    private static final Color AZUL_PANEL = new Color(0x2563EB);
+    // Panel de marca en carbón, como el fondo del logo.
+    private static final Color AZUL_PANEL = Tema.CARBON;
 
     private final ContextoApp contexto;
     private final Consumer<String> alRegistrar;
@@ -172,8 +173,8 @@ public class VistaRegistro extends PanelNavegable {
                 Graphics2D g = (Graphics2D) g0.create();
                 g.setColor(AZUL_PANEL);
                 g.fillRect(0, 0, getWidth(), getHeight());
-                // Cuadricula tipo plano.
-                g.setColor(new Color(255, 255, 255, 18));
+                // Cuadricula tipo plano, en índigo suave como el logo.
+                g.setColor(new Color(0xA5, 0xB4, 0xFC, 22));
                 g.setStroke(new BasicStroke(1f));
                 for (int x = 0; x < getWidth(); x += 32) {
                     g.drawLine(x, 0, x, getHeight());
@@ -193,6 +194,10 @@ public class VistaRegistro extends PanelNavegable {
         centro.setOpaque(false);
         centro.setLayout(new BoxLayout(centro, BoxLayout.Y_AXIS));
         centro.add(Box.createVerticalGlue());
+        javax.swing.JLabel logo = new javax.swing.JLabel(Iconos.logo(88));
+        logo.setAlignmentX(LEFT_ALIGNMENT);
+        centro.add(logo);
+        centro.add(Box.createVerticalStrut(20));
         JComponent lema = new Etiqueta("<html><div style='width:360px'>De la avería al técnico acreditado, "
             + "sin intermediarios opacos.</div></html>", Etiqueta.Estilo.TITULO);
         lema.setForeground(Color.WHITE);

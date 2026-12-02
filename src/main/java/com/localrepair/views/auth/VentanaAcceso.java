@@ -7,8 +7,6 @@ import com.localrepair.views.components.Iconos;
 import com.localrepair.views.components.VentanaMensajesSimulados;
 import java.awt.CardLayout;
 import java.awt.Dimension;
-import java.awt.Graphics2D;
-import java.awt.image.BufferedImage;
 import java.util.function.Consumer;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
@@ -32,11 +30,7 @@ public class VentanaAcceso extends JFrame {
     public VentanaAcceso(ContextoApp contexto, Consumer<Usuario> alIniciarSesion) {
         super("LocalRepair");
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        BufferedImage icono = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = icono.createGraphics();
-        Iconos.logo(64).paintIcon(null, g, 0, 0);
-        g.dispose();
-        setIconImage(icono);
+        setIconImages(Iconos.imagenesVentana());
 
         login = new VistaLogin(contexto, alIniciarSesion, () -> mostrar(REGISTRO, null),
             () -> mostrar(RECUPERAR, null));

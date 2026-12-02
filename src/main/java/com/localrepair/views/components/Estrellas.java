@@ -141,7 +141,7 @@ public class Estrellas extends JComponent {
         Graphics2D g = (Graphics2D) g0.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         Color dorado = Tema.esOscuro() ? new Color(0xFBBF24) : new Color(0xF59E0B);
-        Color vacio = Tema.esOscuro() ? new Color(0x475569) : new Color(0xCBD5E1);
+        Color vacio = Tema.esOscuro() ? new Color(0x52525B) : Tema.CARBON_CLARO;
         double mostrado = editable && sobre > 0 ? sobre : valor;
         for (int i = 0; i < 5; i++) {
             double x = i * (TAM + SEP) + 1;

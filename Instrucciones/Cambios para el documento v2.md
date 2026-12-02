@@ -1219,6 +1219,15 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - Cardinalidades según la app: un cliente tiene cero o más viviendas, no al menos una. Ver 3.23.
 - Motivo: completar el apartado 1.9.5 del v2. Decisión de Roberto del 02/12/2026.
 
+### 12.25 Logo y paleta carbón e índigo
+- Qué dice el v1: sección 1.10 con el tema Dark Slate, azul `#2563EB` de acento y fondos `#0F172A` y `#1E293B`. El logo era un cuadrado azul con una llave dibujado por código.
+- Qué hace la app: usa el logo de Roberto, `src/main/resources/images/Logo.png`, en la barra superior, el inicio de sesión, el registro y el icono de la ventana. La app recorta el margen transparente y lo escala a cada tamaño. Si falta el archivo vuelve al dibujo antiguo.
+- Paleta nueva, la del logo. Fondos y grises en carbón: `#18181B`, `#27272A` y `#D4D4D8`. Acento en índigo: `#4338CA` para botones y menú, `#6366F1` para foco y gráficos y `#A5B4FC` para texto índigo sobre fondo oscuro. Rojo, naranja y verde no cambian porque marcan urgencia, avisos y éxito.
+- Los botones con letra blanca usan el índigo oscuro `#4338CA`, porque el `#6366F1` con blanco no llega al contraste mínimo de lectura. RNF-13.
+- El panel de marca del registro pasa de azul a carbón con el logo grande, como el fondo del logo.
+- Motivo: decisión de Roberto del 02/12/2026. Que la app tenga su logo y que los colores vayan con él.
+- Evidencia: `views/components/Tema.java`, `views/components/Iconos.java`, `themes/LocalRepair.properties`, `themes/LocalRepairDark.properties`, `views/components/Botones.java`, `views/auth/VistaRegistro.java`.
+
 ## 13. Diferencias frente al v1
 
 Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db` o en `pom.xml`. Los motivos de lo no programado los dio Roberto el 02/12/2026. Las filas que no tenían motivo escrito se completaron el 02/12/2026 a petición de Roberto con un motivo lógico.
@@ -1361,9 +1370,9 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | V-14 con selector y gráfico | Hecho | Ver 12.8 |
 | V-13 Cuentas | Pestañas nuevas de Registro y Disputas | Respuesta 30 |
 | V-11 con nombre, dirección y Llamar cliente | Se enseñan datos de contacto del cliente | Ver sección 5.12 |
-| Tema Dark Slate | Arranca en tema claro y se puede cambiar | Respuesta 28 |
+| Tema Dark Slate con `#0F172A`, `#1E293B`, `#2563EB` y `#10B981` | Paleta nueva del logo: carbón `#27272A`, `#18181B` y `#D4D4D8` e índigo `#6366F1`, `#4338CA` y `#A5B4FC`. Arranca en tema claro y se puede cambiar | Respuesta 28. La paleta cambió para ir con el logo de la app. Ver 12.25 |
 | Cliente con Mi perfil | Pantalla Mi perfil con nombre, apellidos, teléfono y dirección. Cambiar contraseña en el menú | Ver 12.13 y 12.14 |
-| `FlatLaf.properties` con Dark Slate | Archivos `LocalRepair.properties` y `LocalRepairDark.properties`. El verde es `#059669` o `#34D399` | Hay dos temas, claro y oscuro, y cada archivo lleva el nombre de la app. El verde se cambió por uno que se lee mejor sobre fondo claro y oscuro. Ver 3.28 |
+| `FlatLaf.properties` con Dark Slate | Archivos `LocalRepair.properties` y `LocalRepairDark.properties` con la paleta carbón e índigo. El verde de éxito es `#059669` o `#34D399` | Hay dos temas, claro y oscuro, y cada archivo lleva el nombre de la app. El verde se cambió por uno que se lee mejor sobre fondo claro y oscuro. Ver 3.28 |
 | V-01 tres cuentas de demo | Las tarjetas Cliente y Profesional abren una lista con todas las cuentas | Ver 12.23 |
 | V-03 botón Ver en libro | Ficha Ver detalle con estado, pasos, cita y fotos | Revisión de usabilidad P10. Ver 4.25 y 5.11 |
 | V-05 tarjetas de presupuestos | Añade Mejor precio y Técnicos recomendados | Que el matching se vea. Ver 4.26 |

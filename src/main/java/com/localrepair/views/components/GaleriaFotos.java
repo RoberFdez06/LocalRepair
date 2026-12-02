@@ -112,9 +112,11 @@ public class GaleriaFotos extends JPanel {
         }.execute();
     }
 
+    // El texto salta de línea para que un aviso largo no se corte en una tarjeta estrecha.
     private void mostrarTexto(String texto) {
         fila.removeAll();
-        fila.add(Etiqueta.tenue(texto));
+        String seguro = texto == null ? "" : texto.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+        fila.add(Etiqueta.tenue("<html><div style='width:220px'>" + seguro + "</div></html>"));
         refrescar();
     }
 

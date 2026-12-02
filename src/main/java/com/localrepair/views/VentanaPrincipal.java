@@ -79,7 +79,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
         super("LocalRepair");
         this.contexto = contexto;
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
-        setIconImage(imagenLogo());
+        setIconImages(Iconos.imagenesVentana());
         setMinimumSize(new Dimension(1000, 640));
         setSize(1280, 800);
         setLocationRelativeTo(null);
@@ -402,14 +402,6 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             case "mensajes", "mensajes_cliente" -> Iconos.chat(18, Tema::textoTenue);
             default -> Iconos.documento(18, Tema::textoTenue);
         };
-    }
-
-    private static BufferedImage imagenLogo() {
-        BufferedImage img = new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB);
-        Graphics2D g = img.createGraphics();
-        Iconos.logo(64).paintIcon(null, g, 0, 0);
-        g.dispose();
-        return img;
     }
 
     // ---- Componentes propios del marco ----
