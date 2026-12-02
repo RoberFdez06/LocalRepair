@@ -370,7 +370,7 @@ class SolicitudServiceTest {
         }
         public int insertar(CategoriaServicio c) { return 0; }
         public boolean actualizar(CategoriaServicio c) { return true; }
-        public boolean eliminar(int id) { return true; }
+        public boolean eliminarSinAcreditaciones(int id) { return true; }
         public Optional<CategoriaServicio> buscarPorNombre(String nombre) { return Optional.empty(); }
         public List<CategoriaServicio> listar() { return List.of(categoria); }
     }

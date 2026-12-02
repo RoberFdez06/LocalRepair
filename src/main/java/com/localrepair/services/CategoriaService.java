@@ -13,12 +13,16 @@ import com.localrepair.repository.jdbc.CategoriaDAOJdbc;
 import com.localrepair.security.Rbac;
 import com.localrepair.util.Validador;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.logging.Logger;
 
 // Categorías de servicio y comisiones (RF-29, CU-22, RN-03). Solo el administrador las modifica.
 public class CategoriaService {
     private static final Logger LOG = LoggerConfig.getLogger(CategoriaService.class);
+
+    public static final int MAX_NOMBRE = 100;
+    public static final int MAX_DESCRIPCION = 500;
 
     private final CategoriaDAO categoriaDAO;
     private volatile List<CategoriaServicio> cacheCategorias;
@@ -83,11 +87,18 @@ public class CategoriaService {
         categoriaDAO.buscarPorId(idCategoria)
             .orElseThrow(() -> new EntityNotFoundException("La categoría ya no existe."));
         try {
-            categoriaDAO.eliminar(idCategoria);
+            // La FK de acreditaciones es CASCADE: el DAO borra solo si no hay ninguna, en un único DELETE.
+            if (!categoriaDAO.eliminarSinAcreditaciones(idCategoria)) {
+                if (categoriaDAO.buscarPorId(idCategoria).isEmpty()) {
+                    throw new EntityNotFoundException("La categoría ya no existe.");
+                }
+                throw new ValidationException(
+                    "No se puede eliminar: hay profesionales con acreditaciones en esta categoría.");
+            }
             invalidarCache();
         } catch (ReferencedEntityException e) {
             // La FK con solicitudes impide borrarla.
-            throw new ValidationException("No se puede eliminar una categoría con solicitudes.", e);
+            throw new ValidationException("No se puede eliminar: hay solicitudes de avería en esta categoría.", e);
         }
         LOG.info("Categoría eliminada: id " + idCategoria + " por admin id " + admin.getIdUsuario());
     }
@@ -95,10 +106,18 @@ public class CategoriaService {
     private void validarYRellenar(CategoriaServicio c, String nombre, String descripcion, BigDecimal porcentaje,
                                   boolean requiereLicencia) {
         Validador.exigirNoVacio("nombre de la categoría", nombre);
+        if (nombre.trim().length() > MAX_NOMBRE) {
+            throw new ValidationException("El nombre no puede pasar de " + MAX_NOMBRE + " caracteres.",
+                List.of("nombre de la categoría"));
+        }
+        if (descripcion != null && descripcion.length() > MAX_DESCRIPCION) {
+            throw new ValidationException("La descripción no puede pasar de " + MAX_DESCRIPCION + " caracteres.",
+                List.of("descripción"));
+        }
         Validador.exigirRango("porcentaje de comisión", porcentaje, BigDecimal.ZERO, new BigDecimal("100"));
         c.setNombreCategoria(nombre.trim());
-        c.setDescripcion(descripcion);
-        c.setPorcentajeComision(porcentaje);
+        c.setDescripcion(descripcion == null || descripcion.isBlank() ? null : descripcion.trim());
+        c.setPorcentajeComision(porcentaje.setScale(2, RoundingMode.HALF_UP));
         c.setRequiereLicencia(requiereLicencia);
     }
 }

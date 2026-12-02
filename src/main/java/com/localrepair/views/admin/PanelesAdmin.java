@@ -14,6 +14,8 @@ public final class PanelesAdmin {
             RolUsuario.ADMINISTRADOR, true);
         ventana.registrarPanel("cuentas", "Cuentas", new PanelCuentas(contexto),
             RolUsuario.ADMINISTRADOR, true);
+        ventana.registrarPanel("categorias", "Categorías", new PanelCategorias(contexto),
+            RolUsuario.ADMINISTRADOR, true);
         ventana.registrarPanel("analitica", "Analítica e IA", new PanelDashboard(contexto),
             RolUsuario.ADMINISTRADOR, true);
     }

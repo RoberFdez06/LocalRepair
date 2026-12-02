@@ -11,8 +11,9 @@ public interface CategoriaDAO {
 
     boolean actualizar(CategoriaServicio categoria);
 
-    // Lanza ReferencedEntityException si la categoría tiene solicitudes (FK).
-    boolean eliminar(int idCategoria);
+    // Borrado atómico: no borra si hay acreditaciones (la FK las borraría en cascada). Devuelve false si no
+    // borró ninguna fila (no existe o tiene acreditaciones). Lanza ReferencedEntityException si hay solicitudes.
+    boolean eliminarSinAcreditaciones(int idCategoria);
 
     Optional<CategoriaServicio> buscarPorId(int idCategoria);
 

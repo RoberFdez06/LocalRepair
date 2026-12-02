@@ -436,7 +436,7 @@ final class DaosFalsos {
 
         public int insertar(CategoriaServicio c) { poner(c); return c.getIdCategoria(); }
         public boolean actualizar(CategoriaServicio c) { poner(c); return true; }
-        public boolean eliminar(int id) { return filas.remove(id) != null; }
+        public boolean eliminarSinAcreditaciones(int id) { return filas.remove(id) != null; }
         public Optional<CategoriaServicio> buscarPorId(int id) { return Optional.ofNullable(filas.get(id)); }
         public Optional<CategoriaServicio> buscarPorNombre(String nombre) { return Optional.empty(); }
         public List<CategoriaServicio> listar() { return List.copyOf(filas.values()); }

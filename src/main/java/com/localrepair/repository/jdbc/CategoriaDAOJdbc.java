@@ -69,8 +69,10 @@ public class CategoriaDAOJdbc implements CategoriaDAO {
     }
 
     @Override
-    public boolean eliminar(int idCategoria) {
-        String sql = "DELETE FROM categorias_servicio WHERE id_categoria = ?";
+    public boolean eliminarSinAcreditaciones(int idCategoria) {
+        // Un solo DELETE: comprobar y borrar es atómico y no se pierden licencias por la FK en cascada.
+        String sql = "DELETE FROM categorias_servicio WHERE id_categoria = ? AND NOT EXISTS "
+            + "(SELECT 1 FROM acreditaciones_profesional a WHERE a.id_categoria = categorias_servicio.id_categoria)";
         try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setInt(1, idCategoria);
             return ps.executeUpdate() > 0;

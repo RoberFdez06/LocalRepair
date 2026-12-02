@@ -19,7 +19,7 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-/** Pantalla vacia: icono vectorial, titulo, frase corta y un boton de accion. Usa los colores del tema. */
+/** Pantalla vacía: icono vectorial, título, frase corta y un botón de acción. Usa los colores del tema. */
 public class EstadoVacio extends JPanel {
     private static final int TAM_ICONO = 72;
 
@@ -56,7 +56,7 @@ public class EstadoVacio extends JPanel {
         c.setAlignmentX(Component.CENTER_ALIGNMENT);
     }
 
-    /** Casa con puerta: aun no hay viviendas. */
+    /** Casa con puerta: aún no hay viviendas. */
     public static Icon iconoCasa() {
         return new IconoGrande() {
             @Override
@@ -81,7 +81,7 @@ public class EstadoVacio extends JPanel {
         };
     }
 
-    /** Libro abierto con una hoja en blanco: la vivienda aun no tiene intervenciones. */
+    /** Libro abierto con una hoja en blanco: la vivienda aún no tiene intervenciones. */
     public static Icon iconoLibro() {
         return new IconoGrande() {
             @Override
@@ -106,6 +106,28 @@ public class EstadoVacio extends JPanel {
                 g.draw(new Line2D.Double(16, 33, 29, 35));
                 g.draw(new Line2D.Double(43, 26, 56, 24));
                 g.draw(new Line2D.Double(43, 35, 56, 33));
+            }
+        };
+    }
+
+    /** Etiqueta de precio con agujero: aún no hay categorías. */
+    public static Icon iconoEtiqueta() {
+        return new IconoGrande() {
+            @Override
+            void pintar(Graphics2D g, Color suave, Color fuerte) {
+                g.setColor(suave);
+                g.setStroke(new BasicStroke(2.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                Path2D forma = new Path2D.Double();
+                forma.moveTo(10, 10);
+                forma.lineTo(38, 10);
+                forma.lineTo(64, 36);
+                forma.lineTo(38, 62);
+                forma.lineTo(10, 34);
+                forma.closePath();
+                g.draw(forma);
+                g.setColor(fuerte);
+                g.draw(new Ellipse2D.Double(20, 20, 8, 8));
+                g.draw(new Line2D.Double(30, 44, 44, 30));
             }
         };
     }
