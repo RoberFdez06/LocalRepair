@@ -123,7 +123,7 @@ public class SolicitudService {
                 adjuntoDAO.insertar(a, c);
             }
             for (Profesional pro : destinatarios) {
-                notificacionService.notificar(pro.getIdUsuario(), "Nueva avería en tu categoría",
+                notificacionService.notificar(pro.getIdUsuario(), "Nueva avería en tu zona y categoría",
                     "Se ha publicado la avería \"" + s.getTitulo() + "\" (" + categoria.getNombreCategoria()
                         + ", urgencia " + TextosEnum.urgencia(s.getUrgencia()).toLowerCase() + ").", c);
             }

@@ -244,6 +244,8 @@ docs/                        # Análisis y diseño, wireframes, cambios del v2, 
    ```
    Deja también 2 fotos de ejemplo, dibujadas por la app, en cada avería de demo. Se puede lanzar otra vez y solo añade lo que falte.
 
+   La demo tiene dos zonas. Manuel (Fontanería) está en el código postal 41010, zona 410. Juan y Sofía están en la zona 417. En la zona 410 solo hay fontanero, así que una avería de Electricidad de Ana en 41010 no la verá nadie. Para ver las zonas nuevas hay que vaciar la base y volver a crearla con `--seed`. Eso borra todos los datos.
+
 5. **Compilar y ejecutar:**
    ```bash
    mvn -q compile

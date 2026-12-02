@@ -97,6 +97,7 @@ class SolicitudAvisoZonaTest {
         publicar();
 
         assertTrue(avisados().contains(20));
+        assertEquals("Nueva avería en tu zona y categoría", notificacionDAO.enviadas.get(0).getTitulo());
     }
 
     @Test

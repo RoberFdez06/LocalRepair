@@ -196,7 +196,7 @@ class PresupuestoServiceTest {
     @Test
     void averiaEnLaMismaZonaConOtroCodigoPostalSeAcepta() {
         profesionalDAO.acreditado = true;
-        // 41749 y 41710 comparten el prefijo 417, como todos los códigos de la demo.
+        // 41749 y 41710 comparten el prefijo 417, como los de Juan y Sofía en la demo.
         vivienda.setCodigoPostal("41710");
 
         assertNotNull(service.emitirPresupuesto(dtoValido()));

@@ -398,6 +398,7 @@ class ExpedienteCuenta extends Tarjeta {
             case "ACTIVAR_USUARIO" -> "activación de cuenta";
             case "APROBAR_ACREDITACION" -> "aprobación de acreditación";
             case "RECHAZAR_ACREDITACION" -> "rechazo de acreditación";
+            case "PEDIR_REENVIO_ACREDITACION" -> "petición de reenvío de documento";
             case "APERTURA_DISPUTA" -> "apertura de disputa";
             case "DISPUTA_REEMBOLSO" -> "disputa: reembolso al cliente";
             case "DISPUTA_CANCELACION_SIN_PAGO" -> "disputa: obra cancelada sin pago";

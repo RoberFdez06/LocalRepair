@@ -91,19 +91,20 @@ public final class DatosDemo {
     }
 
     // Juan y Manuel solo hacen Fontanería y Sofía solo Electricidad, que es donde están validados (RN-01).
+    // Cada uno trabaja en viviendas de su zona: las casas 0 a 4 son de la zona 417 y la 5 y la 6 de Sevilla (410).
     // Cubren los últimos 6 meses y los 6 anteriores, para que la analítica pueda comparar.
     private static final List<Trabajo> TRABAJOS = List.of(
         new Trabajo(2, 1, "juan", 0, "Fontanería", "Cambio de cisterna del baño", "2.5", "95.00",
             NivelUrgencia.NORMAL, false),
         new Trabajo(6, 2, "sofia", 1, "Electricidad", "Enchufes de la cocina sin corriente", "2", "35.00",
             NivelUrgencia.URGENTE_24H, false),
-        new Trabajo(11, 1, "manuel", 2, "Fontanería", "Atasco en el fregadero", "1.5", "20.00",
+        new Trabajo(11, 1, "manuel", 5, "Fontanería", "Atasco en el fregadero", "1.5", "20.00",
             NivelUrgencia.URGENTE_24H, true),
         new Trabajo(16, 3, "sofia", 0, "Electricidad", "Cambio del cuadro eléctrico", "4", "180.00",
             NivelUrgencia.NORMAL, false),
         new Trabajo(22, 2, "juan", 3, "Fontanería", "Fuga en la toma de la lavadora", "2", "45.00",
             NivelUrgencia.URGENTE_24H, false),
-        new Trabajo(27, 4, "manuel", 0, "Fontanería", "Cambio del grifo del lavabo", "1.5", "60.00",
+        new Trabajo(27, 4, "manuel", 6, "Fontanería", "Cambio del grifo del lavabo", "1.5", "60.00",
             NivelUrgencia.NORMAL, false),
         new Trabajo(35, 3, "sofia", 4, "Electricidad", "Instalación de lámparas en el salón", "3", "40.00",
             NivelUrgencia.NORMAL, true),
@@ -117,27 +118,27 @@ public final class DatosDemo {
             NivelUrgencia.NORMAL, true),
         new Trabajo(88, 4, "sofia", 3, "Electricidad", "Punto de luz en la terraza", "2", "55.00",
             NivelUrgencia.NORMAL, false),
-        new Trabajo(101, 3, "manuel", 0, "Fontanería", "Fuga bajo el plato de ducha", "3.5", "110.00",
+        new Trabajo(101, 3, "manuel", 6, "Fontanería", "Fuga bajo el plato de ducha", "3.5", "110.00",
             NivelUrgencia.EMERGENCIA, false),
         new Trabajo(116, 2, "juan", 4, "Fontanería", "Cambio del sifón de la cocina", "1", "18.00",
             NivelUrgencia.NORMAL, false),
         new Trabajo(129, 3, "sofia", 1, "Electricidad", "Toma de tierra en el garaje", "3", "70.00",
             NivelUrgencia.NORMAL, true),
-        new Trabajo(143, 4, "manuel", 2, "Fontanería", "Cisterna que no carga", "1.5", "35.00",
+        new Trabajo(143, 4, "manuel", 5, "Fontanería", "Cisterna que no carga", "1.5", "35.00",
             NivelUrgencia.NORMAL, false),
         new Trabajo(190, 5, "juan", 0, "Fontanería", "Tubería rota en el patio", "3", "85.00",
             NivelUrgencia.URGENTE_24H, false),
         new Trabajo(212, 4, "sofia", 1, "Electricidad", "Cambio de enchufes del dormitorio", "2", "30.00",
             NivelUrgencia.NORMAL, false),
-        new Trabajo(236, 6, "manuel", 3, "Fontanería", "Grifo de la bañera que gotea", "1.5", "45.00",
+        new Trabajo(236, 6, "manuel", 6, "Fontanería", "Grifo de la bañera que gotea", "1.5", "45.00",
             NivelUrgencia.NORMAL, true),
         new Trabajo(259, 5, "sofia", 0, "Electricidad", "Luces del pasillo que parpadean", "2", "20.00",
             NivelUrgencia.NORMAL, false),
         new Trabajo(283, 4, "juan", 2, "Fontanería", "Atasco en el inodoro", "1.5", "15.00",
             NivelUrgencia.URGENTE_24H, false),
-        new Trabajo(307, 6, "manuel", 1, "Fontanería", "Cambio del calentador de gas", "4", "160.00",
+        new Trabajo(307, 6, "manuel", 5, "Fontanería", "Cambio del calentador de gas", "4", "160.00",
             NivelUrgencia.NORMAL, false),
-        new Trabajo(325, 5, "sofia", 5, "Electricidad", "Revisión de la instalación eléctrica", "3", "0.00",
+        new Trabajo(325, 5, "sofia", 4, "Electricidad", "Revisión de la instalación eléctrica", "3", "0.00",
             NivelUrgencia.NORMAL, false));
 
     private DatosDemo() {
@@ -208,8 +209,10 @@ public final class DatosDemo {
             "22222222J", "600333444"));
         Usuario juan = registrar(auth, profesional("Juan", "Pérez Soto", "profesional@localrepair.es",
             "33333333P", "611222333", "35.00", 25, "41749"));
+        // Manuel trabaja en Sevilla capital (zona 410). Juan y Sofía en el Bajo Guadalquivir (zona 417).
+        // Así el filtro por zona se nota: Manuel no ve las averías de Roberto y Juan no ve la de Ana.
         Usuario manuel = registrar(auth, profesional("Manuel", "Gómez Lara", "profesional2@localrepair.es",
-            "X1234567L", "622333444", "40.00", 25, "41740"));
+            "X1234567L", "622333444", "40.00", 25, "41010"));
         Usuario sofia = registrar(auth, profesional("Sofía", "Ruiz Mena", "profesional3@localrepair.es",
             "B12345674", "633444555", "38.00", 30, "41710"));
 
@@ -220,7 +223,7 @@ public final class DatosDemo {
 
         int casa = vivienda(viviendaDAO, roberto.getIdUsuario(), "Casa El Cuervo", "C/ Real 12", "41749", "El Cuervo de Sevilla");
         int piso = vivienda(viviendaDAO, roberto.getIdUsuario(), "Piso Lebrija", "Av. Sevilla 45", "41740", "Lebrija");
-        int anaPiso = vivienda(viviendaDAO, ana.getIdUsuario(), "Piso Utrera", "C/ Larga 3", "41710", "Utrera");
+        int anaPiso = vivienda(viviendaDAO, ana.getIdUsuario(), "Piso Triana", "C/ Pagés del Corro 3", "41010", "Sevilla");
 
         solicitud(solicitudDAO, categoriaDAO, roberto.getIdUsuario(), casa, FUGA_BANO);
         solicitud(solicitudDAO, categoriaDAO, roberto.getIdUsuario(), piso, DIFERENCIAL_HORNO);
@@ -298,7 +301,8 @@ public final class DatosDemo {
             {"Casa Los Palacios", "Av. de Utrera 14", "41720", "Los Palacios y Villafranca"},
             {"Piso El Cuervo", "C/ Arcos 5", "41749", "El Cuervo de Sevilla"},
             {"Casa Las Cabezas", "C/ Sevilla 30", "41730", "Las Cabezas de San Juan"},
-            {"Piso Trebujena", "C/ Larga 17", "11560", "Trebujena"}
+            {"Piso Nervión", "C/ Luis Montoto 50", "41005", "Sevilla"},
+            {"Casa Los Remedios", "C/ Asunción 22", "41011", "Sevilla"}
         };
         List<Vivienda> existentes = dao.listarPorCliente(idCarmen);
         int[] ids = new int[datos.length];

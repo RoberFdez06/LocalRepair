@@ -4,6 +4,7 @@ import com.localrepair.dto.AcreditacionPendienteDTO;
 import com.localrepair.models.AcreditacionProfesional;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.PanelNavegable;
+import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.CampoValidado;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
@@ -49,6 +50,8 @@ public class PanelAcreditaciones extends PanelNavegable {
     private static final String CARTA_IMAGEN = "imagen";
     private static final String CARTA_PDF = "pdf";
     private static final String CARTA_ERROR = "error";
+    private static final String MSG_NO_SE_VE = "El documento no se puede ver. Pulsa \"Pedir reenvío\" para "
+        + "pedir al profesional que lo vuelva a enviar.";
 
     private final ContextoApp contexto;
     private final Etiqueta subtitulo = Etiqueta.tenue("Cargando solicitudes...");
@@ -62,6 +65,7 @@ public class PanelAcreditaciones extends PanelNavegable {
     private final Etiqueta pdfNombre = new Etiqueta("", Etiqueta.Estilo.NEGRITA);
     private final Etiqueta pdfDatos = Etiqueta.tenue("");
     private final JButton btnAbrir = new JButton("Abrir documento");
+    private final JButton btnReenvio = new JButton("Pedir reenvío", Iconos.documento(16, Tema::naranja));
     private final JButton btnRechazar = new JButton("Rechazar", Iconos.cerrar(16, Tema::rojoUrgencia));
     private final JButton btnAprobar = new JButton("Aprobar", Iconos.check(16, Iconos.fijo(Tema.BLANCO)));
     private AcreditacionPendienteDTO seleccionada;
@@ -108,18 +112,21 @@ public class PanelAcreditaciones extends PanelNavegable {
         cartas.add(avisoCentrado("Selecciona una solicitud para ver su documento.", false), CARTA_VACIO);
         cartas.add(visorImagen, CARTA_IMAGEN);
         cartas.add(crearFichaPdf(), CARTA_PDF);
-        cartas.add(avisoCentrado("El documento no se puede visualizar. Solicita al profesional que lo vuelva a "
-            + "enviar.", true), CARTA_ERROR);
+        cartas.add(avisoCentrado(MSG_NO_SE_VE, true), CARTA_ERROR);
         tarjeta.add(cartas, BorderLayout.CENTER);
 
-        JPanel acciones = new JPanel(new GridLayout(1, 2, 10, 0));
+        JPanel acciones = new JPanel(new GridLayout(1, 3, 10, 0));
         acciones.setOpaque(false);
+        btnReenvio.addActionListener(e -> pedirReenvio());
+        btnReenvio.getAccessibleContext().setAccessibleName("Pedir reenvío del documento");
         btnRechazar.addActionListener(e -> rechazar());
-        btnAprobar.setBackground(Tema.EXITO);
-        btnAprobar.setForeground(Tema.BLANCO);
+        Botones.secundario(btnReenvio);
+        Botones.secundario(btnRechazar);
+        Botones.primario(btnAprobar);
         btnAprobar.addActionListener(e -> aprobar());
         btnRechazar.getAccessibleContext().setAccessibleName("Rechazar acreditación");
         btnAprobar.getAccessibleContext().setAccessibleName("Aprobar acreditación");
+        acciones.add(btnReenvio);
         acciones.add(btnRechazar);
         acciones.add(btnAprobar);
         tarjeta.add(acciones, BorderLayout.SOUTH);
@@ -136,8 +143,7 @@ public class PanelAcreditaciones extends PanelNavegable {
         pdfNombre.setAlignmentX(CENTER_ALIGNMENT);
         pdfDatos.setAlignmentX(CENTER_ALIGNMENT);
         btnAbrir.setAlignmentX(CENTER_ALIGNMENT);
-        btnAbrir.setBackground(Tema.AZUL);
-        btnAbrir.setForeground(Tema.BLANCO);
+        Botones.primario(btnAbrir);
         btnAbrir.addActionListener(e -> abrirDocumento());
         p.add(Box.createVerticalGlue());
         p.add(icono);
@@ -203,6 +209,7 @@ public class PanelAcreditaciones extends PanelNavegable {
         boolean hay = dto != null;
         btnAprobar.setEnabled(hay);
         btnRechazar.setEnabled(hay);
+        btnReenvio.setEnabled(hay);
         CardLayout cl = (CardLayout) cartas.getLayout();
         if (!hay) {
             tituloVisor.setText("Documento adjunto");
@@ -270,8 +277,34 @@ public class PanelAcreditaciones extends PanelNavegable {
             java.awt.Desktop.getDesktop().open(archivo);
         } catch (IOException | UnsupportedOperationException | SecurityException e) {
             ((CardLayout) cartas.getLayout()).show(cartas, CARTA_ERROR);
-            Dialogos.aviso(this, "El documento no se puede visualizar.");
+            Dialogos.aviso(this, MSG_NO_SE_VE);
         }
+    }
+
+    private void pedirReenvio() {
+        if (seleccionada == null) {
+            return;
+        }
+        int id = seleccionada.acreditacion().getIdAcreditacion();
+        String motivo = Dialogos.pedirTexto(this, "Pedir reenvío del documento",
+            "Motivo (obligatorio, máximo 200 caracteres, se enviará al profesional):");
+        if (motivo == null) {
+            return;
+        }
+        if (motivo.isBlank()) {
+            Dialogos.aviso(this, "El motivo es obligatorio.");
+            return;
+        }
+        TareaAsync.ejecutar(this, "Enviando petición de reenvío...", () -> contexto.admin().pedirReenvio(id, motivo),
+            r -> {
+                if (r.ok()) {
+                    Dialogos.exito(this, "Petición enviada. Se ha avisado al profesional. La solicitud sigue "
+                        + "pendiente.");
+                    cargar();
+                } else {
+                    Dialogos.error(this, r.mensaje());
+                }
+            });
     }
 
     // ---- Acciones ----
@@ -309,7 +342,7 @@ public class PanelAcreditaciones extends PanelNavegable {
         }
         int id = seleccionada.acreditacion().getIdAcreditacion();
         String motivo = Dialogos.pedirTexto(this, "Rechazar acreditación",
-            "Motivo del rechazo (obligatorio, se enviará al profesional):");
+            "Motivo del rechazo (obligatorio, máximo 200 caracteres, se enviará al profesional):");
         if (motivo == null) {
             return;
         }

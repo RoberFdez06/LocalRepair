@@ -30,6 +30,7 @@ import java.util.logging.Logger;
 // Acreditaciones por categoría (RF-23, CU-21, RN-01). El profesional las pide y el administrador las revisa.
 public class AcreditacionService {
     private static final Logger LOG = LoggerConfig.getLogger(AcreditacionService.class);
+    private static final int MAX_MOTIVO = 200;
     private static final String MSG_YA_REVISADA = "Esta acreditación ya fue revisada.";
 
     private final AcreditacionDAO acreditacionDAO;
@@ -105,6 +106,9 @@ public class AcreditacionService {
     public void aprobar(int idAcreditacion, String motivoOpcional) {
         Usuario admin = Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
         String motivo = (motivoOpcional == null || motivoOpcional.isBlank()) ? null : motivoOpcional.trim();
+        if (motivo != null) {
+            exigirMotivoCorto(motivo);
+        }
         revisar(idAcreditacion, EstadoValidacion.VALIDADO, motivo, admin, "APROBAR_ACREDITACION",
             "Acreditación aprobada", "Tu acreditación para la categoría %s ha sido aprobada. Ya puedes emitir presupuestos en ella.");
     }
@@ -112,8 +116,51 @@ public class AcreditacionService {
     public void rechazar(int idAcreditacion, String motivo) {
         Usuario admin = Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
         Validador.exigirNoVacio("motivo del rechazo", motivo);
+        exigirMotivoCorto(motivo.trim());
         revisar(idAcreditacion, EstadoValidacion.RECHAZADO, motivo.trim(), admin, "RECHAZAR_ACREDITACION",
             "Acreditación rechazada", "Tu acreditación para la categoría %s ha sido rechazada. Revisa el motivo y vuelve a enviar la documentación.");
+    }
+
+    // CU-21 E-01: el documento no se puede ver. La acreditación sigue PENDIENTE y solo se avisa al
+    // profesional con el motivo y se deja constancia en la auditoría administrativa.
+    public void pedirReenvio(int idAcreditacion, String motivo) {
+        Usuario admin = Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
+        Validador.exigirNoVacio("motivo de la petición de reenvío", motivo);
+        exigirMotivoCorto(motivo.trim());
+        AcreditacionProfesional a = acreditacionDAO.buscarPorId(idAcreditacion)
+            .orElseThrow(() -> new EntityNotFoundException("La acreditación ya no está disponible."));
+        if (a.getEstadoValidacion() != EstadoValidacion.PENDIENTE) {
+            throw new ValidationException(MSG_YA_REVISADA);
+        }
+        String nombreCategoria = categoriaDAO.buscarPorId(a.getIdCategoria())
+            .map(c -> c.getNombreCategoria()).orElse("solicitada");
+
+        AuditoriaAdmin auditoria = new AuditoriaAdmin();
+        auditoria.setIdAdmin(admin.getIdUsuario());
+        auditoria.setIdUsuarioAfectado(a.getIdProfesional());
+        auditoria.setAccion("PEDIR_REENVIO_ACREDITACION");
+        auditoria.setMotivo(motivo.trim());
+
+        Connection conn = TransaccionUtil.abrir();
+        try {
+            auditoriaAdminDAO.insertar(auditoria, conn);
+            notificacionService.notificar(a.getIdProfesional(), "Vuelve a enviar tu documento",
+                "No hemos podido ver el documento de tu acreditación para la categoría " + nombreCategoria
+                    + ". Tu solicitud sigue pendiente de revisión. Motivo: " + motivo.trim(), conn);
+            TransaccionUtil.commit(conn);
+        } catch (LocalRepairException e) {
+            TransaccionUtil.rollback(conn);
+            throw e;
+        } catch (RuntimeException e) {
+            TransaccionUtil.rollback(conn);
+            LOG.log(Level.SEVERE, "Error al pedir reenvío de la acreditación id " + idAcreditacion + ": "
+                + e.getClass().getSimpleName());
+            throw new LocalRepairException("No se pudo enviar la petición de reenvío.", e);
+        } finally {
+            TransaccionUtil.cerrar(conn);
+        }
+        LOG.info("PEDIR_REENVIO_ACREDITACION: acreditación id " + idAcreditacion + " por admin id "
+            + admin.getIdUsuario());
     }
 
     // Acreditación, auditoría y notificación van en la misma transacción.
@@ -158,6 +205,13 @@ public class AcreditacionService {
             TransaccionUtil.cerrar(conn);
         }
         LOG.info(accion + ": acreditación id " + idAcreditacion + " por admin id " + admin.getIdUsuario());
+    }
+
+    // El motivo va a auditoria_admin (255) y dentro de un mensaje de notificación (500).
+    private void exigirMotivoCorto(String motivo) {
+        if (motivo.length() > MAX_MOTIVO) {
+            throw new ValidationException("El motivo es demasiado largo. Máximo " + MAX_MOTIVO + " caracteres.");
+        }
     }
 
     private void borrarArchivo(String ruta) {

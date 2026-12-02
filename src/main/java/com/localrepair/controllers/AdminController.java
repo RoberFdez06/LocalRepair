@@ -89,6 +89,10 @@ public class AdminController {
         return Resultado.ejecutarVoid(() -> acreditacionService.rechazar(idAcreditacion, motivo));
     }
 
+    public Resultado<Void> pedirReenvio(int idAcreditacion, String motivo) {
+        return Resultado.ejecutarVoid(() -> acreditacionService.pedirReenvio(idAcreditacion, motivo));
+    }
+
     // Categorías
 
     public Resultado<List<CategoriaServicio>> listarCategorias() {
