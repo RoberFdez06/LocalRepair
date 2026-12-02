@@ -16,6 +16,7 @@ import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.PanelNavegable;
+import com.localrepair.views.components.DialogoCambiarFecha;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -86,6 +87,7 @@ public class PanelObraActiva extends PanelNavegable {
     private final JButton btnPausar = AyudaVista.boton("Pausar por repuesto", false);
     private final JButton btnAvanzar = AyudaVista.boton("Avanzar", true);
     private final JButton btnCancelar = AyudaVista.boton("Cancelar obra", false);
+    private final JButton btnCambiarFecha = AyudaVista.boton("Cambiar fecha", false);
     private final JButton btnAgenda = AyudaVista.boton("Agenda", false);
     private final Etiqueta lblSinAccion = Etiqueta.tenue("");
     private final Etiqueta valCategoria = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
@@ -215,6 +217,7 @@ public class PanelObraActiva extends PanelNavegable {
         pie.add(textos, BorderLayout.CENTER);
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         botones.setOpaque(false);
+        botones.add(btnCambiarFecha);
         botones.add(btnCancelar);
         botones.add(btnPausar);
         botones.add(btnAvanzar);
@@ -223,6 +226,7 @@ public class PanelObraActiva extends PanelNavegable {
         btnPausar.addActionListener(e -> cambiarEstado(destinoPausa));
         btnAvanzar.addActionListener(e -> cambiarEstado(destinoAvance));
         btnCancelar.addActionListener(e -> cancelarObra());
+        btnCambiarFecha.addActionListener(e -> cambiarFecha());
         return t;
     }
 
@@ -427,19 +431,10 @@ public class PanelObraActiva extends PanelNavegable {
                     }
                 }
             }
-            // Citas del mes anterior, el actual y el siguiente, para saber la franja de cada obra.
-            java.time.YearMonth hoy = java.time.YearMonth.now();
-            for (java.time.YearMonth mes : List.of(hoy.minusMonths(1), hoy, hoy.plusMonths(1))) {
-                Resultado<List<Cita>> ra = controlador.miAgendaMes(mes);
-                if (ra.ok()) {
-                    for (Cita c : ra.valor()) {
-                        if (c.getEstado() == com.localrepair.enums.EstadoCita.CANCELADA) {
-                            continue;
-                        }
-                        pres.values().stream().filter(p -> p.getIdPresupuesto() == c.getIdPresupuesto()).findFirst()
-                            .ifPresent(p -> cit.put(p.getIdSolicitud(), c));
-                    }
-                }
+            // Cita de cada obra, para saber su franja.
+            Resultado<Map<Integer, Cita>> rCitas = controlador.citasDeMisObras();
+            if (rCitas.ok()) {
+                cit.putAll(rCitas.valor());
             }
             return Resultado.ok(new Carga(obras.valor(), cats, pres, cit));
         }, r -> {
@@ -517,6 +512,9 @@ public class PanelObraActiva extends PanelNavegable {
         btnAvanzar.setVisible(false);
         btnPausar.setVisible(false);
         btnCancelar.setVisible(CANCELABLES.contains(estado));
+        btnCambiarFecha.setVisible(estado == EstadoSolicitud.CITA_CONFIRMADA && actual != null
+            && citas.containsKey(actual.getIdSolicitud()));
+        btnCambiarFecha.setToolTipText("Propón otro día u hora. Solo con más de 24 horas de antelación");
         lblSinAccion.setText(" ");
         TareaAsync.ejecutarSilencioso(() -> controlador.siguientesEstadosValidos(estado), r -> {
             if (actual == null || actual.getEstado() != estado) {
@@ -569,6 +567,22 @@ public class PanelObraActiva extends PanelNavegable {
                 Dialogos.error(this, r.mensaje());
             }
         });
+    }
+
+    private void cambiarFecha() {
+        if (actual == null) {
+            return;
+        }
+        int id = actual.getIdSolicitud();
+        Cita cita = citas.get(id);
+        Presupuesto p = presupuestos.get(id);
+        if (cita == null || p == null) {
+            Dialogos.aviso(this, "No se encuentra la cita de esta obra.");
+            return;
+        }
+        DialogoCambiarFecha.abrir(this, cita,
+            dia -> controlador.franjasLibres(p.getIdProfesional(), dia),
+            (dia, ini, fin) -> controlador.reprogramar(id, dia, ini, fin), this::recargar);
     }
 
     private void cancelarObra() {

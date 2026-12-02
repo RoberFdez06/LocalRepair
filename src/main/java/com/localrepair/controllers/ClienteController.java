@@ -6,6 +6,9 @@ import com.localrepair.dto.HistorialViviendaDTO;
 import com.localrepair.dto.PresupuestoConProfesionalDTO;
 import com.localrepair.dto.RecomendacionDTO;
 import com.localrepair.dto.TriajeResultadoDTO;
+import com.localrepair.enums.EstadoCita;
+import com.localrepair.enums.EstadoPresupuesto;
+import com.localrepair.exceptions.EntityNotFoundException;
 import com.localrepair.models.Cancelacion;
 import com.localrepair.models.CategoriaServicio;
 import com.localrepair.models.Cita;
@@ -156,6 +159,22 @@ public class ClienteController {
 
     public Resultado<List<Cita>> misCitas() {
         return Resultado.ejecutar(agendaService::misCitas);
+    }
+
+    // Cita programada de la solicitud, la del presupuesto aceptado. Falla si no hay ninguna que se pueda cambiar.
+    public Resultado<Cita> citaDeSolicitud(int idSolicitud) {
+        return Resultado.ejecutar(() -> {
+            Presupuesto aceptado = presupuestoService.compararPresupuestos(idSolicitud).stream()
+                .map(PresupuestoConProfesionalDTO::presupuesto)
+                .filter(p -> p.getEstado() == EstadoPresupuesto.ACEPTADO).findFirst()
+                .orElseThrow(() -> new EntityNotFoundException(
+                    "No se encuentra el presupuesto aceptado de esta solicitud."));
+            return agendaService.misCitas().stream()
+                .filter(c -> c.getIdPresupuesto() == aceptado.getIdPresupuesto()
+                    && c.getEstado() == EstadoCita.PROGRAMADA)
+                .findFirst().orElseThrow(() -> new EntityNotFoundException(
+                    "Esta solicitud no tiene una cita programada que se pueda cambiar."));
+        });
     }
 
     // Pago

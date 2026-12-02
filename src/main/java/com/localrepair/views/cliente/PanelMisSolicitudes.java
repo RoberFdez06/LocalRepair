@@ -3,11 +3,13 @@ package com.localrepair.views.cliente;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.models.Cancelacion;
+import com.localrepair.models.Cita;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.components.Botones;
+import com.localrepair.views.components.DialogoCambiarFecha;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
@@ -47,6 +49,7 @@ public class PanelMisSolicitudes extends PanelPagina {
     private final JButton btnConformidad = new JButton("Confirmar conformidad");
     private final JButton btnValorar = new JButton("Valorar");
     private final JButton btnPagar = new JButton("Pagar ahora");
+    private final JButton btnCambiarFecha = new JButton("Cambiar fecha");
     private Set<Integer> valoradas = Set.of();
     // Lo decide PagoService: solicitudes con cita y presupuesto aceptado sin pago. Clave: id de la solicitud.
     private Map<Integer, Presupuesto> pendientesDePago = Map.of();
@@ -80,13 +83,15 @@ public class PanelMisSolicitudes extends PanelPagina {
 
         Botones.primario(btnComparar);
         Botones.primario(btnPagar);
-        for (JButton b : List.of(btnDetalle, btnConformidad, btnValorar, btnDisputa, btnCancelar)) {
+        for (JButton b : List.of(btnDetalle, btnCambiarFecha, btnConformidad, btnValorar, btnDisputa,
+            btnCancelar)) {
             Botones.secundario(b);
         }
         btnPagar.addActionListener(e -> pagar());
         btnComparar.addActionListener(e -> comparar());
         btnDetalle.addActionListener(e -> verDetalle());
         btnCancelar.addActionListener(e -> cancelar());
+        btnCambiarFecha.addActionListener(e -> cambiarFecha());
         btnDisputa.addActionListener(e -> abrirDisputa());
         btnConformidad.addActionListener(e -> confirmarConformidad());
         btnValorar.addActionListener(e -> valorar());
@@ -95,6 +100,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         botones.add(btnComparar);
         botones.add(btnPagar);
         botones.add(btnDetalle);
+        botones.add(btnCambiarFecha);
         botones.add(btnConformidad);
         botones.add(btnValorar);
         botones.add(btnDisputa);
@@ -159,6 +165,10 @@ public class PanelMisSolicitudes extends PanelPagina {
         btnDetalle.setEnabled(s != null);
         btnCancelar.setEnabled(e != null && CANCELABLES.contains(e));
         btnDisputa.setEnabled(e != null && DISPUTABLES.contains(e));
+        btnCambiarFecha.setEnabled(e == EstadoSolicitud.CITA_CONFIRMADA);
+        btnCambiarFecha.setToolTipText(e == EstadoSolicitud.CITA_CONFIRMADA
+            ? "Elige otro día u hora. Solo se puede cambiar con más de 24 horas de antelación"
+            : "Disponible cuando la solicitud tiene una cita confirmada y la obra aún no ha empezado");
         btnConformidad.setEnabled(e == EstadoSolicitud.FINALIZADO);
         btnValorar.setEnabled(s != null && (e == EstadoSolicitud.FINALIZADO || e == EstadoSolicitud.PAGADO)
             && !valoradas.contains(s.getIdSolicitud()));
@@ -231,6 +241,26 @@ public class PanelMisSolicitudes extends PanelPagina {
                     ? " Importe retenido: " + Formato.euros(retenido) + "." : ""));
             cargar();
         });
+    }
+
+    // El controlador busca la cita programada de la solicitud. Aquí solo se abre el diálogo.
+    private void cambiarFecha() {
+        SolicitudAveria s = seleccionada();
+        if (s == null) {
+            return;
+        }
+        TareaAsync.ejecutar(this, "Buscando tu cita...", () -> ctx.cliente().citaDeSolicitud(s.getIdSolicitud()),
+            r -> {
+                if (r.esFallo()) {
+                    Dialogos.error(this, r.mensaje());
+                    return;
+                }
+                Cita cita = r.valor();
+                DialogoCambiarFecha.abrir(this, cita,
+                    dia -> ctx.cliente().franjasLibres(cita.getIdProfesional(), dia),
+                    (dia, ini, fin) -> ctx.cliente().reprogramar(s.getIdSolicitud(), dia, ini, fin),
+                    this::cargar);
+            });
     }
 
     private void abrirDisputa() {

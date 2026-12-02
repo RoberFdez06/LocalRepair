@@ -5,6 +5,8 @@ import com.localrepair.dto.FiltroMarketplaceDTO;
 import com.localrepair.dto.FranjaDTO;
 import com.localrepair.dto.PresupuestoDTO;
 import com.localrepair.dto.ResumenMarketplaceDTO;
+import com.localrepair.enums.EstadoCita;
+import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.AIServiceUnavailableException;
@@ -35,6 +37,7 @@ import java.math.BigDecimal;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -197,6 +200,30 @@ public class ProfesionalController {
 
     public Resultado<List<Cita>> miAgendaMes(java.time.YearMonth mes) {
         return Resultado.ejecutar(() -> agendaService.miAgendaMes(mes));
+    }
+
+    // Cita no cancelada de cada obra con presupuesto aceptado, desde el mes pasado hasta dentro de un año.
+    // Clave: id de la solicitud.
+    public Resultado<Map<Integer, Cita>> citasDeMisObras() {
+        return Resultado.ejecutar(() -> {
+            Map<Integer, Integer> solicitudPorPresupuesto = new java.util.HashMap<>();
+            for (Presupuesto p : presupuestoService.misPresupuestos()) {
+                if (p.getEstado() == EstadoPresupuesto.ACEPTADO) {
+                    solicitudPorPresupuesto.put(p.getIdPresupuesto(), p.getIdSolicitud());
+                }
+            }
+            Map<Integer, Cita> citas = new java.util.HashMap<>();
+            YearMonth hoy = YearMonth.now();
+            for (int i = -1; i <= 12; i++) {
+                for (Cita c : agendaService.miAgendaMes(hoy.plusMonths(i))) {
+                    Integer idSolicitud = solicitudPorPresupuesto.get(c.getIdPresupuesto());
+                    if (idSolicitud != null && c.getEstado() != EstadoCita.CANCELADA) {
+                        citas.put(idSolicitud, c);
+                    }
+                }
+            }
+            return citas;
+        });
     }
 
     public Resultado<List<FranjaDTO>> franjasLibres(int idProfesional, LocalDate fecha) {
