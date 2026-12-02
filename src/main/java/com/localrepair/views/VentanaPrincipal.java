@@ -357,17 +357,15 @@ public class VentanaPrincipal extends JFrame implements Navegador {
                     + escapar(n.getMensaje()) + "<br><font size=-2>" + fecha + "</font></html>", Etiqueta.Estilo.NORMAL));
                 contenido.add(Box.createVerticalStrut(8));
             }
-            JButton marcar = new JButton("Marcar todas como leídas");
-            marcar.setEnabled(!lista.isEmpty());
-            marcar.addActionListener(ev -> {
-                popup.setVisible(false);
-                TareaAsync.ejecutar(this, "Actualizando...", contexto.general()::marcarTodasLeidas,
-                    res -> refrescarAvisos());
-            });
-            contenido.add(marcar);
             contenido.setPreferredSize(new Dimension(340, contenido.getPreferredSize().height));
             popup.add(contenido);
             popup.show(campana, campana.getWidth() - 340, campana.getHeight());
+            // Abrir la campana cuenta como verlas: se marcan leídas y se quita el número rojo.
+            // En esta lista siguen marcadas como (nueva) para que se sepa cuáles eran.
+            if (lista.stream().anyMatch(n -> !n.isLeida())) {
+                campana.setContador(0);
+                TareaAsync.ejecutarSilencioso(contexto.general()::marcarTodasLeidas, res -> refrescarAvisos());
+            }
         });
     }
 

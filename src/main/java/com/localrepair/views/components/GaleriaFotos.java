@@ -232,6 +232,21 @@ public class GaleriaFotos extends JPanel {
             });
         }
 
+        // JComponent no trae contexto accesible: sin esto getAccessibleContext() es null y la galería no pintaba
+        // ninguna foto.
+        @Override
+        public javax.accessibility.AccessibleContext getAccessibleContext() {
+            if (accessibleContext == null) {
+                accessibleContext = new AccessibleJComponent() {
+                    @Override
+                    public javax.accessibility.AccessibleRole getAccessibleRole() {
+                        return javax.accessibility.AccessibleRole.PUSH_BUTTON;
+                    }
+                };
+            }
+            return accessibleContext;
+        }
+
         @Override
         protected void paintComponent(Graphics g0) {
             Graphics2D g = (Graphics2D) g0.create();

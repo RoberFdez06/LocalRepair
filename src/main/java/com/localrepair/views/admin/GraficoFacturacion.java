@@ -49,6 +49,20 @@ final class GraficoFacturacion extends JComponent {
         repaint();
     }
 
+    // JComponent no trae contexto accesible y getAccessibleContext() devolvería null.
+    @Override
+    public javax.accessibility.AccessibleContext getAccessibleContext() {
+        if (accessibleContext == null) {
+            accessibleContext = new AccessibleJComponent() {
+                @Override
+                public javax.accessibility.AccessibleRole getAccessibleRole() {
+                    return javax.accessibility.AccessibleRole.LABEL;
+                }
+            };
+        }
+        return accessibleContext;
+    }
+
     @Override
     public Dimension getPreferredSize() {
         return new Dimension(320, 200);
