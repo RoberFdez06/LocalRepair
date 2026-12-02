@@ -1187,6 +1187,31 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - Para verlo hay que vaciar la base y volver a crearla con `--seed`.
 - Motivo: sin dos zonas el filtro de 12.5 no se notaba.
 - Sin ver en la aplicación real.
+- Ampliada después. Ver 12.23.
+
+### 12.21 Bandeja de mensajes con contadores
+- Qué dice el v1: RF-31 pide un chat ligado a una solicitud para resolver dudas antes y durante el servicio. RF-30 habla de avisos por mensajes recibidos.
+- Qué hace la app: opción Mensajes en el menú del cliente y del técnico. Una fila por solicitud y persona con la que se puede hablar. El técnico ve también las averías donde su presupuesto aún no está aceptado, así puede leer y contestar antes. El menú y los botones Mensajes enseñan cuántos mensajes quedan sin leer. Cada conversación marca como leídos solo sus mensajes. El diálogo trae los mensajes nuevos cada 10 segundos.
+- Motivo: decisión de Roberto del 02/12/2026. Arreglar que el técnico no veía los mensajes y añadir los contadores.
+- Sigue igual: el servicio no cierra el chat por el estado de la solicitud ni del presupuesto.
+- Evidencia: `views/PanelMensajes.java`, `services/MensajeriaService.java`, `dto/ConversacionDTO.java`, `views/VentanaPrincipal.java`, prueba `MensajeriaServiceTest`. Commit e70b996.
+- Sin ver en la aplicación real.
+
+### 12.22 Cambiar fecha con duración, causa justificada y tope
+- Qué dice el v1: RF-10 deja al cliente pedir otra fecha. RF-18 deja al técnico dar una causa justificada, como una avería del vehículo o fuerza mayor. CU-11 agrupa cancelar y reprogramar con RN-07.
+- Qué hace la app: las franjas del diálogo duran lo mismo que la cita y la propia cita no cuenta como ocupada. Lo que sale libre es lo que se puede guardar. El técnico puede mover la cita con menos de 24 horas si marca causa justificada y escribe el motivo. El cliente recibe el motivo en el aviso. El administrador lo ve en el expediente del técnico. El cliente no puede usar la causa justificada. Una misma cita se puede cambiar como mucho 2 veces. Después hay que cancelar.
+- Datos: tabla nueva `reprogramaciones` con la cita, quién la movió, si fue justificada, el motivo, las horas de antelación y la fecha y hora de antes. Script `db/actualizaciones/05_reprogramaciones.sql`. Ya son 19 tablas.
+- Motivo: decisiones de Roberto del 02/12/2026. La causa justificada salta las 24 horas. El tope es 2. Se usó una tabla y no una columna en `citas` para guardar también el motivo y la fecha anterior.
+- Evidencia: `services/CancelacionService.java` métodos `reprogramarCita` y `franjasParaReprogramar`, constante `MAX_REPROGRAMACIONES = 2`, `views/components/DialogoCambiarFecha.java`, `views/admin/ExpedienteCuenta.java`, prueba `CancelacionServiceTest`. Commit 6b93f6d.
+- Sin ver en la aplicación real ni probado el SQL contra MySQL.
+
+### 12.23 Demo ampliada y desplegable de cuentas
+- Qué dice el v1: no habla de datos de demo.
+- Qué hace la app: cada zona, la 417 y la 410, tiene un técnico acreditado de cada una de las 6 categorías. Son 12 técnicos. Hay 4 clientes nuevos, 2 por zona, con 2 averías abiertas de categorías distintas y fotos de ejemplo. En el inicio de sesión las tarjetas Cliente y Profesional abren una lista con todas las cuentas, su oficio y su zona. Al elegir una se entra con ella.
+- Volver a lanzar `--seed` crea solo las cuentas que faltan y no borra nada.
+- Motivo: decisiones de Roberto del 02/12/2026. Un técnico de cada categoría en cada zona y 4 clientes con averías.
+- Evidencia: `util/CatalogoDemo.java`, `util/DatosDemo.java`, `views/auth/VistaLogin.java`, prueba `CatalogoDemoTest`. Commit bd14e07.
+- Sin ver en la aplicación real.
 
 ## 13. Diferencias frente al v1
 
@@ -1209,8 +1234,8 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | RF-26 métricas globales | Selector de 30 días y 6 meses, porcentaje y gráfico mensual | Decisión de Roberto. Ver 12.8 |
 | RF-27 guarda la tasa de aceptación | La columna existe pero siempre vale verdadero | Sin programar. Ver sección 14 |
 | RF-03 perfil para todos | Perfil del técnico y del cliente. Cambiar contraseña para los tres roles. El administrador no tiene perfil | Decisión de Roberto. Ver 12.13 y 12.14 |
-| RF-10 y RF-18 reprogramar | Cancelar y cambiar la fecha. El técnico no da causa justificada al reprogramar | Decisión de Roberto. Ver 12.15 y la sección 14 |
-| RF-31 mensajería | Diálogo de mensajes en Mis solicitudes y Mis obras. Sin contador ni refresco automático | Decisión de Roberto. Ver 12.16 y la sección 14 |
+| RF-10 y RF-18 reprogramar | Cancelar y cambiar la fecha. El técnico con causa justificada puede mover la cita con menos de 24 horas. Tope de 2 cambios por cita | Decisión de Roberto. Ver 12.15 y 12.22 |
+| RF-31 mensajería | Pantalla Mensajes para cliente y técnico. El técnico habla antes de que le acepten el presupuesto. Contador de no leídos y refresco cada 10 segundos | Decisión de Roberto. Ver 12.16 y 12.21 |
 | RF-29 categorías | Pantalla de Categorías hecha | Ver 12.10 |
 | RNF-01 BCrypt o Argon2 | BCrypt con la librería `bcrypt` | Elección entre las dos opciones del v1 |
 | RNF-09 el primero, cobertura del 80 % | Hay pruebas JUnit 5 de las reglas críticas. La cobertura del 80 % no se mide. Es una diferencia con RNF-09 | No se añadió JaCoCo porque no estaba en el stack del v1. Se probaron las reglas críticas con pruebas JUnit |
@@ -1232,7 +1257,7 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | CU-21 E-01 permite pedir reenvío del documento | Botón Pedir reenvío con motivo de hasta 200 caracteres, aviso y auditoría. La acreditación sigue PENDIENTE y el técnico no puede resubir hasta que la rechacen | No hubo tiempo de cerrarlo. Ver 12.17 y la sección 14 |
 | CU-22 gestionar categorías | Pantalla hecha | Ver 12.10 |
 | CU-23 FA-02 BLOQUEADO_DEFINITIVO | Estado BLOQUEADO | Contradicción del v1 con la base |
-| CU-11 reprogramar o cancelar con RN-07 | Cancelar con RN-07. Reprogramar con botón Cambiar fecha, al menos 24 horas antes y sin solapes | Ver 12.15 |
+| CU-11 reprogramar o cancelar con RN-07 | Cancelar con RN-07. Reprogramar con botón Cambiar fecha, al menos 24 horas antes salvo causa justificada del técnico, sin solapes y como mucho 2 veces | Ver 12.15 y 12.22 |
 | CU-24 disputas | Hay pestaña de Disputas en Cuentas. Si no hay pago registrado solo se puede cancelar la obra sin reembolso | Ver 12.12 |
 | CU-18 usa RN-11 | Se implementa con la fórmula de 12.6. RN-11 no está definida en el v1 | Contradicción del v1 |
 | RN-05 a RN-11 sin definir | RN-05 y RN-07 se programaron. De las demás el v1 no da texto | Contradicción del v1 |
@@ -1253,14 +1278,14 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 
 | Qué dice el v1 | Qué hace la app | Por qué |
 |---|---|---|
-| 12 tablas | 18 tablas. Se añaden `adjuntos_solicitud`, `cancelaciones`, `notificaciones`, `mensajes`, `tokens_recuperacion` y `auditoria_admin` | Faltaban para RF-30, RF-31, RF-33, RN-04 y las fotos |
+| 12 tablas | 19 tablas. Se añaden `adjuntos_solicitud`, `cancelaciones`, `notificaciones`, `mensajes`, `tokens_recuperacion`, `auditoria_admin` y `reprogramaciones` | Faltaban para RF-30, RF-31, RF-33, RN-04, las fotos y el tope y la causa al reprogramar. Ver 12.22 |
 | `usuarios` sin NIF | Columna `nif` UNIQUE | Ver 12.1 |
 | `profesionales` sin teléfono | Columna `telefono` | Ver 12.2 |
 | `pagos` sin adelanto | `importe_adelanto`, `fecha_adelanto` e `importe_reembolsado` | Ver 12.3 y RN-07 |
 | `comision_plataforma` descrita como porcentaje | Importe en euros | Contradicción del v1 |
 | Índices y columnas del v1 | Índices nuevos y columna `fecha_actualizacion` | Respuestas 18, 19 y 20 |
 | Diagrama ER en blanco | Sigue sin hacerse | Ver fallos graves |
-| Sin scripts de actualización | Cuatro scripts en `db/actualizaciones` | Para no borrar el volumen de Docker |
+| Sin scripts de actualización | Cinco scripts en `db/actualizaciones` | Para no borrar el volumen de Docker |
 
 ### 13.5 Arquitectura
 
@@ -1310,24 +1335,23 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 
 Las pantallas que faltaban se programaron el 02/12/2026. Eran Categorías, cambiar contraseña, Mi perfil del cliente, cambiar fecha y mensajes. Ver 12.10 y 12.13 a 12.16. Lo que queda es esto.
 
-Pendientes de decidir con Roberto.
+Resuelto el 02/12/2026 por la noche. El técnico ve los mensajes antes de ser aceptado, hay contador de no leídos y refresco cada 10 segundos. Ver 12.21. Las franjas de Cambiar fecha duran lo que la cita, el técnico puede dar causa justificada y hay tope de 2 cambios. Ver 12.22.
 
-| Pendiente | Requisito | Qué pasa hoy | Qué falta decidir |
-|---|---|---|---|
-| El técnico no ve mensajes antes de ser aceptado | RF-31 | El técnico solo abre el chat desde Mis obras. Si el cliente le escribe antes de aceptar su presupuesto, no puede leerlo ni contestar | Dar al técnico una entrada al chat desde sus presupuestos enviados, o limitar el chat a obras aceptadas |
-| El servicio de mensajes no mira el estado | RF-31 | `MensajeriaService` exige que el técnico tenga un presupuesto en la solicitud. No mira el estado de la solicitud ni del presupuesto | Decidir si se cierra el chat con obras canceladas, pagadas o presupuestos rechazados |
-| Mensajes sin contador ni refresco | RF-31 | No hay contador de no leídos. No hay refresco automático. Hay que pulsar Actualizar. Los mensajes se marcan leídos al abrir | Decidir si se añaden |
-| Reprogramar con franjas de 1 hora | CU-11 | La pantalla enseña franjas de 1 hora. Una cita de 2 horas puede verse libre y el servicio la rechaza al guardar | Mirar la duración al calcular las franjas libres |
-| El técnico no puede resubir un documento pendiente | CU-21 E-01 | Pedir reenvío avisa al técnico pero la acreditación sigue PENDIENTE y no puede subir otro archivo | Dos salidas. Dejar cambiar el documento de una acreditación pendiente, o que el administrador rechace y el técnico reenvíe |
-| El técnico no da causa al reprogramar | RF-18 | El v1 solo define la causa justificada al cancelar. Reprogramar no la pide | Decidir si el técnico puede dar causa al reprogramar |
-| Sin límite de reprogramaciones | CU-11 | Una cita se puede mover todas las veces que se quiera si faltan al menos 24 horas | Decidir si se pone un tope |
+Decidido por Roberto el 02/12/2026. Pedir reenvío se queda como está. Si el documento no vale, el administrador lo rechaza y el técnico lo vuelve a enviar.
+
+Límites que quedan.
+
+| Pendiente | Requisito | Qué pasa hoy |
+|---|---|---|
+| El servicio de mensajes no mira el estado | RF-31 | `MensajeriaService` exige que el técnico tenga un presupuesto en la solicitud. No cierra el chat con obras canceladas, pagadas o presupuestos rechazados |
+| El técnico no puede resubir un documento pendiente | CU-21 E-01 | Pedir reenvío avisa al técnico. La acreditación sigue PENDIENTE. Para que reenvíe, el administrador la rechaza |
 
 Otros fallos conocidos sin arreglar.
 - La aceptación de la IA no se guarda. `aceptado_por_usuario` siempre vale verdadero.
 - Las pantallas del registro con verificación, del pago en dos partes, del panel con gráfico, de Categorías, de cambiar contraseña, de Mi perfil, de cambiar fecha y de mensajes no se han visto en la aplicación real.
 - El SQL del panel no se ha probado en MySQL.
 - A 1000 píxeles el panel azul del registro corta el final del lema.
-- La base de Docker ya creada necesita los scripts 01 a 04 de `db/actualizaciones`.
+- La base de Docker ya creada necesita los scripts 01 a 05 de `db/actualizaciones`.
 - No hay diagrama entidad relación ni medida de cobertura.
 - Sin programar por falta de tiempo. Enlace de recuperar contraseña en el registro repetido, firma real del archivo, pantalla de reintento si se pierde MySQL y medida de cobertura con JaCoCo.
-- Cambiar fecha no tiene pruebas propias. Reprogramar en `CancelacionService` sí las tiene desde antes.
+- La pantalla de Cambiar fecha no tiene pruebas propias. Las reglas de `CancelacionService` sí las tienen, también el tope, la causa justificada y las franjas.

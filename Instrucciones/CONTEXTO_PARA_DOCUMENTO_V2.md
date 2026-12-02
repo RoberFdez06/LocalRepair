@@ -49,7 +49,7 @@ Límites y pendientes de las pantallas nuevas. Detalle en la sección 14 del arc
 
 1. En casa haz `git pull`. Si no tienes el repositorio, clónalo con `git clone https://github.com/RoberFdez06/localrepair.git`.
 2. Pon Docker en marcha y levanta MySQL con `docker compose -f docker/docker-compose.yml up -d`.
-3. Si la base ya existía, aplica los scripts de `db/actualizaciones`. Son 01 a 04. El 04 es `04_categorias_licencia.sql`. Los comandos exactos están en `README.md`.
+3. Si la base ya existía, aplica los scripts de `db/actualizaciones`. Son 01 a 05. El 05 es `05_reprogramaciones.sql`. Los comandos exactos están en `README.md`.
 4. Copia `src/main/resources/config/config.properties.example` a `config/config.properties`. Ese archivo no se sube a git.
 5. Ejecuta las pruebas con `mvn -q test`.
    - Para ver las dos zonas de la demo vacía la base y vuelve a crearla con `--seed`.
@@ -79,8 +79,8 @@ Escribir el documento de análisis y diseño v2 de LocalRepair. Es la segunda ve
 | `docs/refactorizacion/` y `docs/optimizacion/` | Tres refactorizaciones y tres optimizaciones |
 | `docs/EXPLICACION_PROYECTO.md` | Explicación del proyecto para Roberto |
 | `docs/wireframes/` | Capturas de pantalla V-01 a V-14 y su README |
-| `db/schema/01_schema.sql` | Base de datos actual con 18 tablas |
-| `db/actualizaciones/` | Scripts 01 a 04 para bases antiguas |
+| `db/schema/01_schema.sql` | Base de datos actual con 19 tablas |
+| `db/actualizaciones/` | Scripts 01 a 05 para bases antiguas |
 
 Todos los ficheros de código están en `src/main/java/com/localrepair`.
 
@@ -207,10 +207,15 @@ No lo afirmes como probado en el v2.
 - Cuál de las dos salidas se elige para Pedir reenvío.
 - Qué numeración nueva usar para los requisitos repetidos del v1.
 
-## Decisiones que siguen abiertas a 02/12 por la noche
-- Pedir reenvío. Ahora la acreditación sigue PENDIENTE y el técnico no puede subir otro documento. Opción 1 es dejar que cambie el documento pendiente. Opción 2 es que el admin rechace y el técnico reenvíe. Está escrito como pendiente.
-- Zona 410 de la demo. Solo hay fontanero. Una avería de Electricidad en 41010 no la ve nadie. Se puede añadir un electricista.
-- La base de Docker no tiene las dos zonas. Hay que vaciarla y lanzar --seed. Borra datos.
-- La app no se ha visto andando en pantalla. Registro con códigos, pago en dos partes, panel del admin, categorías, fotos de demo, las cuatro pantallas nuevas y Pedir reenvío.
-- Antes de citar el número de pruebas ejecuta mvn -q test.
+## Decisiones tomadas el 02/12 por la noche
+- Pedir reenvío se queda como está. El admin rechaza y el técnico reenvía.
+- Mensajes arreglado. El técnico habla antes de que le acepten el presupuesto. Hay contador de no leídos y refresco cada 10 segundos. Ver 12.21 del archivo de cambios.
+- Cambiar fecha arreglado. Franjas con la duración de la cita. El técnico con causa justificada mueve la cita con menos de 24 horas. Tope de 2 cambios. Tabla nueva `reprogramaciones` y script 05. Ya son 19 tablas. Ver 12.22.
+- Demo ampliada. Un técnico de cada categoría en las zonas 417 y 410 y 4 clientes nuevos con averías. Desplegable de cuentas en el inicio de sesión. Basta con volver a lanzar --seed. No hace falta vaciar la base. Ver 12.23.
+- El v2 recoge todo lo distinto del v1.
+
+## Lo que sigue abierto
+- La numeración de los requisitos repetidos del v1. Roberto lo explica luego.
+- La app no se ha visto andando en pantalla. Registro con códigos, pago en dos partes, panel del admin, categorías, fotos de demo, las pantallas nuevas, Pedir reenvío, la bandeja de mensajes, Cambiar fecha y el desplegable de cuentas.
+- Antes de citar el número de pruebas ejecuta mvn -q test. La última ejecución dio 417 sin fallos.
 - Las filas pendiente de confirmar de las secciones 4 a 6 del documento de cambios las revisa Roberto.

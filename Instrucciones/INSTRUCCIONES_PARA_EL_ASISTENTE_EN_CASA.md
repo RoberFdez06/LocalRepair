@@ -55,24 +55,25 @@ Roberto escribe el documento de análisis y diseño v2 en casa. Tú NO lo escrib
   - `views/` solo Swing. `controllers/` puente. `services/` reglas de negocio y RBAC. `repository/jdbc/` todo el SQL. `models`, `enums`, `dto`, `util`, `security`, `config`.
   - Servicios con reglas: `PresupuestoService`, `AgendaService`, `PenalizacionService`, `EstadoObraService`, `CancelacionService`, `PagoService`, `AcreditacionService`, `CategoriaService`, `SolicitudService`, `MatchingService`, `AsistenteService`.
   - Datos de demo: `util/DatosDemo.java`. Se lanzan con `--seed`.
-  - Scripts de base de datos: `db/schema/`, `db/seeds/`, `db/actualizaciones/01` a `04`.
+  - Scripts de base de datos: `db/schema/`, `db/seeds/`, `db/actualizaciones/01` a `05`.
   - Copias de seguridad: `scripts/backup` y `scripts/restore`.
 
 ## 6. Cómo ejecutar la app
 1. Levanta MySQL: `docker compose -f docker/docker-compose.yml up -d`. Puerto 3307. XAMPP usa el 3306.
-2. Aplica los scripts de `db/actualizaciones/` del 01 al 04 si la base ya existía.
+2. Aplica los scripts de `db/actualizaciones/` del 01 al 05 si la base ya existía.
 3. Comprueba con `mvn -q test`.
 4. Ejecuta con `mvn -q exec:java`.
 5. Para datos de demo usa `--seed`. Para ver las dos zonas de la demo hay que vaciar la base antes. Eso borra datos. Pregunta a Roberto.
 
 ## 7. Lo que sigue sin hacer
-- Reenvío en credenciales: tras "Pedir reenvío" el técnico no puede resubir el documento mientras esté pendiente. Hay dos salidas y Roberto no ha elegido. La 1 es dejar que cambie el documento pendiente. La 2 es que el admin rechace y el técnico reenvíe. Hoy está la 2.
-- Zona 410 de la demo: solo hay fontanero. Se puede añadir un electricista.
+- Hecho el 02/12 por la noche: bandeja de mensajes con contadores, arreglo de Cambiar fecha con tope y causa justificada, demo con las 6 categorías en cada zona y desplegable de cuentas. Commits e70b996, 6b93f6d y bd14e07. Filas IM-56 a IM-58. La próxima fila es IM-59.
+- Reenvío en credenciales: Roberto decidió dejarlo como está. El admin rechaza y el técnico reenvía.
+- Numeración de los requisitos repetidos del v1: Roberto lo explica luego.
 - La IA no guarda si el usuario acepta su sugerencia. No está hecho.
 - Sin hacer por falta de tiempo: enlace de recuperar contraseña en el registro repetido, firma real del archivo, pantalla de reintento si cae MySQL, medir cobertura con JaCoCo.
 - Sin ver andando en la app real: registro con códigos, pago en dos partes, panel del admin, categorías, fotos de demo, las cuatro pantallas nuevas y Pedir reenvío. Las consultas del panel del admin no se han probado en MySQL.
 - Sin hacer de limpieza: hay 9 copias con ` (1)` dentro de `.git` y 2 ramas de copia vieja, `backup-antes-de-reescribir` y `backup-antes-de-limpiar-imagenes`. Borra solo si Roberto lo confirma.
-- Pruebas: la última ejecución dio 401. Antes de citar la cifra ejecuta `mvn -q test`.
+- Pruebas: la última ejecución dio 417 sin fallos. Antes de citar la cifra ejecuta `mvn -q test`. En este PC de casa Maven está en `C:\netbeans\java\maven\bin\mvn.cmd`.
 
 ## 8. Si Roberto pide cambios de código
 - Respeta las capas. Una vista nunca llama a un DAO. Un DAO nunca tiene reglas.
