@@ -6,7 +6,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -71,6 +73,39 @@ public class MensajeDAOJdbc implements MensajeDAO {
             return ps.executeUpdate();
         } catch (SQLException e) {
             throw error("No se pudo marcar los mensajes.", e);
+        }
+    }
+
+    @Override
+    public int marcarLeidosDe(int idSolicitud, int idReceptor, int idEmisor) {
+        String sql = "UPDATE mensajes SET leido = TRUE WHERE id_solicitud = ? AND id_receptor = ? AND id_emisor = ? "
+            + "AND leido = FALSE";
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idSolicitud);
+            ps.setInt(2, idReceptor);
+            ps.setInt(3, idEmisor);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            throw error("No se pudo marcar los mensajes.", e);
+        }
+    }
+
+    @Override
+    public Map<String, Integer> contarNoLeidosPorConversacion(int idReceptor) {
+        String sql = "SELECT id_solicitud, id_emisor, COUNT(*) AS total FROM mensajes "
+            + "WHERE id_receptor = ? AND leido = FALSE GROUP BY id_solicitud, id_emisor";
+        Map<String, Integer> cuentas = new HashMap<>();
+        try (Connection conn = Database.getConnection(); PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, idReceptor);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    cuentas.put(MensajeDAO.clave(rs.getInt("id_solicitud"), rs.getInt("id_emisor")),
+                        rs.getInt("total"));
+                }
+            }
+            return cuentas;
+        } catch (SQLException e) {
+            throw error("No se pudo contar los mensajes sin leer.", e);
         }
     }
 

@@ -2,6 +2,7 @@ package com.localrepair.views.profesional;
 
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.views.ContextoApp;
+import com.localrepair.views.PanelMensajes;
 import com.localrepair.views.VentanaPrincipal;
 
 /** Crea y registra las pantallas del profesional (V-08 a V-11 y el perfil). */
@@ -19,6 +20,8 @@ public final class PanelesProfesional {
             new PanelAgenda(contexto, ventana), RolUsuario.PROFESIONAL, true);
         ventana.registrarPanel("obras", "Mis obras",
             new PanelObraActiva(contexto, ventana), RolUsuario.PROFESIONAL, true);
+        ventana.registrarPanel("mensajes", "Mensajes",
+            new PanelMensajes(contexto, true, ventana::refrescarContadores), RolUsuario.PROFESIONAL, true);
         ventana.registrarPanel("perfil", "Mi perfil",
             new PanelPerfilProfesional(contexto, ventana), RolUsuario.PROFESIONAL, true);
     }

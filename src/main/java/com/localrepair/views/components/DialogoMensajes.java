@@ -41,6 +41,8 @@ import javax.swing.SwingUtilities;
 public class DialogoMensajes extends JDialog {
     private static final Logger LOG = Logger.getLogger(DialogoMensajes.class.getName());
     private static final int ANCHO_BURBUJA = 380;
+    // Cada cuánto se miran mensajes nuevos con la ventana abierta.
+    private static final int REFRESCO_MS = 10_000;
 
     private final int idOtroUsuario;
     private final String nombreOtro;
@@ -58,6 +60,8 @@ public class DialogoMensajes extends JDialog {
     private boolean enviando;
     private boolean recargando;
     private boolean recargaPendiente;
+    private int mostrados = -1;
+    private final javax.swing.Timer refresco = new javax.swing.Timer(REFRESCO_MS, e -> refrescarSilencioso());
 
     private DialogoMensajes(Window padre, String titulo, int idOtroUsuario, String nombreOtro,
                             Supplier<Resultado<List<Mensaje>>> cargador,
@@ -72,11 +76,36 @@ public class DialogoMensajes extends JDialog {
         construir(titulo);
         pack();
         setLocationRelativeTo(padre);
+        refresco.setRepeats(true);
         // La primera carga espera a que la ventana esté en pantalla para centrar bien el indicador.
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowOpened(WindowEvent e) {
                 recargar();
+                refresco.start();
+            }
+
+            @Override
+            public void windowClosed(WindowEvent e) {
+                refresco.stop();
+            }
+        });
+    }
+
+    // Trae los mensajes nuevos sin indicador de carga. Solo repinta si hay alguno nuevo, para no mover el scroll.
+    private void refrescarSilencioso() {
+        if (recargando || enviando || !isVisible()) {
+            return;
+        }
+        recargando = true;
+        TareaAsync.ejecutarSilencioso(cargador, r -> {
+            recargando = false;
+            if (!isVisible() || r.esFallo()) {
+                return;
+            }
+            if (r.valor().size() != mostrados) {
+                pintar(r.valor());
+                marcarLeidos();
             }
         });
     }
@@ -103,7 +132,8 @@ public class DialogoMensajes extends JDialog {
         // El título lleva el nombre de otro usuario: no se interpreta como HTML.
         lblTitulo.putClientProperty("html.disable", Boolean.TRUE);
         cabecera.add(lblTitulo, BorderLayout.NORTH);
-        cabecera.add(Etiqueta.tenue("Enter envía el mensaje. Esc cierra la ventana."), BorderLayout.SOUTH);
+        cabecera.add(Etiqueta.tenue("Enter envía el mensaje. Esc cierra la ventana. Los mensajes nuevos llegan "
+            + "solos cada 10 segundos."), BorderLayout.SOUTH);
         raiz.add(cabecera, BorderLayout.NORTH);
 
         lista.setOpaque(false);
@@ -189,6 +219,7 @@ public class DialogoMensajes extends JDialog {
     }
 
     private void pintar(List<Mensaje> mensajes) {
+        mostrados = mensajes.size();
         lista.removeAll();
         if (mensajes.isEmpty()) {
             lblVacio.setAlignmentX(Component.LEFT_ALIGNMENT);

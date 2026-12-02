@@ -1,5 +1,6 @@
 package com.localrepair.controllers;
 
+import com.localrepair.dto.ConversacionDTO;
 import com.localrepair.models.Mensaje;
 import com.localrepair.models.Notificacion;
 import com.localrepair.models.Usuario;
@@ -56,5 +57,18 @@ public class GeneralController {
 
     public Resultado<Integer> marcarLeidos(int idSolicitud) {
         return Resultado.ejecutar(() -> mensajeriaService.marcarLeidos(idSolicitud));
+    }
+
+    // Marca solo los mensajes de esa persona, para que cada conversación lleve su propio contador.
+    public Resultado<Integer> marcarLeidos(int idSolicitud, int idOtroUsuario) {
+        return Resultado.ejecutar(() -> mensajeriaService.marcarLeidos(idSolicitud, idOtroUsuario));
+    }
+
+    public Resultado<Integer> contarMensajesNoLeidos() {
+        return Resultado.ejecutar(mensajeriaService::contarNoLeidos);
+    }
+
+    public Resultado<List<ConversacionDTO>> misConversaciones() {
+        return Resultado.ejecutar(mensajeriaService::misConversaciones);
     }
 }

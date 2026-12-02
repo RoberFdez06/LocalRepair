@@ -507,6 +507,7 @@ public class PanelObraActiva extends PanelNavegable {
 
         configurarAcciones(obra.getEstado());
         cargarCobro(obra.getIdSolicitud(), obra.getEstado());
+        contarMensajes(obra.getIdSolicitud());
         if (cambia) {
             fotos.cargar(obra.getIdSolicitud());
             cargarContacto(obra.getIdSolicitud());
@@ -571,7 +572,22 @@ public class PanelObraActiva extends PanelNavegable {
         DialogoMensajes.abrir(this, "Mensajes con " + nombre + " · " + actual.getTitulo(), idCliente, nombre,
             () -> general.listarConversacion(idSolicitud, idCliente),
             texto -> general.enviar(idSolicitud, idCliente, texto),
-            () -> general.marcarLeidos(idSolicitud));
+            () -> general.marcarLeidos(idSolicitud, idCliente));
+        // El diálogo es modal: al cerrarlo se pone al día el número del botón.
+        contarMensajes(idSolicitud);
+    }
+
+    // Pone en el botón cuántos mensajes del cliente de esta obra quedan sin leer.
+    private void contarMensajes(int idSolicitud) {
+        btnMensajes.setText("Mensajes");
+        TareaAsync.ejecutarSilencioso(general::misConversaciones, r -> {
+            if (actual == null || actual.getIdSolicitud() != idSolicitud || r.esFallo()) {
+                return;
+            }
+            int n = r.valor().stream().filter(c -> c.idSolicitud() == idSolicitud)
+                .mapToInt(c -> c.noLeidos()).sum();
+            btnMensajes.setText(n == 0 ? "Mensajes" : "Mensajes (" + n + ")");
+        });
     }
 
     private void cambiarEstado(EstadoSolicitud nuevo) {

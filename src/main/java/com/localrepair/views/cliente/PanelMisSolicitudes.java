@@ -1,6 +1,7 @@
 package com.localrepair.views.cliente;
 
 import com.localrepair.controllers.Resultado;
+import com.localrepair.dto.ConversacionDTO;
 import com.localrepair.enums.EstadoSolicitud;
 import com.localrepair.models.Cancelacion;
 import com.localrepair.models.Cita;
@@ -22,6 +23,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,7 +60,11 @@ public class PanelMisSolicitudes extends PanelPagina {
     // Lo decide PagoService: solicitudes con cita y presupuesto aceptado sin pago. Clave: id de la solicitud.
     private Map<Integer, Presupuesto> pendientesDePago = Map.of();
 
-    private record Carga(DatosCliente datos, Map<Integer, Presupuesto> pendientes) {
+    // Mensajes sin leer de cada solicitud. Clave: id de la solicitud.
+    private Map<Integer, Integer> mensajesSinLeer = Map.of();
+
+    private record Carga(DatosCliente datos, Map<Integer, Presupuesto> pendientes,
+                         Map<Integer, Integer> mensajesSinLeer) {
     }
 
     public PanelMisSolicitudes(ContextoApp ctx, Navegador nav) {
@@ -131,6 +137,7 @@ public class PanelMisSolicitudes extends PanelPagina {
             }
             DatosCliente d = r.valor().datos();
             pendientesDePago = r.valor().pendientes();
+            mensajesSinLeer = r.valor().mensajesSinLeer();
             valoradas = d.valoradas();
             List<SolicitudAveria> orden = new ArrayList<>(d.solicitudes());
             orden.sort(Comparator.comparing(SolicitudAveria::getFechaCreacion,
@@ -155,7 +162,14 @@ public class PanelMisSolicitudes extends PanelPagina {
             return Resultado.error(rDatos.mensaje());
         }
         Resultado<Map<Integer, Presupuesto>> rPend = ctx.cliente().pendientesDePago();
-        return Resultado.ok(new Carga(rDatos.valor(), rPend.ok() ? rPend.valor() : Map.of()));
+        Map<Integer, Integer> sinLeer = new HashMap<>();
+        Resultado<List<ConversacionDTO>> rConv = ctx.general().misConversaciones();
+        if (rConv.ok()) {
+            for (ConversacionDTO c : rConv.valor()) {
+                sinLeer.merge(c.idSolicitud(), c.noLeidos(), Integer::sum);
+            }
+        }
+        return Resultado.ok(new Carga(rDatos.valor(), rPend.ok() ? rPend.valor() : Map.of(), sinLeer));
     }
 
     private SolicitudAveria seleccionada() {
@@ -172,6 +186,8 @@ public class PanelMisSolicitudes extends PanelPagina {
         // El servicio solo deja hablar con un técnico que haya enviado presupuesto.
         boolean hayTecnicos = s != null && tabla.filaSeleccionada()[5] instanceof Number n && n.intValue() > 0;
         btnMensajes.setEnabled(hayTecnicos && !cargandoMensajes);
+        int sinLeer = s == null ? 0 : mensajesSinLeer.getOrDefault(s.getIdSolicitud(), 0);
+        btnMensajes.setText(sinLeer == 0 ? "Mensajes" : "Mensajes (" + sinLeer + ")");
         btnMensajes.setToolTipText(hayTecnicos ? "Escribe a un técnico que te ha enviado presupuesto"
             : "Disponible cuando un técnico te envía un presupuesto");
         btnCancelar.setEnabled(e != null && CANCELABLES.contains(e));
@@ -225,7 +241,9 @@ public class PanelMisSolicitudes extends PanelPagina {
                     DialogoMensajes.abrir(this, "Mensajes con " + nombre + " · " + s.getTitulo(), idTecnico, nombre,
                         () -> ctx.general().listarConversacion(s.getIdSolicitud(), idTecnico),
                         texto -> ctx.general().enviar(s.getIdSolicitud(), idTecnico, texto),
-                        () -> ctx.general().marcarLeidos(s.getIdSolicitud()));
+                        () -> ctx.general().marcarLeidos(s.getIdSolicitud(), idTecnico));
+                    // El diálogo es modal: al cerrarlo se recarga para poner al día los contadores.
+                    cargar();
                 }
             });
     }

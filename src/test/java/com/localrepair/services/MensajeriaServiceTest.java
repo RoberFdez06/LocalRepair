@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.localrepair.dto.ConversacionDTO;
+import com.localrepair.enums.EstadoPresupuesto;
 import com.localrepair.enums.RolUsuario;
 import com.localrepair.exceptions.AccessDeniedException;
 import com.localrepair.exceptions.EntityNotFoundException;
@@ -15,7 +17,9 @@ import com.localrepair.models.Usuario;
 import com.localrepair.repository.MensajeDAO;
 import com.localrepair.security.SessionManager;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +48,28 @@ class MensajeriaServiceTest {
         public int marcarLeidos(int idSolicitud, int idReceptor) {
             return 0;
         }
+
+        public int marcarLeidosDe(int idSolicitud, int idReceptor, int idEmisor) {
+            int n = 0;
+            for (Mensaje m : filas) {
+                if (m.getIdSolicitud() == idSolicitud && m.getIdReceptor() == idReceptor
+                    && m.getIdEmisor() == idEmisor && !m.isLeido()) {
+                    m.setLeido(true);
+                    n++;
+                }
+            }
+            return n;
+        }
+
+        public Map<String, Integer> contarNoLeidosPorConversacion(int idReceptor) {
+            Map<String, Integer> cuentas = new HashMap<>();
+            for (Mensaje m : filas) {
+                if (m.getIdReceptor() == idReceptor && !m.isLeido()) {
+                    cuentas.merge(MensajeDAO.clave(m.getIdSolicitud(), m.getIdEmisor()), 1, Integer::sum);
+                }
+            }
+            return cuentas;
+        }
     }
 
     private MensajesFalsos mensajes;
@@ -60,13 +86,23 @@ class MensajeriaServiceTest {
         s.setIdCliente(ID_CLIENTE);
         s.setTitulo("Fuga en el baño");
         solicitudes.poner(s);
-        DaosFalsos.Presupuestos presupuestos = new DaosFalsos.Presupuestos();
+        DaosFalsos.Presupuestos presupuestos = new DaosFalsos.Presupuestos() {
+            @Override
+            public List<Presupuesto> listarPorProfesional(int id) {
+                return filas.values().stream().filter(x -> x.getIdProfesional() == id).toList();
+            }
+        };
         Presupuesto p = new Presupuesto();
         p.setIdPresupuesto(1);
         p.setIdSolicitud(ID_SOLICITUD);
         p.setIdProfesional(ID_PRO);
+        // Sin aceptar: el técnico ya puede hablar con el cliente.
+        p.setEstado(EstadoPresupuesto.EMITIDO);
         presupuestos.poner(p);
-        service = new MensajeriaService(mensajes, solicitudes, presupuestos,
+        DaosFalsos.Usuarios usuarios = new DaosFalsos.Usuarios();
+        usuarios.poner(usuario(ID_CLIENTE, "Ana", "Ruiz", "ana@demo.es"));
+        usuarios.poner(usuario(ID_PRO, "Luis", "Gil", "luis@demo.es"));
+        service = new MensajeriaService(mensajes, solicitudes, presupuestos, usuarios,
             new NotificacionService(notificaciones));
         sesion(ID_CLIENTE, RolUsuario.CLIENTE);
     }
@@ -158,6 +194,71 @@ class MensajeriaServiceTest {
         assertEquals(0, service.marcarLeidos(ID_SOLICITUD));
         sesion(ID_PRO_SIN_PRESUPUESTO, RolUsuario.PROFESIONAL);
         assertThrows(AccessDeniedException.class, () -> service.marcarLeidos(ID_SOLICITUD));
+    }
+
+    @Test
+    void elTecnicoConPresupuestoSinAceptarVeLaConversacionEnSuBandeja() {
+        service.enviar(ID_SOLICITUD, ID_PRO, "¿Puedes venir el lunes?");
+        sesion(ID_PRO, RolUsuario.PROFESIONAL);
+
+        List<ConversacionDTO> bandeja = service.misConversaciones();
+
+        assertEquals(1, bandeja.size());
+        ConversacionDTO c = bandeja.get(0);
+        assertEquals(ID_SOLICITUD, c.idSolicitud());
+        assertEquals(ID_CLIENTE, c.idOtroUsuario());
+        assertEquals("Ana Ruiz", c.nombreOtro());
+        assertEquals(EstadoPresupuesto.EMITIDO, c.estadoPresupuesto());
+        assertEquals(1, c.noLeidos());
+        assertEquals(1, service.contarNoLeidos());
+        assertEquals("¿Puedes venir el lunes?", service.listarConversacion(ID_SOLICITUD, ID_CLIENTE).get(0)
+            .getContenido());
+    }
+
+    @Test
+    void elClienteVeUnaConversacionPorCadaTecnicoConPresupuesto() {
+        List<ConversacionDTO> bandeja = service.misConversaciones();
+
+        assertEquals(1, bandeja.size());
+        assertEquals(ID_PRO, bandeja.get(0).idOtroUsuario());
+        assertEquals("Luis Gil", bandeja.get(0).nombreOtro());
+        assertEquals(0, bandeja.get(0).noLeidos());
+    }
+
+    @Test
+    void alAbrirLaConversacionSoloSeMarcanLosMensajesDeEsaPersona() {
+        sesion(ID_PRO, RolUsuario.PROFESIONAL);
+        service.enviar(ID_SOLICITUD, ID_CLIENTE, "Hola");
+        service.enviar(ID_SOLICITUD, ID_CLIENTE, "Te paso precio");
+        Mensaje otro = new Mensaje();
+        otro.setIdSolicitud(ID_SOLICITUD);
+        otro.setIdEmisor(ID_PRO_SIN_PRESUPUESTO);
+        otro.setIdReceptor(ID_CLIENTE);
+        otro.setContenido("De otra conversación");
+        mensajes.insertar(otro);
+        sesion(ID_CLIENTE, RolUsuario.CLIENTE);
+        assertEquals(3, service.contarNoLeidos());
+
+        assertEquals(2, service.marcarLeidos(ID_SOLICITUD, ID_PRO));
+
+        assertEquals(1, service.contarNoLeidos());
+    }
+
+    @Test
+    void laBandejaNoEsParaElAdministrador() {
+        sesion(1, RolUsuario.ADMINISTRADOR);
+
+        assertThrows(AccessDeniedException.class, () -> service.misConversaciones());
+        assertThrows(AccessDeniedException.class, () -> service.contarNoLeidos());
+    }
+
+    private static Usuario usuario(int id, String nombre, String apellidos, String email) {
+        Usuario u = new Usuario();
+        u.setIdUsuario(id);
+        u.setNombre(nombre);
+        u.setApellidos(apellidos);
+        u.setEmail(email);
+        return u;
     }
 
     private void sesion(int id, RolUsuario rol) {

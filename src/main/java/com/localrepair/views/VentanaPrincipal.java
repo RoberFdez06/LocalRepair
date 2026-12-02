@@ -46,6 +46,8 @@ import javax.swing.WindowConstants;
 /** Ventana principal: barra superior, menu lateral por rol, zona central con CardLayout y pie de estado. */
 public class VentanaPrincipal extends JFrame implements Navegador {
     private static final int REFRESCO_AVISOS_MS = 30_000;
+    // Opciones del menú que llevan el contador de mensajes sin leer.
+    private static final List<String> CLAVES_MENSAJES = List.of("mensajes", "mensajes_cliente");
     private static final Map<String, String> PADRE_EN_MENU = Map.of("agendar", "presupuestos", "emitir", "marketplace");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM HH:mm");
 
@@ -310,6 +312,24 @@ public class VentanaPrincipal extends JFrame implements Navegador {
                 campana.setContador(r.valor());
             }
         });
+        if (usuario.getRol() == RolUsuario.ADMINISTRADOR) {
+            return;
+        }
+        TareaAsync.ejecutarSilencioso(contexto.general()::contarMensajesNoLeidos, r -> {
+            if (r.ok() && r.valor() != null) {
+                for (String clave : CLAVES_MENSAJES) {
+                    ItemMenu item = items.get(clave);
+                    if (item != null) {
+                        item.setContador(r.valor());
+                    }
+                }
+            }
+        });
+    }
+
+    /** Vuelve a contar avisos y mensajes sin leer. Lo llama la bandeja de mensajes al cerrar una conversación. */
+    public void refrescarContadores() {
+        refrescarAvisos();
     }
 
     private void mostrarAvisos() {
@@ -381,6 +401,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             case "credenciales" -> Iconos.escudo(18, Tema::textoTenue);
             case "cuentas", "perfil", "perfil_cliente" -> Iconos.usuario(18, Tema::textoTenue);
             case "analitica" -> Iconos.grafica(18, Tema::textoTenue);
+            case "mensajes", "mensajes_cliente" -> Iconos.chat(18, Tema::textoTenue);
             default -> Iconos.documento(18, Tema::textoTenue);
         };
     }
@@ -400,6 +421,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
         private final String texto;
         private final Icon icono;
         private boolean seleccionado;
+        private int contador;
 
         ItemMenu(String texto, Icon icono) {
             this.texto = texto;
@@ -417,6 +439,13 @@ public class VentanaPrincipal extends JFrame implements Navegador {
 
         void setSeleccionado(boolean s) {
             this.seleccionado = s;
+            repaint();
+        }
+
+        // Número de cosas sin leer. Con 0 no se pinta nada.
+        void setContador(int n) {
+            this.contador = Math.max(0, n);
+            getAccessibleContext().setAccessibleName(contador == 0 ? texto : texto + ", " + contador + " sin leer");
             repaint();
         }
 
@@ -444,6 +473,20 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             FontMetrics fm = g.getFontMetrics();
             g.setColor(texto);
             g.drawString(this.texto, 40, (getHeight() + fm.getAscent() - fm.getDescent()) / 2);
+            if (contador > 0) {
+                // Pastilla roja a la derecha con el número, como la campana. Texto y no solo color (RNF-13).
+                String n = contador > 99 ? "99+" : String.valueOf(contador);
+                g.setFont(getFont().deriveFont(Font.BOLD, 11f));
+                FontMetrics fb = g.getFontMetrics();
+                int ancho = Math.max(20, fb.stringWidth(n) + 10);
+                int alto = 18;
+                int x = getWidth() - ancho - 10;
+                int yb = (getHeight() - alto) / 2;
+                g.setColor(new Color(0xDC2626));
+                g.fill(new RoundRectangle2D.Double(x, yb, ancho, alto, alto, alto));
+                g.setColor(Color.WHITE);
+                g.drawString(n, x + (ancho - fb.stringWidth(n)) / 2, yb + (alto + fb.getAscent() - fb.getDescent()) / 2);
+            }
             g.dispose();
         }
 
