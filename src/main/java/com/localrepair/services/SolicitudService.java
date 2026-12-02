@@ -54,7 +54,7 @@ public class SolicitudService {
 
     private static final Logger LOG = LoggerConfig.getLogger(SolicitudService.class);
     public static final String CARPETA_ADJUNTOS = "averias";
-    private static final int LONGITUD_PREFIJO_ZONA = 3;
+    static final int LONGITUD_PREFIJO_ZONA = 3;
     public static final int MIN_FOTOS = 2;
 
     private final SolicitudDAO solicitudDAO;
@@ -247,7 +247,7 @@ public class SolicitudService {
     }
 
     // Prefijo de 3 dígitos del código postal (provincia y zona). null si no hay código postal base.
-    private String prefijoZona(String codigoPostalBase) {
+    private static String prefijoZona(String codigoPostalBase) {
         if (codigoPostalBase == null || codigoPostalBase.isBlank()) {
             return null;
         }
@@ -300,13 +300,24 @@ public class SolicitudService {
     }
 
     // Igual que el filtro del marketplace: el código postal de la vivienda empieza por el prefijo de zona
-    // del profesional. Sin código postal base no se filtra.
-    private boolean estaEnZona(Profesional pro, Vivienda vivienda) {
+    // del profesional. Sin código postal base no se filtra. También la usa PresupuestoService (CU-14).
+    static boolean estaEnZona(Profesional pro, Vivienda vivienda) {
         String prefijo = prefijoZona(pro.getCodigoPostalBase());
         if (prefijo == null) {
             return true;
         }
-        return vivienda.getCodigoPostal() != null && vivienda.getCodigoPostal().startsWith(prefijo);
+        return vivienda.getCodigoPostal() != null && vivienda.getCodigoPostal().trim().startsWith(prefijo);
+    }
+
+    // CU-14: la vista la usa para desactivar "Ofertar" si la avería cae fuera de la zona del profesional.
+    public boolean estaEnMiZona(int idSolicitud) {
+        Usuario u = Rbac.exigirRol(RolUsuario.PROFESIONAL);
+        Profesional pro = profesionalDAO.buscarPorId(u.getIdUsuario())
+            .orElseThrow(() -> new EntityNotFoundException("No se encontró tu perfil profesional."));
+        SolicitudAveria s = buscar(idSolicitud);
+        Vivienda vivienda = viviendaDAO.buscarPorId(s.getIdVivienda())
+            .orElseThrow(() -> new EntityNotFoundException("La vivienda de la avería ya no está disponible."));
+        return estaEnZona(pro, vivienda);
     }
 
     private SolicitudAveria buscar(int idSolicitud) {

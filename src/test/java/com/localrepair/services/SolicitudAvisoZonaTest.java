@@ -38,6 +38,7 @@ class SolicitudAvisoZonaTest {
     @TempDir
     Path carpeta;
 
+    private DaosFalsos.Solicitudes solicitudDAO;
     private DaosFalsos.Profesionales profesionalDAO;
     private DaosFalsos.Notificaciones notificacionDAO;
     private DaosFalsos.Adjuntos adjuntoDAO;
@@ -73,7 +74,8 @@ class SolicitudAvisoZonaTest {
         profesionalDAO = new DaosFalsos.Profesionales();
         notificacionDAO = new DaosFalsos.Notificaciones();
         adjuntoDAO = new DaosFalsos.Adjuntos();
-        service = new SolicitudService(new DaosFalsos.Solicitudes(), viviendaDAO, categoriaDAO, adjuntoDAO,
+        solicitudDAO = new DaosFalsos.Solicitudes();
+        service = new SolicitudService(solicitudDAO, viviendaDAO, categoriaDAO, adjuntoDAO,
             profesionalDAO, new DaosFalsos.Presupuestos(), new NotificacionService(notificacionDAO),
             new AsistenteIAManual());
     }
@@ -137,6 +139,35 @@ class SolicitudAvisoZonaTest {
         publicar();
 
         assertEquals(List.of(20), avisados());
+    }
+
+    @Test
+    void estaEnMiZonaDiceSiLaAveriaEstaEnLaZonaDelTecnico() {
+        profesionalDAO.poner(profesional(30, "41740"));
+        profesionalDAO.poner(profesional(31, "28001"));
+        profesionalDAO.poner(profesional(32, null));
+        SolicitudAveria s = new SolicitudAveria();
+        s.setIdSolicitud(5);
+        s.setIdVivienda(ID_VIVIENDA);
+        solicitudDAO.poner(s);
+
+        assertTrue(comoProfesional(30).estaEnMiZona(5));
+        assertFalse(comoProfesional(31).estaEnMiZona(5));
+        assertTrue(comoProfesional(32).estaEnMiZona(5));
+    }
+
+    @Test
+    void estaEnZonaIgnoraEspaciosEnElCodigoPostalDeLaVivienda() {
+        Vivienda v = new Vivienda();
+        v.setCodigoPostal(" 41749 ");
+
+        assertTrue(SolicitudService.estaEnZona(profesional(30, "41740"), v));
+    }
+
+    private SolicitudService comoProfesional(int id) {
+        Profesional p = profesional(id, null);
+        SessionManager.getInstance().iniciarSesion(p);
+        return service;
     }
 
     private void publicar() throws IOException {

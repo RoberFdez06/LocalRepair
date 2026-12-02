@@ -400,6 +400,7 @@ class ExpedienteCuenta extends Tarjeta {
             case "RECHAZAR_ACREDITACION" -> "rechazo de acreditación";
             case "APERTURA_DISPUTA" -> "apertura de disputa";
             case "DISPUTA_REEMBOLSO" -> "disputa: reembolso al cliente";
+            case "DISPUTA_CANCELACION_SIN_PAGO" -> "disputa: obra cancelada sin pago";
             case "DISPUTA_LIBERACION" -> "disputa: pago al profesional";
             default -> accion.toLowerCase().replace('_', ' ');
         };

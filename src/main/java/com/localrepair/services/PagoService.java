@@ -234,6 +234,7 @@ public class PagoService {
     }
 
     // CU-24: el administrador decide reembolsar al cliente o liberar el pago al profesional.
+    // Si el cliente no llegó a pagar, solo cabe el reembolso, que cancela la obra sin mover dinero.
     public void resolverDisputa(int idSolicitud, boolean reembolsar, String motivo) {
         Usuario admin = Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
         validarMotivoDisputa(motivo);
@@ -245,9 +246,15 @@ public class PagoService {
                 throw new InvalidStateTransitionException("La solicitud no está en disputa.");
             }
             Presupuesto p = aceptadoDe(idSolicitud, c);
+            Optional<Pago> pago = pagoDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c);
+            // Sin pago no hay dinero que liberar: la obra no puede quedar PAGADO.
+            if (pago.isEmpty() && !reembolsar) {
+                throw new ValidationException("No se puede dar la razón al profesional: el cliente no ha "
+                    + "registrado ningún pago y no hay dinero que liberar. Resuelve la disputa con reembolso "
+                    + "para cancelar la obra.");
+            }
             s.transicionarEstado(destino);
             solicitudDAO.actualizarEstado(idSolicitud, destino, c);
-            Optional<Pago> pago = pagoDAO.buscarPorPresupuesto(p.getIdPresupuesto(), c);
             if (pago.isPresent()) {
                 if (reembolsar) {
                     // Al cliente se le devuelve todo. Si el técnico cobró el adelanto, tiene que devolverlo.
@@ -256,10 +263,24 @@ public class PagoService {
                     pagoDAO.actualizarEstado(pago.get().getIdPago(), EstadoPago.LIBERADO, c);
                 }
             }
-            String accion = reembolsar ? "DISPUTA_REEMBOLSO" : "DISPUTA_LIBERACION";
+            String accion;
+            if (!reembolsar) {
+                accion = "DISPUTA_LIBERACION";
+            } else if (pago.isPresent()) {
+                accion = "DISPUTA_REEMBOLSO";
+            } else {
+                accion = "DISPUTA_CANCELACION_SIN_PAGO";
+            }
             auditoriaAdminDAO.insertar(auditoria(admin.getIdUsuario(), s.getIdCliente(), accion,
                 "Solicitud " + idSolicitud + ": " + motivo.trim()), c);
-            String resultado = reembolsar ? "se reembolsa el pago al cliente" : "se libera el pago al profesional";
+            String resultado;
+            if (!reembolsar) {
+                resultado = "se libera el pago al profesional";
+            } else if (pago.isPresent()) {
+                resultado = "se reembolsa el pago al cliente";
+            } else {
+                resultado = "la obra se cancela. No había ningún pago registrado, así que no hay nada que devolver";
+            }
             String texto = "Disputa resuelta sobre \"" + s.getTitulo() + "\": " + resultado + ".";
             String alCliente = texto;
             String alProfesional = texto;

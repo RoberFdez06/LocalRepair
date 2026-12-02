@@ -32,6 +32,7 @@ import com.localrepair.models.Notificacion;
 import com.localrepair.models.Presupuesto;
 import com.localrepair.models.Profesional;
 import com.localrepair.models.SolicitudAveria;
+import com.localrepair.models.Vivienda;
 import com.localrepair.repository.CategoriaDAO;
 import com.localrepair.repository.NotificacionDAO;
 import com.localrepair.repository.PresupuestoDAO;
@@ -47,9 +48,11 @@ class PresupuestoServiceTest {
     private static final int ID_CLIENTE = 10;
     private static final int ID_SOLICITUD = 5;
     private static final int ID_CATEGORIA = 3;
+    private static final int ID_VIVIENDA = 8;
 
     private ConexionFalsa conexion;
     private Profesional pro;
+    private Vivienda vivienda;
     private CategoriaServicio categoria;
     private SolicitudAveria solicitud;
     private ProfesionalDAOFake profesionalDAO;
@@ -82,13 +85,23 @@ class PresupuestoServiceTest {
         solicitud.setIdCategoria(ID_CATEGORIA);
         solicitud.setTitulo("Fuga en el baño");
         solicitud.setEstado(EstadoSolicitud.SOLICITUD_ABIERTA);
+        solicitud.setIdVivienda(ID_VIVIENDA);
+
+        // Como en la demo: profesional y vivienda en la zona 417.
+        pro.setCodigoPostalBase("41749");
+        vivienda = new Vivienda();
+        vivienda.setIdVivienda(ID_VIVIENDA);
+        vivienda.setIdCliente(ID_CLIENTE);
+        vivienda.setCodigoPostal("41740");
+        DaosFalsos.Viviendas viviendaDAO = new DaosFalsos.Viviendas();
+        viviendaDAO.poner(vivienda);
 
         profesionalDAO = new ProfesionalDAOFake();
         presupuestoDAO = new PresupuestoDAOFake();
         solicitudDAO = new SolicitudDAOFake();
         notificacionDAO = new NotificacionDAOFake();
         service = new PresupuestoService(presupuestoDAO, profesionalDAO, new CategoriaDAOFake(), solicitudDAO,
-            new NotificacionService(notificacionDAO), new AsistenteIAManual());
+            viviendaDAO, new NotificacionService(notificacionDAO), new AsistenteIAManual());
     }
 
     @AfterEach
@@ -163,6 +176,40 @@ class PresupuestoServiceTest {
 
         assertNotNull(service.emitirPresupuesto(dtoValido()));
         assertEquals(1, presupuestoDAO.insertados.size());
+    }
+
+    // CU-14: zona de cobertura -----------------------------------------------
+
+    @Test
+    void averiaFueraDeZonaNoAdmitePresupuestoYNoGuarda() {
+        profesionalDAO.acreditado = true;
+        vivienda.setCodigoPostal("28001");
+
+        ValidationException e = assertThrows(ValidationException.class,
+            () -> service.emitirPresupuesto(dtoValido()));
+        assertTrue(e.getMessage().contains("zona"));
+        assertTrue(presupuestoDAO.insertados.isEmpty());
+        assertTrue(notificacionDAO.enviadas.isEmpty());
+        assertEquals(0, conexion.abiertas);
+    }
+
+    @Test
+    void averiaEnLaMismaZonaConOtroCodigoPostalSeAcepta() {
+        profesionalDAO.acreditado = true;
+        // 41749 y 41710 comparten el prefijo 417, como todos los códigos de la demo.
+        vivienda.setCodigoPostal("41710");
+
+        assertNotNull(service.emitirPresupuesto(dtoValido()));
+        assertEquals(1, presupuestoDAO.insertados.size());
+    }
+
+    @Test
+    void sinCodigoPostalBaseNoSeFiltraPorZona() {
+        profesionalDAO.acreditado = true;
+        pro.setCodigoPostalBase(null);
+        vivienda.setCodigoPostal("28001");
+
+        assertNotNull(service.emitirPresupuesto(dtoValido()));
     }
 
     // RN-04: cuenta congelada ------------------------------------------------

@@ -14,6 +14,7 @@ import java.awt.Rectangle;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.util.Locale;
+import java.util.function.Consumer;
 import javax.swing.Box;
 import javax.swing.BoxLayout;
 import javax.swing.JPanel;
@@ -26,6 +27,7 @@ class DetalleDisputa extends Tarjeta {
     private final JPanel contenido = new Contenido();
     private int pedido;
     private int idMostrado = -1;
+    private Consumer<DetalleDisputaDTO> alCargar;
 
     DetalleDisputa(ContextoApp contexto) {
         super(new BorderLayout());
@@ -66,7 +68,15 @@ class DetalleDisputa extends Tarjeta {
                 return;
             }
             pintar(r.valor());
+            if (alCargar != null) {
+                alCargar.accept(r.valor());
+            }
         });
+    }
+
+    /** Aviso al panel de disputas cuando llega el detalle, para saber si hay pago registrado. */
+    void setAlCargar(Consumer<DetalleDisputaDTO> alCargar) {
+        this.alCargar = alCargar;
     }
 
     private void pintar(DetalleDisputaDTO d) {

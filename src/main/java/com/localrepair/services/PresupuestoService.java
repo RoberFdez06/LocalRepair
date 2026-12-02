@@ -24,14 +24,17 @@ import com.localrepair.models.Presupuesto;
 import com.localrepair.models.Profesional;
 import com.localrepair.models.SolicitudAveria;
 import com.localrepair.models.Usuario;
+import com.localrepair.models.Vivienda;
 import com.localrepair.repository.CategoriaDAO;
 import com.localrepair.repository.PresupuestoDAO;
 import com.localrepair.repository.ProfesionalDAO;
 import com.localrepair.repository.SolicitudDAO;
+import com.localrepair.repository.ViviendaDAO;
 import com.localrepair.repository.jdbc.CategoriaDAOJdbc;
 import com.localrepair.repository.jdbc.PresupuestoDAOJdbc;
 import com.localrepair.repository.jdbc.ProfesionalDAOJdbc;
 import com.localrepair.repository.jdbc.SolicitudDAOJdbc;
+import com.localrepair.repository.jdbc.ViviendaDAOJdbc;
 import com.localrepair.security.Rbac;
 import com.localrepair.services.ai.AsistenteIA;
 import com.localrepair.services.ai.AIServiceFactory;
@@ -50,19 +53,21 @@ public class PresupuestoService {
     private final SolicitudDAO solicitudDAO;
     private final NotificacionService notificacionService;
     private final AsistenteService asistenteService;
+    private final ViviendaDAO viviendaDAO;
 
     public PresupuestoService() {
         this(new PresupuestoDAOJdbc(), new ProfesionalDAOJdbc(), new CategoriaDAOJdbc(), new SolicitudDAOJdbc(),
-            new NotificacionService(), AIServiceFactory.crearSegunConfig());
+            new ViviendaDAOJdbc(), new NotificacionService(), AIServiceFactory.crearSegunConfig());
     }
 
     public PresupuestoService(PresupuestoDAO presupuestoDAO, ProfesionalDAO profesionalDAO, CategoriaDAO categoriaDAO,
-                              SolicitudDAO solicitudDAO, NotificacionService notificacionService,
-                              AsistenteIA asistente) {
+                              SolicitudDAO solicitudDAO, ViviendaDAO viviendaDAO,
+                              NotificacionService notificacionService, AsistenteIA asistente) {
         this.presupuestoDAO = presupuestoDAO;
         this.profesionalDAO = profesionalDAO;
         this.categoriaDAO = categoriaDAO;
         this.solicitudDAO = solicitudDAO;
+        this.viviendaDAO = viviendaDAO;
         this.notificacionService = notificacionService;
         this.asistenteService = new AsistenteService(asistente);
     }
@@ -77,8 +82,10 @@ public class PresupuestoService {
         SolicitudAveria solicitud = solicitudDAO.buscarPorId(dto.idSolicitud())
             .orElseThrow(() -> new EntityNotFoundException("La solicitud ya no está disponible."));
         CategoriaServicio categoria = buscarCategoria(solicitud.getIdCategoria());
+        Vivienda vivienda = viviendaDAO.buscarPorId(solicitud.getIdVivienda())
+            .orElseThrow(() -> new EntityNotFoundException("La vivienda de la avería ya no está disponible."));
 
-        validarPrecondicionesEmision(pro, solicitud, categoria);
+        validarPrecondicionesEmision(pro, solicitud, categoria, vivienda);
         Presupuesto p = construirPresupuestoEmitido(dto, pro, categoria, solicitud.getIdSolicitud());
         persistirEmisionTransaccional(p, pro, solicitud.getIdSolicitud());
 
@@ -86,10 +93,24 @@ public class PresupuestoService {
         return p;
     }
 
-    private void validarPrecondicionesEmision(Profesional pro, SolicitudAveria solicitud, CategoriaServicio categoria) {
+    private void validarPrecondicionesEmision(Profesional pro, SolicitudAveria solicitud, CategoriaServicio categoria,
+                                              Vivienda vivienda) {
         exigirCuentaActiva(pro);
         exigirSolicitudPresupuestable(solicitud);
+        exigirZona(pro, vivienda);
         exigirAcreditacion(pro, categoria);
+    }
+
+    // CU-14 precondición: la avería tiene que estar en la zona del profesional.
+    // Misma regla que el marketplace y el aviso de nuevas averías (SolicitudService.estaEnZona).
+    private void exigirZona(Profesional pro, Vivienda vivienda) {
+        if (!SolicitudService.estaEnZona(pro, vivienda)) {
+            LOG.warning("CU-14: profesional id " + pro.getIdUsuario() + " fuera de zona para la vivienda id "
+                + vivienda.getIdVivienda());
+            throw new ValidationException("Esta avería no está en tu zona de cobertura. Su código postal tiene "
+                + "que empezar por los mismos " + SolicitudService.LONGITUD_PREFIJO_ZONA
+                + " dígitos que tu código postal base.");
+        }
     }
 
     private Presupuesto construirPresupuestoEmitido(PresupuestoDTO dto, Profesional pro, CategoriaServicio categoria,

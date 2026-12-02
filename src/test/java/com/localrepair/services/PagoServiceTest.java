@@ -40,6 +40,7 @@ class PagoServiceTest {
     private DaosFalsos.Solicitudes solicitudDAO;
     private DaosFalsos.Pagos pagoDAO;
     private DaosFalsos.AuditoriasAdmin auditoriaDAO;
+    private DaosFalsos.Notificaciones notificacionDAO;
     private PagoService service;
 
     @BeforeEach
@@ -68,8 +69,9 @@ class PagoServiceTest {
 
         pagoDAO = new DaosFalsos.Pagos();
         auditoriaDAO = new DaosFalsos.AuditoriasAdmin();
+        notificacionDAO = new DaosFalsos.Notificaciones();
         service = new PagoService(pagoDAO, presupuestoDAO, solicitudDAO, auditoriaDAO, new DaosFalsos.Usuarios(),
-            new NotificacionService(new DaosFalsos.Notificaciones()));
+            new NotificacionService(notificacionDAO));
     }
 
     @AfterEach
@@ -266,6 +268,51 @@ class PagoServiceTest {
 
         assertEquals(EstadoSolicitud.CANCELADO_CLIENTE, solicitudDAO.estadosGuardados.get(ID_SOLICITUD));
         assertEquals(new BigDecimal("120.00"), pagoDAO.ultimoReembolso);
+        assertEquals("DISPUTA_REEMBOLSO", auditoriaDAO.insertadas.get(0).getAccion());
+    }
+
+    @Test
+    void resolverDisputaAFavorDelTecnicoConPagoLiberaYPasaAPagado() {
+        obra.setEstado(EstadoSolicitud.EN_DISPUTA);
+        pago(EstadoPago.EN_DISPUTA);
+        sesion(1, RolUsuario.ADMINISTRADOR);
+
+        service.resolverDisputa(ID_SOLICITUD, false, "Trabajo bien hecho");
+
+        assertEquals(EstadoSolicitud.PAGADO, solicitudDAO.estadosGuardados.get(ID_SOLICITUD));
+        assertEquals(EstadoPago.LIBERADO, pagoDAO.estadosGuardados.get(1));
+        assertEquals(1, conexion.commits);
+    }
+
+    @Test
+    void resolverDisputaAFavorDelTecnicoSinPagoNoMarcaPagado() {
+        obra.setEstado(EstadoSolicitud.EN_DISPUTA);
+        sesion(1, RolUsuario.ADMINISTRADOR);
+
+        ValidationException e = assertThrows(ValidationException.class,
+            () -> service.resolverDisputa(ID_SOLICITUD, false, "Trabajo bien hecho"));
+
+        assertTrue(e.getMessage().contains("ningún pago"));
+        assertEquals(EstadoSolicitud.EN_DISPUTA, obra.getEstado());
+        assertTrue(solicitudDAO.estadosGuardados.isEmpty());
+        assertTrue(auditoriaDAO.insertadas.isEmpty());
+        assertTrue(notificacionDAO.enviadas.isEmpty());
+        assertEquals(0, conexion.commits);
+        assertTrue(conexion.rollbacks >= 1);
+    }
+
+    @Test
+    void resolverDisputaAFavorDelClienteSinPagoCancelaSinReembolsar() {
+        obra.setEstado(EstadoSolicitud.EN_DISPUTA);
+        sesion(1, RolUsuario.ADMINISTRADOR);
+
+        service.resolverDisputa(ID_SOLICITUD, true, "El técnico no vino");
+
+        assertEquals(EstadoSolicitud.CANCELADO_CLIENTE, solicitudDAO.estadosGuardados.get(ID_SOLICITUD));
+        assertEquals(null, pagoDAO.ultimoReembolso);
+        assertTrue(notificacionDAO.enviadas.get(0).getMensaje().contains("no hay nada que devolver"));
+        assertEquals("DISPUTA_CANCELACION_SIN_PAGO", auditoriaDAO.insertadas.get(0).getAccion());
+        assertEquals(1, conexion.commits);
     }
 
     @Test

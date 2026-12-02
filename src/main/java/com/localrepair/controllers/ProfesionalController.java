@@ -137,6 +137,11 @@ public class ProfesionalController {
         return Resultado.ejecutar(() -> solicitudService.obtener(idSolicitud));
     }
 
+    // true si la avería está en la zona de cobertura del profesional (CU-14).
+    public Resultado<Boolean> estaEnMiZona(int idSolicitud) {
+        return Resultado.ejecutar(() -> solicitudService.estaEnMiZona(idSolicitud));
+    }
+
     // Rutas de las fotos de la avería que siguen en disco (puede volver vacía).
     public Resultado<List<String>> fotosDe(int idSolicitud) {
         return Resultado.ejecutar(() -> solicitudService.fotosDe(idSolicitud));

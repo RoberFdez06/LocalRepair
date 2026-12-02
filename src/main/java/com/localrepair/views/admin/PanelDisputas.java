@@ -31,6 +31,8 @@ class PanelDisputas extends JPanel {
     private final DetalleDisputa detalle;
     private final GaleriaFotos fotos;
     private int fotosMostradas = -1;
+    // Por solicitud: true si el cliente registró un pago. Sin entrada = detalle aún sin cargar.
+    private final Map<Integer, Boolean> hayPago = new HashMap<>();
     private final JButton btnReembolsar = new JButton("Reembolsar al cliente");
     private final JButton btnLiberar = new JButton("Liberar pago al profesional");
 
@@ -39,6 +41,11 @@ class PanelDisputas extends JPanel {
         this.contexto = contexto;
         this.alContar = alContar;
         this.detalle = new DetalleDisputa(contexto);
+        // Cuando llega el detalle se sabe si hay pago registrado y se ajustan los botones.
+        this.detalle.setAlCargar(d -> {
+            hayPago.put(d.idSolicitud(), d.estadoPago() != null);
+            actualizarBotones();
+        });
         this.fotos = new GaleriaFotos(contexto.admin()::fotosDe);
         setOpaque(false);
         setBorder(BorderFactory.createEmptyBorder(12, 0, 0, 0));
@@ -84,6 +91,7 @@ class PanelDisputas extends JPanel {
                 return;
             }
             porId.clear();
+            hayPago.clear();
             List<Object[]> filas = new ArrayList<>();
             for (SolicitudAveria s : r.valor()) {
                 String id = "#" + s.getIdSolicitud();
@@ -113,8 +121,14 @@ class PanelDisputas extends JPanel {
             }
         }
         fotosMostradas = elegida == null ? -1 : elegida.getIdSolicitud();
+        Boolean pago = elegida == null ? null : hayPago.get(elegida.getIdSolicitud());
         btnReembolsar.setEnabled(hay);
-        btnLiberar.setEnabled(hay);
+        btnReembolsar.setText(Boolean.FALSE.equals(pago) ? "Cancelar obra sin reembolso" : "Reembolsar al cliente");
+        // Sin pago no hay dinero que liberar: solo se puede cancelar la obra.
+        btnLiberar.setEnabled(hay && Boolean.TRUE.equals(pago));
+        btnLiberar.setToolTipText(Boolean.FALSE.equals(pago)
+            ? "El cliente no ha registrado ningún pago, no hay dinero que liberar. Solo puedes cancelar la obra."
+            : null);
     }
 
     private void resolver(boolean reembolsar) {
@@ -123,7 +137,14 @@ class PanelDisputas extends JPanel {
         if (s == null) {
             return;
         }
-        String decision = reembolsar ? "reembolsar el pago al cliente" : "liberar el pago al profesional";
+        String decision;
+        if (!reembolsar) {
+            decision = "liberar el pago al profesional";
+        } else if (Boolean.FALSE.equals(hayPago.get(s.getIdSolicitud()))) {
+            decision = "cancelar la obra. El cliente no ha registrado ningún pago y no hay nada que reembolsar";
+        } else {
+            decision = "reembolsar el pago al cliente";
+        }
         int maximo = contexto.admin().maxMotivoDisputa();
         String motivo = Dialogos.pedirTexto(this, "Resolver disputa",
             "Vas a " + decision + " en «" + s.getTitulo() + "».\nMotivo de la resolución (obligatorio, máximo "

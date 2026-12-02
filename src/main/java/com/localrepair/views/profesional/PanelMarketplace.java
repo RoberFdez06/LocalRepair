@@ -94,6 +94,8 @@ public class PanelMarketplace extends PanelNavegable {
     private final Etiqueta lblZonaDetalle = Etiqueta.tenue("");
     private final JLabel lblDescripcion = new JLabel();
     private boolean puedeOfertar = true;
+    private boolean fueraDeZona;
+    private static final String MENSAJE_FUERA_DE_ZONA = "Esta avería no está en tu zona de cobertura";
     private final CajaAviso cajaAcreditacion = new CajaAviso(() -> puedeOfertar ? Tema.verde() : Tema.naranja());
     private final GaleriaFotos fotos;
     private final JButton btnDetalle = AyudaVista.boton("Ver Detalle", false);
@@ -486,6 +488,17 @@ public class PanelMarketplace extends PanelNavegable {
         idSeleccionada = id;
         mostrarDetalle(porId.get(id));
         fotos.cargar(id);
+        // El técnico puede escribir otro código postal y ver averías de fuera de su zona: el servicio dice si
+        // esta cae dentro y, si no, no se deja ofertar.
+        TareaAsync.ejecutarSilencioso(() -> controlador.estaEnMiZona(id), res -> {
+            if (idSeleccionada == id && res.ok() && !res.valor()) {
+                fueraDeZona = true;
+                btnOfertar.setEnabled(false);
+                btnOfertar.setToolTipText(MENSAJE_FUERA_DE_ZONA);
+                cajaAcreditacion.poner(Iconos.candado(20, Tema::naranja), textoCaja("No puedes ofertar"),
+                    textoCaja(MENSAJE_FUERA_DE_ZONA));
+            }
+        });
         TareaAsync.ejecutarSilencioso(() -> controlador.obtenerSolicitud(id), res -> {
             if (idSeleccionada != id) {
                 return;
@@ -525,6 +538,8 @@ public class PanelMarketplace extends PanelNavegable {
         lblDescripcion.setText(textoAjustado("Cargando descripción..."));
         // RN-01: la acreditación llega calculada en cada fila del marketplace.
         puedeOfertar = r.acreditado();
+        fueraDeZona = false;
+        btnOfertar.setToolTipText(null);
         btnOfertar.setEnabled(puedeOfertar);
         if (puedeOfertar) {
             cajaAcreditacion.poner(Iconos.checkCirculo(20, Tema::verde),
@@ -550,7 +565,7 @@ public class PanelMarketplace extends PanelNavegable {
     // También llega aquí el doble clic en la tabla, así que se vuelve a mirar la acreditación.
     private void ofertar() {
         ResumenMarketplaceDTO r = porId.get(idSeleccionada);
-        if (r != null && r.acreditado()) {
+        if (r != null && r.acreditado() && !fueraDeZona) {
             navegador.irA("emitir", idSeleccionada);
         }
     }
