@@ -37,6 +37,13 @@ public final class SessionManager {
         LOG.info("Sesión iniciada, usuario id " + usuario.getIdUsuario());
     }
 
+    // Cambia el usuario guardado (por ejemplo tras editar el perfil) sin reiniciar la sesión ni el temporizador.
+    public synchronized void actualizarUsuario(Usuario usuario) {
+        if (usuarioActual != null && usuario != null) {
+            this.usuarioActual = usuario;
+        }
+    }
+
     public synchronized void cerrarSesion() {
         if (usuarioActual != null) {
             LOG.info("Sesión cerrada, usuario id " + usuarioActual.getIdUsuario());

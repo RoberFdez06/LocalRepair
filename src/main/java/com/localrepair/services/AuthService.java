@@ -25,6 +25,7 @@ import com.localrepair.security.SessionManager;
 import com.localrepair.util.Validador;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -249,15 +250,22 @@ public class AuthService {
     public void cambiarPassword(String actual, String nueva) {
         Usuario sesion = Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL, RolUsuario.ADMINISTRADOR);
         if (actual == null || actual.isEmpty()) {
-            throw new ValidationException("Introduce la contraseña actual.");
+            throw new ValidationException("Introduce la contraseña actual.", List.of("actual"));
         }
-        validarPassword(nueva);
+        try {
+            validarPassword(nueva);
+        } catch (ValidationException e) {
+            throw new ValidationException(e.getMessage(), List.of("nueva"));
+        }
         Usuario usuario = usuarioDAO.buscarPorId(sesion.getIdUsuario())
             .orElseThrow(() -> new EntityNotFoundException("El usuario ya no existe."));
         if (excedeLimite(actual)
             || !BCrypt.verifyer().verify(actual.toCharArray(), usuario.getPasswordHash()).verified) {
             LOG.warning("Cambio de contraseña rechazado: actual incorrecta, usuario id " + usuario.getIdUsuario());
-            throw new AccessDeniedException("La contraseña actual no es correcta.");
+            throw new ValidationException("La contraseña actual no es correcta.", List.of("actual"));
+        }
+        if (nueva.equals(actual)) {
+            throw new ValidationException("La contraseña nueva debe ser distinta de la actual.", List.of("nueva"));
         }
         String hash = BCrypt.withDefaults().hashToString(COSTE_BCRYPT, nueva.toCharArray());
         usuarioDAO.actualizarPassword(usuario.getIdUsuario(), hash);

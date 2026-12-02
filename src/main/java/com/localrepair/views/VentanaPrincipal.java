@@ -21,6 +21,7 @@ import java.awt.Font;
 import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GridLayout;
 import java.awt.RenderingHints;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.RoundRectangle2D;
@@ -126,13 +127,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
 
     /** Arma el menu del rol del usuario y muestra su primer panel. */
     public void construirPara(Usuario u) {
-        this.usuario = u;
-        String rolTexto = rolTexto(u.getRol());
-        String nombre = (u.getNombre() + " " + u.getApellidos()).trim();
-        lblUsuarioSuperior.setText(rolTexto + ": " + nombre);
-        lblNombreMenu.setText(nombre);
-        lblRolMenu.setText(TextosEnum.rol(u.getRol()));
-        avatar.setIniciales(iniciales(u));
+        refrescarUsuario(u);
 
         menu.removeAll();
         items.clear();
@@ -158,6 +153,18 @@ public class VentanaPrincipal extends JFrame implements Navegador {
         if (primera != null) {
             irA(primera);
         }
+    }
+
+    /** Pone el nombre, el rol y las iniciales del usuario en la barra superior y el menu lateral. */
+    @Override
+    public void refrescarUsuario(Usuario u) {
+        this.usuario = u;
+        String rolTexto = rolTexto(u.getRol());
+        String nombre = (u.getNombre() + " " + u.getApellidos()).trim();
+        lblUsuarioSuperior.setText(rolTexto + ": " + nombre);
+        lblNombreMenu.setText(nombre);
+        lblRolMenu.setText(TextosEnum.rol(u.getRol()));
+        avatar.setIniciales(iniciales(u));
     }
 
     /** Detiene los temporizadores (al cerrar sesion o al expirar). */
@@ -254,11 +261,19 @@ public class VentanaPrincipal extends JFrame implements Navegador {
         textos.add(lblRolMenu);
         datos.add(textos, BorderLayout.CENTER);
         abajo.add(datos, BorderLayout.CENTER);
+        JButton clave = new JButton("Cambiar contraseña", Iconos.candado(16, Tema::textoTenue));
+        clave.setHorizontalAlignment(JButton.LEFT);
+        clave.putClientProperty("JButton.buttonType", "borderless");
+        clave.addActionListener(e -> new DialogoCambiarPassword(this, contexto.auth()).setVisible(true));
         JButton cerrar = new JButton("Cerrar sesión", Iconos.salir(16, Tema::textoTenue));
         cerrar.setHorizontalAlignment(JButton.LEFT);
         cerrar.putClientProperty("JButton.buttonType", "borderless");
         cerrar.addActionListener(e -> cerrarSesion());
-        abajo.add(cerrar, BorderLayout.SOUTH);
+        JPanel acciones = new JPanel(new GridLayout(2, 1, 0, 2));
+        acciones.setOpaque(false);
+        acciones.add(clave);
+        acciones.add(cerrar);
+        abajo.add(acciones, BorderLayout.SOUTH);
         lateral.add(abajo, BorderLayout.SOUTH);
         return lateral;
     }
@@ -364,7 +379,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             case "agenda" -> Iconos.calendario(18, Tema::textoTenue);
             case "obras" -> Iconos.llave(18, Tema::textoTenue);
             case "credenciales" -> Iconos.escudo(18, Tema::textoTenue);
-            case "cuentas" -> Iconos.usuario(18, Tema::textoTenue);
+            case "cuentas", "perfil", "perfil_cliente" -> Iconos.usuario(18, Tema::textoTenue);
             case "analitica" -> Iconos.grafica(18, Tema::textoTenue);
             default -> Iconos.documento(18, Tema::textoTenue);
         };

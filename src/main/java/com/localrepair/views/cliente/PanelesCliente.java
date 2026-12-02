@@ -17,5 +17,6 @@ public final class PanelesCliente {
         v.registrarPanel("comparador", "Comparador", new PanelComparador(ctx, v), rol, false);
         v.registrarPanel("agendar", "Agendar", new PanelReservaCita(ctx, v), rol, false);
         v.registrarPanel("libro", "Libro técnico", new PanelLibroTecnico(ctx, v), rol, true);
+        v.registrarPanel("perfil_cliente", "Mi perfil", new PanelPerfilCliente(ctx, v), rol, true);
     }
 }

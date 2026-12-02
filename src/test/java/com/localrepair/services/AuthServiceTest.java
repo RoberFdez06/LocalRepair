@@ -734,9 +734,24 @@ class AuthServiceTest {
         Usuario u = cliente(1, "ana@test.com", true);
         SessionManager.getInstance().iniciarSesion(u);
 
-        assertThrows(AccessDeniedException.class, () -> service.cambiarPassword("Incorrecta1", "NuevaClave1"));
+        var actualMal = assertThrows(ValidationException.class,
+            () -> service.cambiarPassword("Incorrecta1", "NuevaClave1"));
+        assertTrue(actualMal.getCampos().contains("actual"));
         assertThrows(ValidationException.class, () -> service.cambiarPassword("", "NuevaClave1"));
-        assertThrows(ValidationException.class, () -> service.cambiarPassword(PASSWORD, "corta"));
+        var corta = assertThrows(ValidationException.class, () -> service.cambiarPassword(PASSWORD, "corta"));
+        assertTrue(corta.getCampos().contains("nueva"));
+        assertTrue(usuarioDAO.passwordsActualizadas.isEmpty());
+    }
+
+    @Test
+    void cambiarPasswordIgualALaActualSeRechaza() {
+        Usuario u = cliente(1, "ana@test.com", true);
+        SessionManager.getInstance().iniciarSesion(u);
+
+        var e = assertThrows(ValidationException.class, () -> service.cambiarPassword(PASSWORD, PASSWORD));
+
+        assertEquals("La contraseña nueva debe ser distinta de la actual.", e.getMessage());
+        assertTrue(e.getCampos().contains("nueva"));
         assertTrue(usuarioDAO.passwordsActualizadas.isEmpty());
     }
 

@@ -256,6 +256,7 @@ final class DaosFalsos {
 
     static class Clientes implements ClienteDAO {
         final List<Cliente> insertados = new ArrayList<>();
+        final List<Cliente> actualizados = new ArrayList<>();
         final Map<Integer, Cliente> filas = new HashMap<>();
         RuntimeException fallarAlInsertar;
 
@@ -267,7 +268,7 @@ final class DaosFalsos {
             insertados.add(c);
         }
         public Optional<Cliente> buscarPorId(int id) { return Optional.ofNullable(filas.get(id)); }
-        public boolean actualizar(Cliente c) { return true; }
+        public boolean actualizar(Cliente c) { actualizados.add(c); return true; }
         public List<Cliente> listar() { return List.of(); }
     }
 

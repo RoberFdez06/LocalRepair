@@ -17,11 +17,16 @@ import com.localrepair.security.Rbac;
 import com.localrepair.security.SessionManager;
 import com.localrepair.util.Validador;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.logging.Logger;
 
 // Consulta y edición del perfil propio (RF-03). El correo no se puede cambiar.
 public class UsuarioService {
     private static final Logger LOG = LoggerConfig.getLogger(UsuarioService.class);
+    // Mismos tamaños de columna que en el registro.
+    private static final int NOMBRE_MAX = AuthService.NOMBRE_MAX;
+    private static final int APELLIDOS_MAX = AuthService.APELLIDOS_MAX;
+    private static final int DIRECCION_MAX = AuthService.DIRECCION_MAX;
 
     private final UsuarioDAO usuarioDAO;
     private final ClienteDAO clienteDAO;
@@ -58,8 +63,8 @@ public class UsuarioService {
     public Usuario actualizarPerfil(String nombre, String apellidos, String telefono, String direccionPrincipal,
                                     BigDecimal tarifaHoraBase, Integer radioCoberturaKm, String codigoPostalBase) {
         Rbac.exigirRol(RolUsuario.CLIENTE, RolUsuario.PROFESIONAL, RolUsuario.ADMINISTRADOR);
-        Validador.exigirNoVacio("nombre", nombre);
-        Validador.exigirNoVacio("apellidos", apellidos);
+        Validador.exigirTexto("nombre", nombre, NOMBRE_MAX);
+        Validador.exigirTexto("apellidos", apellidos, APELLIDOS_MAX);
         Usuario actual = obtenerPerfil();
         actual.setNombre(nombre.trim());
         actual.setApellidos(apellidos.trim());
@@ -67,7 +72,11 @@ public class UsuarioService {
         if (actual instanceof Cliente c) {
             Validador.exigirNoVacio("teléfono", telefono);
             if (!Validador.esTelefonoValido(telefono)) {
-                throw new ValidationException("El teléfono solo puede tener números (9 a 15 dígitos).");
+                throw new ValidationException("El teléfono solo puede tener números (9 a 15 dígitos).",
+                    List.of("teléfono"));
+            }
+            if (direccionPrincipal != null && !direccionPrincipal.isBlank()) {
+                Validador.exigirTexto("dirección principal", direccionPrincipal, DIRECCION_MAX);
             }
             c.setTelefono(telefono.replace(" ", "").trim());
             c.setDireccionPrincipal(direccionPrincipal);
@@ -89,7 +98,7 @@ public class UsuarioService {
             profesionalDAO.actualizar(p);
         }
         // La sesión guarda el usuario: se refresca para que muestre los datos nuevos.
-        SessionManager.getInstance().iniciarSesion(actual);
+        SessionManager.getInstance().actualizarUsuario(actual);
         LOG.info("Perfil actualizado: usuario id " + actual.getIdUsuario());
         return actual;
     }
