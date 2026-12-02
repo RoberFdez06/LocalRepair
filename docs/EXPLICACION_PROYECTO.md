@@ -239,7 +239,7 @@ Todos los métodos públicos de negocio empiezan con `Rbac.exigirRol`, salvo los
 | `PresupuestoService` | Emite presupuestos. Aplica RN-01, RN-03 y RN-05. Da el comparador. Redacta con el asistente. |
 | `AgendaService` | Reserva de cita con RN-02 y transacción. Franjas libres y agenda. |
 | `EstadoObraService` | Avance de la obra por el profesional. Aplica la máquina de estados y la congelación en obras nuevas. |
-| `PagoService` | Pago retenido, conformidad, disputas y liberación automática a los 7 días. |
+| `PagoService` | Pago retenido, conformidad, disputas y liberación automática a los 4 días. |
 | `ValoracionService` | Guarda la valoración, actualiza la media y llama a la revisión de RN-04. |
 | `CancelacionService` | Cancelación de cliente y de profesional y reprogramación. Aplica RN-07. |
 | `PenalizacionService` | RN-04, congelar, bloquear y reactivar cuentas, y la tarea programada. |
@@ -415,7 +415,7 @@ Quién provoca cada paso.
 - `CITA_CONFIRMADA` a `EN_CAMINO` a `EN_PROCESO` a `FINALIZADO`, y la pausa con `PENDIENTE_REPUESTO`. `EstadoObraService.avanzarEstado`. Solo el profesional asignado y solo hacia `EN_CAMINO`, `EN_PROCESO`, `PENDIENTE_REPUESTO` o `FINALIZADO`.
 - Hacia `CANCELADO_CLIENTE` y `CANCELADO_PRO`. `CancelacionService`.
 - Hacia `EN_DISPUTA`. `PagoService.abrirDisputa`. Se puede abrir desde `CITA_CONFIRMADA`, `EN_CAMINO`, `EN_PROCESO`, `PENDIENTE_REPUESTO` y `FINALIZADO`.
-- `FINALIZADO` a `PAGADO`. `PagoService.confirmarConformidad` o la liberación automática a los 7 días.
+- `FINALIZADO` a `PAGADO`. `PagoService.confirmarConformidad` o la liberación automática a los 4 días.
 - `EN_DISPUTA` a `PAGADO` o a `CANCELADO_CLIENTE`. `PagoService.resolverDisputa`.
 
 Un salto prohibido lanza `InvalidStateTransitionException` desde `SolicitudAveria.transicionarEstado` o desde `EstadoObraService`. La cita acompaña a la obra. Pasa a `EN_EJECUCION` con `EN_PROCESO` y a `COMPLETADA` con `FINALIZADO`. Se marca `CANCELADA` al cancelar.
@@ -483,7 +483,7 @@ Problema detectado al escribir este documento. Ver sección 13. Con los construc
 
 1. Pago. `PagoService.registrarPago` exige un presupuesto `ACEPTADO` y que la obra esté en un estado pagable. Guarda el pago en `RETENIDO`. El neto es total menos comisión. Si ya hay pago lanza `DuplicateKeyException`.
 2. Conformidad. `confirmarConformidad` exige `FINALIZADO` y pago `RETENIDO`. Pasa el pago a `LIBERADO` y la obra a `PAGADO`.
-3. Liberación automática. La tarea programada llama a `liberarPagosVencidos`. Libera las obras `FINALIZADO` desde hace más de 7 días con pago `RETENIDO`. Sin pago registrado no toca nada.
+3. Liberación automática. La tarea programada llama a `liberarPagosVencidos`. Libera las obras `FINALIZADO` desde hace más de 4 días con pago `RETENIDO`. Sin pago registrado no toca nada.
 4. Disputa. `abrirDisputa` pasa la obra a `EN_DISPUTA` y el pago a `EN_DISPUTA`. Anota el motivo en `auditoria_admin` y avisa a los administradores.
 5. Mediación. En `PanelCuentas`, pestaña Disputas, el administrador llama a `resolverDisputa`. Reembolsa al cliente y deja `CANCELADO_CLIENTE`, o libera al profesional y deja `PAGADO`.
 

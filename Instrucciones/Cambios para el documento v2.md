@@ -30,19 +30,19 @@ Un mismo fallo puede contar en varios informes. En las secciones siguientes se e
 
 El orden es un criterio de esta revisión. El v1 no lo fija.
 
-1. No hay pantalla para gestionar categorías y comisiones. CU-22 y RF-29.
-2. No hay pantalla de mensajería. RF-31.
-3. No hay pantalla para reprogramar una cita. RF-10, RF-18 y CU-11.
-4. Los técnicos recomendados enseñan una distancia en km que no se calcula. Son valores fijos. CU-18.
-5. La aceptación de las respuestas de la IA nunca se registra. RF-27.
+1. La pantalla de categorías y comisiones se programó y ya existe. Ver 12.10. CU-22 y RF-29.
+2. No hay pantalla de mensajería. RF-31. Ver sección 14.
+3. No hay pantalla para reprogramar una cita. RF-10, RF-18 y CU-11. Ver sección 14.
+4. Los técnicos recomendados enseñan una distancia en km que no se calcula. Son valores fijos. CU-18. La tasa de éxito ya es real. Ver 12.6.
+5. La aceptación de las respuestas de la IA nunca se registra. RF-27. Ver sección 14.
 6. Faltan el diagrama entidad relación y el diagrama de clases. Sección 1.9.5.
 7. La cobertura de pruebas del 80 % no se mide. RNF-09.
 8. La optimización O1 no tiene una medición que se pueda demostrar.
 9. El README describe clases y pantallas que no existen.
-10. El cliente y el administrador no pueden editar su perfil. Nadie puede cambiar su contraseña con la sesión abierta. RF-03.
+10. El cliente y el administrador no pueden editar su perfil. Nadie puede cambiar su contraseña con la sesión abierta. RF-03. Ver sección 14.
 11. No se guarda la hora de cada cambio de estado de la obra. CU-16.
-12. La zona del profesional no se aplica a los avisos ni al presupuestar. CU-05 y CU-14.
-13. No existe el campo NIF o CIF. Sección 1.8.
+12. La zona del profesional ya se aplica al aviso de avería nueva. Ver 12.5. Sigue sin comprobarse al emitir un presupuesto. CU-14. Ver sección 14.
+13. El NIF ya existe en el registro. Ver 12.1.
 
 ### Diferencias entre informes
 
@@ -93,11 +93,11 @@ También afecta al punto de auditoría de IA del alcance 1.2.3.
 
 También afecta al objetivo específico 4 de la sección 1.2.1.
 
-- Estado: no cumple.
+- Estado: cumple desde la última ronda. Antes no tenía pantalla.
 - Pide: crear, cambiar y borrar categorías. Fijar licencia y porcentaje de comisión.
-- Falta: hay servicio y controlador pero no hay pantalla. El menú del administrador no tiene esa opción. Las categorías solo vienen de la carga inicial. La comisión no se puede cambiar desde la aplicación.
-- Tamaño: medio.
-- Evidencia: `services/CategoriaService.java`, `controllers/AdminController.java:97-109`, `views/admin/PanelesAdmin.java:13-18`, `db/seeds/01_categorias.sql`, `docs/entrega-v2/CAMBIOS_V2.md:69`.
+- Hecho: `views/admin/PanelCategorias.java` y la opción Categorías en el menú del administrador. Ver 12.10. Antes las categorías solo venían de la carga inicial.
+- Falta: nada de lo que pide el v1.
+- Evidencia: `services/CategoriaService.java`, `views/admin/PanelCategorias.java`, `views/admin/PanelesAdmin.java:13-18`, `controllers/AdminController.java:97-109`, `db/seeds/01_categorias.sql`.
 
 #### 3.5 RF-31 Mensajería entre cliente y profesional
 
@@ -117,13 +117,13 @@ También afecta al objetivo específico 4 de la sección 1.2.1.
 
 #### 3.7 RF-33 Recuperación y verificación de cuenta
 
-- Estado: parcial.
+- Estado: cumple como simulación. Cambió en la última ronda.
 - Pide: contraseña olvidada, códigos temporales y verificar correo o teléfono.
-- Falta: la recuperación funciona con un código de 30 minutos. No se verifica el correo ni el teléfono.
-- Motivo: pendiente de confirmar.
-- Posible motivo: no hay servidor de correo real. Motivo 8 de la sección 9.
-- Tamaño: medio.
-- Evidencia: `services/RecuperacionService.java:51-117`, `docs/entrega-v2/CAMBIOS_V2.md:46`.
+- Hecho: la recuperación usa un código de 30 minutos. Al registrarse se piden dos códigos, uno de correo y otro de SMS. Los dos son simulados. Ver 12.2.
+- Motivo: decisión de Roberto, motivo 8.
+- Posible motivo: no hay servidor de correo ni de SMS real. No se envía nada de verdad.
+- Falta: el envío real. Está fuera de alcance práctico.
+- Evidencia: `services/RecuperacionService.java:51-117`, `services/VerificacionService.java`, `views/components/VentanaMensajesSimulados.java`.
 
 ### Requisitos no funcionales
 
@@ -166,11 +166,12 @@ También afecta al objetivo específico 5 y a la fila de JUnit de la sección 1.
 
 #### 3.12 CU-05 paso 10, precondición de CU-14 y V-08 La zona
 
-- Estado: parcial.
+- Estado: parcial. Mejoró en la última ronda.
 - Pide: avisar a los técnicos de la categoría y de la zona. Presupuestar solo averías de la zona. Filtrar el marketplace por la zona.
-- Falta: el aviso sale por categoría sin mirar la zona. Al emitir un presupuesto no se comprueba la zona. El servicio admite también solicitudes ya presupuestadas. El radio en km no filtra. En el marketplace solo se envía el código postal a la consulta. Categoría y urgencia se filtran en memoria.
-- Tamaño: pequeño para aplicar el código postal en avisos y presupuestos. Grande para un radio real sin coordenadas.
-- Evidencia: `services/SolicitudService.java:125-129` y `:288-298`, `services/PresupuestoService.java:246-251`, `views/profesional/PanelMarketplace.java:199` y `:335`, `docs/entrega-v2/CAMBIOS_V2.md:48` y `:82`.
+- Hecho: el aviso de avería nueva solo llega a técnicos de la zona. Compara los 3 primeros dígitos del código postal, como el marketplace. Un técnico sin código postal base recibe el aviso. Ver 12.5.
+- Falta: al emitir un presupuesto no se comprueba la zona. El servicio admite también solicitudes ya presupuestadas. El radio en km no filtra. En el marketplace solo se envía el código postal a la consulta. Categoría y urgencia se filtran en memoria.
+- Tamaño: pequeño para aplicar el código postal al presupuestar. Grande para un radio real sin coordenadas.
+- Evidencia: `services/SolicitudService.java:249-310`, `services/PresupuestoService.java:246-251`, `views/profesional/PanelMarketplace.java:199` y `:335`, `docs/entrega-v2/CAMBIOS_V2.md:48` y `:82`.
 
 #### 3.13 CU-16 paso 5 Historial de estados
 
@@ -186,8 +187,9 @@ El cambio de fondo del matching está en la sección 4.6.
 
 - Estado: parcial.
 - Pide: los 3 técnicos más adecuados por distancia, disponibilidad, puntuación y éxito. El v1 cita la regla RN-11.
+- Hecho: el éxito ya sale de los trabajos reales. Ver 12.6.
 - Falta: la cercanía se decide por parecido del código postal. RN-11 no está definida con ese nombre en ningún documento del v2.
-- Visto al comprobar el código: la pantalla dice Distancia aproximada en km. Ese número es fijo según el código postal. Puede ser 2, 12, 30 o 50. No se mide ninguna distancia. Además el texto con el detalle de puntos no enseña los puntos de éxito.
+- Visto al comprobar el código: la pantalla dice Distancia aproximada en km. Ese número es fijo según el código postal. Puede ser 2, 12, 30 o 50. No se mide ninguna distancia.
 - Tamaño: pequeño para documentar la regla. El texto de la distancia está sin estimar.
 - Evidencia: `services/MatchingService.java:81-96` y `:111-112`, `views/cliente/PanelComparador.java:175` y `:198`, `docs/entrega-v2/CAMBIOS_V2.md:66`.
 
@@ -237,13 +239,12 @@ El cambio de fondo del matching está en la sección 4.6.
 
 También afecta a la pantalla V-02.
 
-- Estado: no cumple.
+- Estado: cumple desde la última ronda.
 - Pide: no dejar registrar dos veces el mismo NIF o CIF.
-- Falta: el campo no existe. El modelo de datos del v1 tampoco lo define.
-- Tamaño: medio. Roberto tiene que decidir.
-- Motivo: pendiente de confirmar.
-- Posible motivo: el modelo del v1 no tiene columna NIF y las columnas del profesional son obligatorias. Falta decidir si se añade el NIF. Motivo 29 de la sección 9.
-- Evidencia: `views/auth/VistaRegistro.java:55-62`, `views/admin/CeldasAdmin.java:46`.
+- Hecho: el registro pide NIF a cliente y técnico. Vale DNI, NIE o CIF con dígito de control. La columna `usuarios.nif` es única. Ver 12.1. La pantalla de registro no se ha visto en la aplicación real.
+- Motivo: decisión de Roberto, motivo 29.
+- Posible motivo: sin el campo no se podía cumplir el caso límite del v1.
+- Evidencia: `util/Validador.java:27-50`, `views/auth/VistaRegistro.java`, `db/actualizaciones/01_usuarios_nif.sql`.
 
 #### 3.21 Recurso que ya no existe y acceso denegado
 
@@ -319,13 +320,14 @@ También afecta a la pantalla V-02.
 
 #### 3.29 V-14 Analítica e IA
 
-- Estado: parcial.
+- Estado: cumple desde la última ronda.
 - Pide: lo que enseña la captura, con selector de 30 días o 6 meses y gráfico mensual.
-- Falta: no hay selector ni gráfico mensual de facturación. La tasa de aceptación no cambia nunca.
-- Motivo: pendiente de confirmar.
-- Posible motivo: falta de tiempo. Motivo 31 de la sección 9.
+- Hecho: selector de 30 días y 6 meses, porcentaje frente al periodo anterior y gráfico de facturación de 6 meses. Ver 12.8.
+- Falta: la tasa de aceptación de la IA no cambia nunca. Ver sección 14.
+- Motivo: decisión de Roberto, motivo 31.
+- Posible motivo: acercar el panel a la captura V-14.
 - Tamaño: medio.
-- Evidencia: `views/admin/PanelDashboard.java:48-62` y `:99`.
+- Evidencia: `views/admin/PanelDashboard.java`, `views/admin/GraficoFacturacion.java`, `services/PeriodosDashboard.java`.
 
 ### Tecnologías y registro de IA del v1
 
@@ -384,31 +386,31 @@ También afecta a la pantalla V-02.
 ### 4.2 Fotos obligatorias, RF-05, CU-05 paso 3 y E-02, alcance 1.2.3 y V-04
 
 - El v1 decía: título y descripción obligatorios. Las fotos eran un adjunto más.
-- La aplicación: exige al menos 2 fotos JPG o PNG. Un PDF se puede adjuntar pero no cuenta. El aviso a técnicos sale por categoría y no por zona.
+- La aplicación: exige al menos 2 fotos JPG o PNG. Un PDF se puede adjuntar pero no cuenta. El aviso de avería nueva solo llega a técnicos de la zona.
 - Decisión de Roberto del 16/11/2026. La fuente no explica por qué. Fuentes `docs/entrega-v2/CAMBIOS_V2.md:34` y `docs/SUPERVISION.md` punto P1.
-- Dos fotos obligatorias. Motivo: pendiente de confirmar.
+- Dos fotos obligatorias. Motivo confirmado por Roberto, motivo 2.
 - Posible motivo: que el técnico vea la avería antes de dar precio. Motivo 2 de la sección 9.
-- Aviso sin zona. Motivo: pendiente de confirmar.
-- Posible motivo: no se calcula el radio y el filtro por código postal no se llevó a los avisos. Motivo 3 de la sección 9.
+- Aviso por zona. Roberto no aceptó el aviso sin zona en el motivo 3 y se cambió. Ver 12.5.
+- Posible motivo: CU-05 pide avisar a técnicos de la categoría y la zona.
 - Evidencia: `services/SolicitudService.java:267-298`.
 
 ### 4.3 Zona de cobertura, RF-12, CU-12 y alcance 1.2.3
 
 - El v1 decía: códigos postales o radio en km.
-- La aplicación: usa un solo código postal base y compara los 3 primeros dígitos. El radio se guarda pero no filtra.
+- La aplicación: usa un solo código postal base y compara los 3 primeros dígitos. El radio se guarda pero no filtra. El aviso de avería nueva y el marketplace usan este criterio. El presupuesto todavía no lo comprueba. Ver sección 14.
 - Motivo escrito: no hay coordenadas y la geolocalización está fuera de alcance. El radio se guarda para una versión futura.
-- Evidencia: `services/UsuarioService.java:73-81`, `services/SolicitudService.java:222-238`, `docs/entrega-v2/CAMBIOS_V2.md:48` y `:82`.
+- Evidencia: `services/UsuarioService.java:73-81`, `services/SolicitudService.java`, `docs/entrega-v2/CAMBIOS_V2.md:48` y `:82`.
 
 ### 4.4 Estados de la obra, RF-17, CU-16 paso 3 y V-11
 
 - El v1 decía: RF-17 usa ACEPTADO al principio y COBRADO al final.
-- La aplicación: empieza en CITA_CONFIRMADA y acaba en PAGADO. El técnico solo avanza hasta FINALIZADO. PAGADO llega con la conformidad del cliente o solo a los 7 días.
+- La aplicación: empieza en CITA_CONFIRMADA y acaba en PAGADO. El técnico solo avanza hasta FINALIZADO. PAGADO llega con la conformidad del cliente o solo a los 4 días. Antes eran 7. Ver 12.4.
 - Motivo de PAGADO escrito: RF-17 y CU-16 se contradecían y la base usa PAGADO. `docs/entrega-v2/CAMBIOS_V2.md:9`.
 - Quitar ACEPTADO. Motivo: pendiente de confirmar.
-- Posible motivo: ACEPTADO es un estado del presupuesto y CU-16 y la base usan CITA_CONFIRMADA. Motivo 4 de la sección 9.
-- Cierre por el cliente. Motivo: pendiente de confirmar. La decisión está escrita sin explicación en `docs/entrega-v2/CAMBIOS_V2.md:31`.
-- Posible motivo: pagar solo con el cliente conforme sin dejar el dinero retenido para siempre. Motivo 5 de la sección 9.
-- Evidencia: `enums/EstadoSolicitud.java`, `models/SolicitudAveria.java:20-27`, `services/EstadoObraService.java:40-115`.
+- Posible motivo: ACEPTADO es un estado del presupuesto y CU-16 y la base usan CITA_CONFIRMADA. Motivo 4 de la sección 9, confirmado por Roberto.
+- Cierre por el cliente. Motivo escrito en `docs/entrega-v2/CAMBIOS_V2.md:31`.
+- Los 4 días son decisión de Roberto, motivo 5. Piensa que 7 es demasiado.
+- Evidencia: `enums/EstadoSolicitud.java`, `models/SolicitudAveria.java:20-27`, `services/EstadoObraService.java:40-115`, `services/PagoService.java`.
 
 ### 4.5 Cuenta congelada, CU-23 E-01
 
@@ -420,13 +422,11 @@ También afecta a la pantalla V-02.
 ### 4.6 Matching, RF-20, alcance 1.2.3, clase AIServiceClient y sección 1.11
 
 - El v1 decía: la IA recomienda técnicos por cercanía, agenda, valoración y tasa de éxito. `AIServiceClient` tendría `recomendarProfesionales` y se llamaría a una API por HTTP.
-- La aplicación: calcula en local con `MatchingService`. Reparte 40 puntos a la cercanía por código postal, 30 a la valoración, 20 a la agenda de 3 días y 10 a las cancelaciones de la semana. Devuelve 3 técnicos. El cliente solo los ve y no puede hacer nada con ellos. El cliente HTTP solo hace triaje, redacción y ServiBot con envío síncrono. La configuración de serie usa el simulador y la API real no se ha probado.
-- La fórmula está documentada en `docs/entrega-v2/CAMBIOS_V2.md:66`. No dice por qué se calcula en local.
-- Cálculo local. Motivo: pendiente de confirmar.
-- Posible motivo: no enviar datos personales ni de agenda y tener una fórmula que se explica y se prueba. Motivo 6 de la sección 9.
-- Cambio en la tasa de éxito. Motivo: pendiente de confirmar.
-- Posible motivo: no hay datos de éxito por trabajo. Motivo 7 de la sección 9.
-- Evidencia: `services/MatchingService.java:65-116`, `services/ai/AIServiceClient.java:43-84`, `config/config.properties:9`.
+- La aplicación: calcula en local con `MatchingService`. Reparte 40 puntos a la cercanía por código postal, 30 a la valoración, 20 a la agenda de 3 días y 10 al éxito real. El éxito sale de los trabajos terminados bien entre todos los cerrados. Cancelar sin justificar o perder una disputa resta. Sin historial son 5 de 10. La cancelación justificada no resta. Devuelve 3 técnicos. El cliente solo los ve y no puede hacer nada con ellos. El cliente HTTP solo hace triaje, redacción y ServiBot con envío síncrono. La configuración de serie usa el simulador y la API real no se ha probado.
+- Cálculo local. Motivo confirmado por Roberto en el motivo 6. En el futuro la IA podrá sugerir. Ahora no se implementa.
+- Éxito real. Motivo confirmado por Roberto en el motivo 7. Ver 12.6.
+- Sigue pendiente la distancia. La pantalla enseña kilómetros fijos por tramo.
+- Evidencia: `services/MatchingService.java`, `services/ai/AIServiceClient.java:43-84`, `config/config.properties:9`.
 
 ### 4.7 Notificaciones, RF-30 y CU-23 paso 5
 
@@ -438,10 +438,9 @@ También afecta a la pantalla V-02.
 ### 4.8 Recuperar contraseña, CU-03
 
 - El v1 decía: enviar un código temporal seguro.
-- La aplicación: genera el código y lo escribe en un buzón simulado.
-- Motivo: pendiente de confirmar. La fuente solo describe la simulación.
-- Posible motivo: no hay servidor de correo real. Motivo 8 de la sección 9.
-- Evidencia: `views/auth/VistaRecuperar.java:171-209`, `controllers/AuthController.java:34`, `docs/entrega-v2/CAMBIOS_V2.md:46`.
+- La aplicación: genera el código y lo escribe en un buzón simulado. Si el correo no tiene cuenta, avisa de que no existe. Al registrarse también hay verificación simulada con dos códigos. Ver 12.2.
+- Motivo confirmado por Roberto en el motivo 8. Es simulado y no se envía nada de verdad. No hay servidor de correo ni de SMS real.
+- Evidencia: `views/auth/VistaRecuperar.java`, `controllers/AuthController.java`, `services/VerificacionService.java`, `docs/entrega-v2/CAMBIOS_V2.md:46`.
 
 ### 4.9 Bloqueo definitivo, CU-23 FA-02
 
@@ -470,7 +469,7 @@ También afecta a la pantalla V-02.
 - El v1 decía: sin fecha de actualización y sin índice de marketplace.
 - La aplicación: añade `fecha_actualizacion` y `idx_solicitudes_marketplace`.
 - Columna nueva. Motivo: pendiente de confirmar.
-- Posible motivo: contar los 7 días del pago y el tiempo medio de resolución de RF-26. Motivo 18 de la sección 9.
+- Posible motivo: contar los 4 días del pago y el tiempo medio de resolución de RF-26. Motivo 18 de la sección 9.
 - Motivo escrito del índice: optimización O3.
 - Evidencia: `db/schema/01_schema.sql:99-109`, `docs/entrega-v2/CAMBIOS_V2.md:41`.
 
@@ -568,10 +567,10 @@ También afecta a la pantalla V-02.
 ### 4.24 V-02 Registro
 
 - El v1 decía: la captura de registro con NIF.
-- La aplicación: no pide NIF. Al técnico le pide tarifa, radio y código postal.
-- Motivo: pendiente de confirmar.
-- Posible motivo: el modelo del v1 no tiene columna NIF y las columnas del profesional son obligatorias. Falta decidir si se añade el NIF. Motivo 29 de la sección 9.
-- Evidencia: `views/auth/VistaRegistro.java:55-62`.
+- La aplicación: pide NIF a cliente y técnico. Al técnico le pide también teléfono, tarifa, radio y código postal. Pide dos códigos de verificación antes de crear la cuenta. Ver 12.1 y 12.2.
+- Motivo confirmado por Roberto en el motivo 29. Sin tarifa, radio y código postal no se pueden enseñar averías cercanas ni calcular precios.
+- Pendiente: la pantalla no se ha visto en la aplicación real. A 1000 px el panel azul corta el final del lema.
+- Evidencia: `views/auth/VistaRegistro.java`, `util/Validador.java`, `services/VerificacionService.java`.
 
 ### 4.25 V-03 Dashboard del cliente
 
@@ -629,10 +628,10 @@ También afecta a la pantalla V-02.
 
 ### 5.3 Liberación automática del pago
 
-- Qué es: a los 7 días en FINALIZADO sin disputa el pago se libera y la obra pasa a PAGADO.
-- Motivo: pendiente de confirmar. Es una decisión de Roberto sin explicación escrita.
-- Posible motivo: pagar solo con el cliente conforme sin dejar el dinero retenido para siempre. Motivo 5 de la sección 9.
-- Evidencia: `services/PagoService.java:264-317`, `docs/entrega-v2/CAMBIOS_V2.md:31`.
+- Qué es: a los 4 días en FINALIZADO sin disputa el pago se libera y la obra pasa a PAGADO. Antes eran 7.
+- Motivo: decisión de Roberto, motivo 5. Piensa que 7 días es demasiado.
+- Se mide con `fecha_actualizacion`. Motivo 18 de la sección 9.
+- Evidencia: `services/PagoService.java` con `DIAS_LIBERACION_AUTOMATICA = 4`, `docs/entrega-v2/CAMBIOS_V2.md:31`.
 
 ### 5.4 Reapertura de solicitudes
 
@@ -658,10 +657,10 @@ También afecta a la pantalla V-02.
 
 ### 5.7 Categorías sin licencia
 
-- Qué es: si la categoría no pide licencia se puede presupuestar sin acreditación.
-- Motivo: pendiente de confirmar.
-- Posible motivo: la base tiene la columna `requiere_licencia`. Motivo 9 de la sección 9.
-- Evidencia: `services/PresupuestoService.java:237`, `services/SolicitudService.java:293-298`.
+- Qué es: antes se podía presupuestar sin acreditación si la categoría no pedía licencia. Ahora las 6 categorías de la carga inicial piden licencia, también Albañilería y Pintura. Ver 12.7.
+- Motivo: decisión de Roberto, motivo 9.
+- El código sigue comprobando `requiere_licencia`. Un administrador puede crear una categoría sin licencia desde la pantalla de Categorías.
+- Evidencia: `services/PresupuestoService.java:237`, `services/SolicitudService.java`, `db/seeds/01_categorias.sql`.
 
 ### 5.8 Cuenta bloqueada sin acceso
 
@@ -672,10 +671,9 @@ También afecta a la pantalla V-02.
 
 ### 5.9 Pago al reservar y botón Pagar ahora
 
-- Qué es: el pago se pide justo después de reservar. Si falla se puede pagar desde la lista.
-- Motivo: pendiente de confirmar.
-- Posible motivo: CU-08 pide retener el pago desde la aceptación y se evitan citas sin pagar. Motivo 16 de la sección 9.
-- Evidencia: `views/cliente/PanelReservaCita.java:260-266`, `views/cliente/PanelMisSolicitudes.java:183`.
+- Qué es: el cliente paga el 100 % al reservar. El técnico recibe un adelanto del 50 % de lo que gana al pasar a EN_PROCESO. Ver 12.3. Si falla el pago se puede pagar desde la lista. Sin pago retenido no se puede empezar la obra.
+- Motivo: decisión de Roberto, motivo 16. Con el adelanto compra materiales.
+- Evidencia: `views/cliente/PanelReservaCita.java:260-266`, `views/cliente/PanelMisSolicitudes.java:183`, `services/PagoService.java`.
 
 ### 5.10 Exportar a PDF
 
@@ -739,12 +737,11 @@ También afecta a la pantalla V-02.
 
 ### 5.19 Simulador de IA, modo manual y buzón simulado
 
-- Qué es: un cliente simulado, un modo manual y un buzón de correo en un archivo.
+- Qué es: un cliente simulado, un modo manual, un buzón de correo en un archivo y una ventana que imita el correo y el SMS.
 - Por qué el simulador: la fuente dice que es para desarrollo.
 - Por qué el modo manual: RNF-14 pide seguir a mano si la IA falla.
-- Buzón simulado. Motivo: pendiente de confirmar.
-- Posible motivo: no hay servidor de correo real. Motivo 8 de la sección 9.
-- Evidencia: `services/ai/AIServiceClientMock.java`, `services/ai/AsistenteIAManual.java`, `docs/entrega-v2/CAMBIOS_V2.md:46` y `:64`.
+- Buzón y ventana simulados. Motivo confirmado por Roberto en el motivo 8. Ver 12.2.
+- Evidencia: `services/ai/AIServiceClientMock.java`, `services/ai/AsistenteIAManual.java`, `views/components/VentanaMensajesSimulados.java`, `docs/entrega-v2/CAMBIOS_V2.md:46` y `:64`.
 
 ### 5.20 Optimizaciones O1 y O3
 
@@ -754,10 +751,10 @@ También afecta a la pantalla V-02.
 
 ### 5.21 Datos de demostración
 
-- Qué es: datos de ejemplo que se cargan por los DAO y se saltan la regla de las 2 fotos.
-- Motivo: pendiente de confirmar. Roberto decidió el 19/11/2026 dejarlo así por ahora. No consta la razón.
-- Posible motivo: no tener que preparar fotos de ejemplo. Motivo 35 de la sección 9.
-- Evidencia: `util/DatosDemo.java:15-26`, `App.java:55`, `docs/entrega-v2/CAMBIOS_V2.md:35`.
+- Qué es: datos de ejemplo que se cargan por los DAO y se saltan la regla de las 2 fotos. Ahora llevan fotos de ejemplo dibujadas por la aplicación. Ver 12.9.
+- Motivo: decisión de Roberto, motivo 35.
+- Los códigos postales de la demo empiezan todos por 417. La demo no enseña el filtro por zona. Ver sección 14.
+- Evidencia: `util/DatosDemo.java`, `util/FotosDemo.java`, `App.java`, `docs/entrega-v2/CAMBIOS_V2.md:35`.
 
 ## 6. Eliminado o sustituido
 
@@ -797,7 +794,7 @@ Las funciones sin pantalla no se han eliminado. Quedan como P2 en `docs/entrega-
 | Tabla `mensajes` | Sin pantalla | `db/schema/01_schema.sql:247-262` |
 | Métodos de modelos | Existen sin que nadie los llame | `models/Cliente.java:7-15`, `models/Profesional.java:8-19`, `models/SolicitudAveria.java:30` |
 
-Tampoco hay scripts para migrar la base. Una base antigua obliga a borrar el volumen `localrepair_data`.
+Hay tres scripts para migrar una base antigua en `db/actualizaciones`. Son 01_usuarios_nif, 02_profesionales_telefono y 03_pagos_adelanto. Una base de Docker ya creada necesita los tres. Ver sección 12.
 
 ## 7. No comprobado
 
@@ -837,46 +834,48 @@ Tampoco hay scripts para migrar la base. Una base antigua obliga a borrar el vol
 | Copia de la especificación | Con errores | Cita un archivo de instrucciones que no se sube | `docs/entrega-v1/especificacion-completa-v1.md:7` |
 | Secretos | Cumple | Solo hay claves de desarrollo por defecto y correos de prueba. Los archivos sensibles se ignoran | `.gitignore:6-28` |
 
-## 9. Motivos que Roberto debe confirmar
+## 9. Motivos confirmados por Roberto
 
-Contesta sí o no a cada uno. Si es no, escribe tu motivo. Todo lo que aparece aquí es una propuesta.
+Roberto contestó los 36 puntos el 30/11/2026. Aquí van sus respuestas. Donde dice Sí, el motivo propuesto queda confirmado. Donde dice Cambiar, Roberto no aceptó el comportamiento y se programó otro.
 
-1. Cambio de nombre a LocalRepair. Posible motivo: el diseño de pantallas ya usaba LocalRepair y el v1 usa `com.localrepair` en la sección 1.12. Sí o no.
-2. Dos fotos obligatorias. Posible motivo: que el técnico vea la avería antes de dar precio. Sí o no.
-3. Aviso por categoría sin zona. Posible motivo: no se calcula el radio y el filtro por código postal no se llevó a los avisos. Sí o no.
-4. La obra empieza en CITA_CONFIRMADA y no en ACEPTADO. Posible motivo: ACEPTADO es un estado del presupuesto y CU-16 y la base usan CITA_CONFIRMADA. Sí o no.
-5. Cierre por conformidad del cliente o a los 7 días. Posible motivo: pagar solo con el cliente conforme sin dejar el dinero retenido para siempre. Sí o no.
-6. Matching en local y por código postal. Posible motivo: no enviar datos personales ni de agenda y tener una fórmula que se explica y se prueba. Sí o no.
-7. Cancelaciones de la semana como tasa de éxito. Posible motivo: no hay datos de éxito por trabajo. Sí o no.
-8. Recuperación simulada y sin verificar correo ni teléfono. Posible motivo: no hay servidor de correo real. Sí o no.
-9. Presupuestar sin acreditación en categorías sin licencia. Posible motivo: la base tiene la columna `requiere_licencia`. Sí o no.
-10. La cuenta bloqueada no entra. Posible motivo: el bloqueo es definitivo. Sí o no.
-11. Citas de 08:00 a 20:00 y de 1 a 8 horas. Posible motivo: una jornada laboral normal. Sí o no.
-12. Reabrir la solicitud sin presupuestos. Posible motivo: que pueda recibir ofertas nuevas. Sí o no.
-13. Retención del 10 % y del 30 %. Posible motivo: compensar al técnico cuando se avisa con poco margen. Sí o no.
-14. El administrador revisa las cancelaciones justificadas. Posible motivo: que el técnico no pueda evitar la congelación marcándolo todo como justificado. Sí o no.
-15. Estados que permiten disputa. Posible motivo: reclamar desde que hay cita hasta que se cierra el pago. Sí o no.
-16. Pago justo al reservar. Posible motivo: CU-08 pide retener el pago desde la aceptación y se evitan citas sin pagar. Sí o no.
-17. `Validador` propio en vez de `StringUtils`. Posible motivo: no añadir otra librería. Sí o no.
-18. Columna `fecha_actualizacion`. Posible motivo: contar los 7 días del pago y el tiempo medio de resolución de RF-26. Sí o no.
-19. Índice de presupuestos por profesional. Posible motivo: acelerar la lista de presupuestos propios. Sí o no.
-20. Índice de valoraciones. Posible motivo: leer rápido las últimas valoraciones para RN-04. Sí o no.
-21. Controladores agrupados por rol. Posible motivo: que cada vista use un solo controlador. Sí o no.
-22. `Usuario` sin `validarPassword`. Posible motivo: dejar BCrypt y la seguridad en los servicios. Sí o no.
-23. Métodos de `Profesional` sin usar. Posible motivo: los servicios comparan el estado de la cuenta directamente. Sí o no.
-24. `PresupuestoService` recibe un DTO. Posible motivo: la vista no monta el modelo y el servicio pone tarifa, caducidad y estado. Sí o no.
-25. `PenalizacionService` con más dependencias. Posible motivo: necesita guardar el expediente y avisar. Sí o no.
-26. Nombres `insertar` y `buscarPorId`. Posible motivo: se necesita el identificador creado y `Optional` evita nulos. Sí o no.
-27. Carga de 6 categorías. Posible motivo: que la aplicación funcione nada más levantar la base. Sí o no.
-28. Arranque en tema claro. Posible motivo: las capturas de diseño son claras. Sí o no.
-29. Registro sin NIF y con datos extra del técnico. Posible motivo: el modelo del v1 no tiene columna NIF y las columnas del profesional son obligatorias. Falta decidir si se añade el NIF. Sí o no.
-30. Pestañas nuevas en Cuentas. Posible motivo: CU-24 no tenía pantalla en el diseño. Sí o no.
-31. Panel sin selector de periodo ni gráfico mensual. Posible motivo: falta de tiempo. Sí o no.
-32. Sin Portainer. Posible motivo: con un solo contenedor no hace falta. Sí o no.
-33. Empaquetado con `maven-shade`. Posible motivo: tener un solo archivo para ejecutar. Sí o no.
-34. Pantallas dejadas como P2. Posible motivo: falta de tiempo. Sí o no.
-35. Datos de demo que se saltan reglas. Posible motivo: no tener que preparar fotos de ejemplo. Sí o no.
-36. Transacciones en los servicios con `TransaccionUtil`. Posible motivo: no repetir el mismo código y que ninguna operación quede a medias. Sí o no.
+| Núm. | Tema | Respuesta de Roberto | Qué pasó en el código |
+|---|---|---|---|
+| 1 | Nombre LocalRepair | Sí | Sin cambio |
+| 2 | Dos fotos obligatorias | Sí | Sin cambio. Ver 12.11 |
+| 3 | Aviso sin zona | Cambiar. El aviso de avería nueva solo va a técnicos de la zona | Hecho. Ver 12.5 |
+| 4 | La obra empieza en CITA_CONFIRMADA | Sí | Sin cambio |
+| 5 | Cierre automático del pago | Cambiar. De 7 a 4 días. Roberto piensa que 7 es demasiado | Hecho. Ver 12.4 |
+| 6 | Matching en local | Sí. En el futuro la IA podrá sugerir. Ahora no se implementa | Sin cambio |
+| 7 | Tasa de éxito del matching | Cambiar. Éxito real con trabajos terminados bien entre todos los cerrados. Cancelar o perder una disputa resta | Hecho. Ver 12.6 |
+| 8 | Recuperación simulada | Sí, simulada. Además verificar correo y teléfono al registrarse con código y envío falso, y una ventana que imita el correo | Hecho. Ver 12.2 |
+| 9 | Categorías sin licencia | Cambiar. Todas las categorías piden licencia, también Albañilería y Pintura | Hecho. Ver 12.7 |
+| 10 | Cuenta bloqueada sin acceso | Sí | Sin cambio |
+| 11 | Citas de 08:00 a 20:00 y de 1 a 8 horas | Sí | Sin cambio |
+| 12 | Reabrir solicitud sin presupuestos | Sí | Sin cambio |
+| 13 | Retención del 10 % y del 30 % | Sí | Sin cambio |
+| 14 | El administrador revisa cancelaciones justificadas | Sí | Sin cambio |
+| 15 | Estados que permiten disputa | Sí | Sin cambio |
+| 16 | Pago al reservar | Cambiar. Pago en dos partes. El técnico recibe la mitad para comprar materiales. El resto si todo sale bien. Si no, vuelve al cliente | Hecho. Ver 12.3 |
+| 17 | `Validador` propio | Sí | Sin cambio |
+| 18 | Columna `fecha_actualizacion` | Sí. Ahora el pago automático es a los 4 días | Sin cambio |
+| 19 | Índice de presupuestos por profesional | Sí | Sin cambio |
+| 20 | Índice de valoraciones | Sí | Sin cambio |
+| 21 | Controladores agrupados por rol | Sí | Sin cambio |
+| 22 | `Usuario` sin `validarPassword` | Sí | Sin cambio |
+| 23 | Métodos de `Profesional` sin usar | Sí | Sin cambio |
+| 24 | `PresupuestoService` recibe un DTO | Sí | Sin cambio |
+| 25 | `PenalizacionService` con más dependencias | Sí. Roberto lo entendió así: al congelar, la app avisa al técnico y apunta el porqué para el administrador | Sin cambio |
+| 26 | Nombres `insertar` y `buscarPorId` | Sí | Sin cambio |
+| 27 | Carga de 6 categorías | Sí | Sin cambio |
+| 28 | Arranque en tema claro | Sí | Sin cambio |
+| 29 | Registro con datos extra del técnico y NIF | Cambiar. Añadir el NIF. Los datos extra del técnico sí. Sin precio, radio y código postal no se pueden enseñar averías cercanas ni calcular precios | NIF hecho. Ver 12.1 |
+| 30 | Pestañas nuevas en Cuentas | Sí | Sin cambio |
+| 31 | Panel sin selector ni gráfico | Cambiar. Programar el selector de fechas y el gráfico por meses | Hecho. Ver 12.8 |
+| 32 | Sin Portainer | Sí | Sin cambio |
+| 33 | Empaquetado con `maven-shade` | Sí | Sin cambio |
+| 34 | Pantallas dejadas como P2 | Cambiar. Programar las pantallas que faltan | Hecho a medias. Ver 12.10 y la sección 14 |
+| 35 | Datos de demo que se saltan reglas | Cambiar. Poner fotos de ejemplo en las averías de la demo | Hecho. Ver 12.9 |
+| 36 | Transacciones con `TransaccionUtil` | Sí | Sin cambio |
 
 ## 10. Texto del v1 que hay que corregir en el v2
 
@@ -1039,3 +1038,227 @@ Matices. Un solo presupuesto aceptado por solicitud y la propiedad de la viviend
 | Entregable | Registro de IA | Entregable | Sin secretos |
 
 Los matices de RNF-07, RNF-14, RNF-15 y de los requisitos visuales están en la sección 7.
+
+## 12. Cambios programados tras las respuestas de Roberto
+
+Estos cambios se hicieron después de la lista de la sección 9. Todos están en el código y tienen commit. Ninguno se ha visto en la aplicación real. Sin push. La base de Docker ya creada necesita los scripts 01, 02 y 03 de `db/actualizaciones`.
+
+### 12.1 NIF en el registro
+- Qué dice el v1: el registro pide nombre, apellidos, correo y contraseña. El NIF o CIF solo aparece en el caso límite de duplicados de la sección 1.8, pero no es un campo de `usuarios`.
+- Qué hace la app: cliente y técnico escriben su NIF. Vale un DNI, un NIE o un CIF. La app comprueba la letra o el dígito de control. No se puede repetir. Se guarda sin espacios ni guiones y en mayúsculas.
+- Datos: columna `nif` en `usuarios` con restricción UNIQUE `uk_usuarios_nif`. Admite NULL para las cuentas antiguas. Script `db/actualizaciones/01_usuarios_nif.sql`.
+- Motivo: decisión de Roberto, respuesta 29.
+- Evidencia: `util/Validador.java` métodos `normalizarNif`, `esNifValido` y `exigirNif`, `models/Usuario.java`, `db/schema/01_schema.sql`.
+
+### 12.2 Verificación simulada al registrarse
+- Qué dice el v1: RF-33 habla de validar correo y teléfono. CU-01 no tiene ese paso.
+- Qué hace la app: antes de crear la cuenta se generan dos códigos de 6 cifras. Uno imita un correo y otro un SMS. Se enseñan en una ventana que imita el buzón. Sin los dos códigos correctos la cuenta no se crea. Cada código vale 10 minutos y hay 3 intentos.
+- El técnico escribe también su teléfono. Se guarda en la columna nueva `telefono` de `profesionales`. Script `02_profesionales_telefono.sql`.
+- Recuperar contraseña con un correo sin cuenta avisa de que no existe.
+- Sin cambio en la base para los códigos. Viven en memoria.
+- Motivo: decisión de Roberto, respuesta 8 y detalles del 30/11.
+- Evidencia: `services/VerificacionService.java`, `dto/CodigosVerificacionDTO.java`, `views/components/VentanaMensajesSimulados.java`, `views/auth/VistaRegistro.java`.
+
+### 12.3 Pago en dos partes
+- Qué dice el v1: RF-11 y CU-08 piden retener el pago hasta que el trabajo termine. La tabla `pagos` guarda bruto, comisión y neto. No hay adelanto.
+- Qué hace la app: el cliente paga al reservar y el importe queda retenido. Cuando el técnico pasa la obra de En camino a En proceso por primera vez se le envía un adelanto. El adelanto es la mitad del neto del técnico, redondeada hacia abajo al céntimo. La segunda parte es el neto menos el adelanto, así cuadra siempre.
+- La comisión sale en dos mitades. Con un neto de 90 son 45 y 45. La comisión de cada parte es la mitad de lo que gana el técnico en esa parte.
+- Si el cliente gana una reclamación, vuelve todo el importe y el técnico devuelve el adelanto. Si el técnico cancela a medias, también vuelve todo.
+- Sin pago retenido el técnico no puede marcar En proceso. Se avisa a los dos y el cliente tiene el botón Pagar ahora.
+- Datos: columnas `importe_adelanto` y `fecha_adelanto` en `pagos`. Script `03_pagos_adelanto.sql`.
+- Motivo: decisión de Roberto, respuesta 16 y detalles del 01/12. Mandar al técnico dinero para pagar los materiales.
+- Evidencia: `models/Pago.java`, `services/EstadoObraService.java:111-196`, `services/PagoService.java`, `services/CancelacionService.java:149-162`.
+- Visto en la revisión y sin cambiar. El aviso de falta de pago se repite en cada intento. La devolución del adelanto no tiene registro propio. La ficha no cuenta el pago automático a los 4 días.
+
+### 12.4 Pago automático a los 4 días
+- Qué dice el v1: no define este plazo. El plazo de 7 días lo puso la primera versión de la app.
+- Qué hace la app: una obra en FINALIZADO con el pago retenido pasa a PAGADO a los 4 días si el cliente no confirma ni reclama. El texto del aviso usa la constante.
+- Motivo: decisión de Roberto, respuesta 5. Le parecían demasiados 7 días.
+- Evidencia: `services/PagoService.java:66` constante `DIAS_LIBERACION_AUTOMATICA = 4`.
+
+### 12.5 Aviso de avería solo a técnicos de la zona
+- Qué dice el v1: CU-05 paso 10 avisa a los profesionales de esa categoría y zona.
+- Qué hace la app: el aviso de avería nueva llega a los técnicos acreditados en la categoría cuyo código postal base empieza por los mismos 3 dígitos que la vivienda. Un técnico sin código postal no recibe aviso. En el marketplace el filtro de zona usa también esos 3 dígitos.
+- No hay radio en km real. No hay coordenadas.
+- Motivo: decisión de Roberto, respuesta 3.
+- Evidencia: `services/SolicitudService.java:57` y `:249-310`, prueba `SolicitudAvisoZonaTest`.
+- Sin decidir. El título del aviso sigue siendo "Nueva avería en tu categoría". En la demo todos los códigos postales empiezan por 417 y no se ve el filtro.
+
+### 12.6 Matching con éxito real
+- Qué dice el v1: RF-20 y CU-18 hablan de tasa de éxito previo. No dicen cómo se calcula.
+- Qué hace la app: el éxito son los trabajos terminados bien entre todos los cerrados, y vale hasta 10 puntos. Cuentan como bien FINALIZADO y PAGADO. Restan una cancelación injustificada del técnico y una disputa que el técnico pierde. Una cancelación justificada no resta. Un técnico sin trabajos cerrados recibe 5 de 10.
+- Los otros pesos siguen. Cercanía hasta 40, valoración hasta 30 y disponibilidad hasta 20. La cercanía se decide por parecido del código postal. La distancia en km que se enseña es fija según el parecido y no es real.
+- Motivo: decisión de Roberto, respuesta 7.
+- Evidencia: `services/MatchingService.java:85-112`, `dto/TrabajoProfesionalDTO.java`, prueba `MatchingServiceTest`.
+
+### 12.7 Todas las categorías piden licencia
+- Qué dice el v1: `requiere_licencia` tiene valor por defecto verdadero y RN-01 habla de categorías con licencia. Una categoría sin licencia no necesita validación.
+- Qué hace la app: las 6 categorías iniciales piden licencia, también Albañilería y Pintura. Un técnico necesita acreditación validada en cualquier categoría para presupuestar.
+- Motivo: decisión de Roberto, respuesta 9.
+- Evidencia: `db/seeds/01_categorias.sql`.
+- Una base ya creada con Albañilería y Pintura sin licencia hay que actualizarla a mano. Queda por confirmar con Roberto si va en un script.
+
+### 12.8 Panel del administrador
+- Qué dice el v1: RF-26 pide métricas globales. La captura V-14 enseña un selector de fechas y un gráfico.
+- Qué hace la app: selector de 30 días y de 6 meses. Cada indicador muestra el porcentaje frente al periodo anterior. Hay un gráfico de facturación por meses. Los datos salen de una consulta por periodo.
+- Motivo: decisión de Roberto, respuesta 31.
+- Evidencia: `views/admin/PanelDashboard.java`, `views/admin/GraficoFacturacion.java`, `services/PeriodosDashboard.java`, `enums/PeriodoDashboard.java`, prueba `AnaliticaDashboardTest`.
+- Sin probar el SQL contra MySQL.
+
+### 12.9 Fotos de ejemplo en la demo
+- Qué dice el v1: no habla de datos de demo.
+- Qué hace la app: las averías de la demo llevan 2 fotos. Son dibujos que crea la propia app con el texto Foto de ejemplo. Así la demo cumple la regla de 2 fotos.
+- Motivo: decisión de Roberto, respuesta 35.
+- Evidencia: `util/DibujoFotoDemo.java`, `util/FotosDemo.java`, `util/DatosDemo.java`, pruebas `DibujoFotoDemoTest` y `FotosDemoTest`.
+
+### 12.10 Pantalla de Categorías del administrador
+- Qué dice el v1: CU-22 y RF-29 piden dar de alta, baja y modificar categorías y sus comisiones.
+- Qué hace la app: opción Categorías en el menú del administrador con tabla y formulario. Usa `listar`, `crear`, `actualizar` y `eliminar` del servicio.
+- Motivo: decisión de Roberto, respuesta 34. Programar las pantallas que faltan.
+- Evidencia: `views/admin/PanelCategorias.java`, `views/admin/PanelesAdmin.java:17`, `services/CategoriaService.java`, prueba `CategoriaServiceTest`.
+- Quedan sin pantalla las cuatro de la sección 14.
+
+### 12.11 Mínimo 2 fotos JPG o PNG
+- Qué dice el v1: CU-05 y RF-05 hablan de imágenes adjuntas sin mínimo. El límite es 10 MB y formato JPG, PNG o PDF.
+- Qué hace la app: hacen falta al menos 2 fotos JPG o PNG. El PDF se puede adjuntar pero no cuenta como foto. La regla está en el servicio y la vista solo avisa.
+- Motivo: decisión de Roberto del 16/11. Ver respuesta 2.
+- Evidencia: `services/SolicitudService.java:58` y `:278-283`, `util/FileManager.java`, prueba `FotosSolicitudTest`.
+
+## 13. Diferencias frente al v1
+
+Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db` o en `pom.xml`. Donde no consta el motivo pone motivo por confirmar con Roberto.
+
+### 13.1 Requisitos funcionales y no funcionales
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| RF-05 y CU-05 no exigen fotos | Mínimo 2 fotos JPG o PNG. El PDF no cuenta | Decisión de Roberto. Ver 12.11 |
+| RF-11 y CU-08 retienen el pago hasta el final | El pago se retiene y el técnico recibe un adelanto del 50 % al empezar | Decisión de Roberto. Ver 12.3 |
+| RF-17 acaba en COBRADO | Acaba en PAGADO | Contradicción del v1. El CU-16 y la base ya decían PAGADO |
+| RF-17 empieza en ACEPTADO | Empieza en CITA_CONFIRMADA | Contradicción del v1. Ver sección 6.1 |
+| RF-12 y RF-13 hablan de radio en km | El radio se guarda pero no filtra. Filtra el código postal por 3 dígitos | No hay coordenadas. Ver 12.5 |
+| RF-20 cita la tasa de éxito sin fórmula | Éxito real entre trabajos cerrados. Sin historial 5 de 10 | Decisión de Roberto. Ver 12.6 |
+| RF-20 usa la IA para recomendar | El matching se calcula en local con una fórmula | Respuesta 6 de Roberto. En el futuro la IA podrá sugerir |
+| RF-30 habla de correo y SMS | Solo avisos dentro de la app y un buzón simulado | Sin servidor de correo real. Fuera de alcance práctico |
+| RF-33 recuperación con correo real | Código en ventana simulada. Registro con dos códigos simulados | Respuesta 8. Ver 12.2 |
+| RN-01 con categorías con y sin licencia | Todas las categorías piden licencia | Decisión de Roberto. Ver 12.7 |
+| RF-26 métricas globales | Selector de 30 días y 6 meses, porcentaje y gráfico mensual | Decisión de Roberto. Ver 12.8 |
+| RF-27 guarda la tasa de aceptación | La columna existe pero siempre vale verdadero | Sin programar. Ver sección 14 |
+| RF-03 perfil para todos | Perfil del técnico sí. Cliente y administrador no | Falta la pantalla. Ver sección 14 |
+| RF-10 y RF-18 reprogramar | Solo se puede cancelar | Falta la pantalla. Ver sección 14 |
+| RF-31 mensajería | Sin pantalla | Falta la pantalla. Ver sección 14 |
+| RF-29 categorías | Pantalla de Categorías hecha | Ver 12.10 |
+| RNF-01 BCrypt o Argon2 | BCrypt con la librería `bcrypt` | Elección entre las dos opciones del v1 |
+| RNF-09 cobertura del 80 % | Hay pruebas JUnit 5 en servicios pero la cobertura no se mide | Falta JaCoCo. Motivo por confirmar con Roberto |
+| RNF-15 copias de seguridad | Scripts a mano. No se lanzan solos | Motivo por confirmar con Roberto |
+| RNF-08 y RNF-09 aparecen dos veces con distinto texto | Se tratan como cuatro requisitos | Numeración repetida del v1 |
+
+### 13.2 Casos de uso y especificaciones
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| CU-01 sin verificación | Dos códigos simulados antes de crear la cuenta. NIF obligatorio. Teléfono del técnico | Decisiones de Roberto. Ver 12.1 y 12.2 |
+| CU-03 envía un token por correo | El código sale en una ventana que imita el correo | Sin correo real. Ver 12.2 |
+| CU-05 paso 10 avisa a la categoría y zona | Avisa a los técnicos de la categoría con los 3 primeros dígitos del código postal | Decisión de Roberto. Ver 12.5 |
+| CU-05 E-02 solo título y descripción obligatorios y 10 MB | Además 2 fotos JPG o PNG | Decisión de Roberto. Ver 12.11 |
+| CU-07 reserva y acepta el presupuesto | Además registra el pago retenido en la reserva y hay botón Pagar ahora si falla | Cambio ligado al pago en dos partes. Ver 12.3 |
+| CU-14 precondición con solicitud en la zona del técnico | Al emitir presupuesto no se comprueba la zona | Sin programar. Ver sección 14 |
+| CU-16 camino feliz con PENDIENTE_REPUESTO | Igual. Sin pago retenido no se puede pasar a En proceso. El adelanto se envía en ese paso | Ver 12.3 |
+| CU-16 paso 4 guarda la ubicación geográfica si aplica | No se guarda ubicación | GPS fuera de alcance del v1. Motivo por confirmar con Roberto |
+| CU-21 E-01 permite pedir reenvío del documento | Solo se aprueba o se rechaza con motivo | Motivo por confirmar con Roberto |
+| CU-22 gestionar categorías | Pantalla hecha | Ver 12.10 |
+| CU-23 FA-02 BLOQUEADO_DEFINITIVO | Estado BLOQUEADO | Contradicción del v1 con la base |
+| CU-11 reprogramar o cancelar con RN-07 | Cancelar con RN-07. Reprogramar sin pantalla | Ver sección 14 |
+| CU-24 disputas | Hay pestaña de Disputas en Cuentas. Si no hay pago registrado y gana el técnico la obra queda PAGADO sin dinero | Ver sección 14 |
+| CU-18 usa RN-11 | Se implementa con la fórmula de 12.6. RN-11 no está definida en el v1 | Contradicción del v1 |
+| RN-05 a RN-11 sin definir | RN-05 y RN-07 se programaron. De las demás el v1 no da texto | Contradicción del v1 |
+
+### 13.3 Casos límite de la sección 1.8
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| Validar con `StringUtils.isBlank` | Clase propia `Validador` | Respuesta 17. No se añadió una librería |
+| Duplicados por correo o NIF | Correo único y NIF único con restricciones UNIQUE y `DuplicateKeyException` | Ver 12.1 |
+| Registro duplicado sugiere recuperar contraseña | El error sale en el campo. El enlace no está junto al error | Motivo por confirmar con Roberto |
+| Adjuntos con firma MIME | `FileManager` comprueba extensión y tamaño | Motivo por confirmar con Roberto |
+| Fallo de IA a los 5 segundos con modo manual | Igual. Hay un simulador con `ai.provider=mock` | El simulador sirve para la demo sin clave |
+| Pérdida de conexión con pantalla de reintento | Rollback y aviso. No hay pantalla de reintento propia | Motivo por confirmar con Roberto |
+| Transacciones con rollback | `TransaccionUtil` hace el rollback | Respuesta 36 |
+
+### 13.4 Modelo de datos y DDL
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| 12 tablas | 18 tablas. Se añaden `adjuntos_solicitud`, `cancelaciones`, `notificaciones`, `mensajes`, `tokens_recuperacion` y `auditoria_admin` | Faltaban para RF-30, RF-31, RF-33, RN-04 y las fotos |
+| `usuarios` sin NIF | Columna `nif` UNIQUE | Ver 12.1 |
+| `profesionales` sin teléfono | Columna `telefono` | Ver 12.2 |
+| `pagos` sin adelanto | `importe_adelanto`, `fecha_adelanto` e `importe_reembolsado` | Ver 12.3 y RN-07 |
+| `comision_plataforma` descrita como porcentaje | Importe en euros | Contradicción del v1 |
+| Índices y columnas del v1 | Índices nuevos y columna `fecha_actualizacion` | Respuestas 18, 19 y 20 |
+| Diagrama ER en blanco | Sigue sin hacerse | Ver fallos graves |
+| Sin scripts de actualización | Tres scripts en `db/actualizaciones` | Para no borrar el volumen de Docker |
+
+### 13.5 Arquitectura
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| Capas views, controllers, services, repository, models | Igual. Más dto, enums, util, security, config y exceptions | Sin diferencia de fondo |
+| `PresupuestoController` y `AgendaController` | `AdminController`, `AuthController`, `ClienteController`, `GeneralController` y `ProfesionalController` | Respuesta 21 |
+| Pool de conexiones `DataSource` | `DriverManager` con una conexión por operación | Más simple y suficiente. HikariCP descartada |
+| `AIServiceClient` recomienda profesionales | El matching es `MatchingService` en local. El cliente de IA hace triaje, redacción y ServiBot | Respuesta 6 |
+| Docker y Portainer | Solo Docker con MySQL en el puerto 3307 | Respuesta 32 |
+
+### 13.6 Clases
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| `Usuario.validarPassword` | No existe en el modelo | Respuesta 22 |
+| `Profesional` con `estaActivo` y `actualizarPuntuacionMedia` | Existen. Nadie los llama | Respuesta 23 |
+| `PresupuestoService.emitirPresupuesto` recibe `Presupuesto` | Recibe `PresupuestoDTO` | Respuesta 24 |
+| `PenalizacionService` con 2 DAO | Más dependencias. Avisa y apunta el motivo | Respuesta 25 |
+| DAO `guardar` y `obtenerPorId` | `insertar` y `buscarPorId` | Respuesta 26 |
+| `double` en `Profesional` y `Presupuesto` | `BigDecimal` | Precisión con dinero |
+| Sin clases de pago ni cancelación | `PagoService`, `CancelacionService`, `DisputaService`, `EstadoObraService` y otras | Necesarias para RF-11, RN-07 y RF-17 |
+
+### 13.7 Interfaz
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| V-02 Registro con los campos del wireframe | Más NIF, teléfono del técnico y verificación | Ver 12.1 y 12.2 |
+| V-14 con selector y gráfico | Hecho | Ver 12.8 |
+| V-13 Cuentas | Pestañas nuevas de Registro y Disputas | Respuesta 30 |
+| V-11 con nombre, dirección y Llamar cliente | Se enseñan datos de contacto del cliente | Ver sección 5.12 |
+| Tema Dark Slate | Arranca en tema claro y se puede cambiar | Respuesta 28 |
+| Cliente con Mi perfil | Falta la pantalla | Ver sección 14 |
+
+### 13.8 Tecnologías
+
+| Qué dice el v1 | Qué hace la app | Por qué |
+|---|---|---|
+| Java 17, Swing, FlatLaf, MySQL 8, JDBC, JUnit 5, Gson | Igual | Sin diferencia |
+| Sin sistema de build | Maven | El enunciado pide un build |
+| Sin librería de hash | BCrypt con `bcrypt` | RNF-01 |
+| Sin librería de PDF | OpenPDF | Exportar el libro y la factura |
+| Sin empaquetado | `maven-shade` | Respuesta 33 |
+| Docker y Portainer | Solo Docker | Respuesta 32 |
+
+## 14. Pendiente, no programado
+
+Los servicios y los controladores de estas cuatro cosas ya existen y funcionan. Falta solo la pantalla. Roberto pidió programar las pantallas que faltan en la respuesta 34. Motivo de que sigan sin hacer: por confirmar con Roberto.
+
+| Pendiente | Requisito | Qué existe | Qué falta |
+|---|---|---|---|
+| Mensajería entre cliente y técnico | RF-31 | `MensajeriaService`, `MensajeDAO`, tabla `mensajes` y `GeneralController.enviar` y `listarConversacion` | Pantalla de chat en la ficha y en Mis obras |
+| Cambiar la fecha de una cita | RF-10, RF-18 y CU-11 | `reprogramar` en `ClienteController` y en `ProfesionalController` | Botón Cambiar fecha que reutilice el calendario de la reserva |
+| Cambiar la contraseña | RF-03 | `AuthController.cambiarPassword` | Opción en el menú lateral |
+| Perfil del cliente | RF-03 | `GeneralController.actualizarPerfil` | Pantalla Mi perfil |
+
+Otros fallos conocidos sin arreglar.
+- Una disputa sin pago registrado resuelta a favor del técnico deja la obra en PAGADO sin dinero. Está en `PagoService.resolverDisputa`.
+- Al emitir un presupuesto no se comprueba la zona del técnico. CU-14.
+- La aceptación de la IA no se guarda. `aceptado_por_usuario` siempre vale verdadero.
+- Las pantallas del registro con verificación, del pago en dos partes y del panel con gráfico no se han visto en la aplicación real.
+- El SQL del panel no se ha probado en MySQL.
+- A 1000 píxeles el panel azul del registro corta el final del lema.
+- La base de Docker ya creada necesita los scripts 01, 02 y 03. Los datos de Albañilería y Pintura también.
+- No hay diagrama entidad relación ni medida de cobertura.
