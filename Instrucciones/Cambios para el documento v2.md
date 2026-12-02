@@ -41,7 +41,7 @@ El orden es un criterio de esta revisión. El v1 no lo fija.
 9. El README describe clases y pantallas que no existen.
 10. El cliente y el administrador no pueden editar su perfil. Nadie puede cambiar su contraseña con la sesión abierta. RF-03. Ver sección 14.
 11. No se guarda la hora de cada cambio de estado de la obra. CU-16.
-12. La zona del profesional ya se aplica al aviso de avería nueva. Ver 12.5. Sigue sin comprobarse al emitir un presupuesto. CU-14. Ver sección 14.
+12. La zona del profesional ya se aplica al aviso de avería nueva. Ver 12.5. También se comprueba al emitir un presupuesto. CU-14. Ver 12.12.
 13. El NIF ya existe en el registro. Ver 12.1.
 
 ### Diferencias entre informes
@@ -169,7 +169,7 @@ También afecta al objetivo específico 5 y a la fila de JUnit de la sección 1.
 - Estado: parcial. Mejoró en la última ronda.
 - Pide: avisar a los técnicos de la categoría y de la zona. Presupuestar solo averías de la zona. Filtrar el marketplace por la zona.
 - Hecho: el aviso de avería nueva solo llega a técnicos de la zona. Compara los 3 primeros dígitos del código postal, como el marketplace. Un técnico sin código postal base recibe el aviso. Ver 12.5.
-- Falta: al emitir un presupuesto no se comprueba la zona. El servicio admite también solicitudes ya presupuestadas. El radio en km no filtra. En el marketplace solo se envía el código postal a la consulta. Categoría y urgencia se filtran en memoria.
+- Falta: el servicio admite también solicitudes ya presupuestadas. El radio en km no filtra. En el marketplace solo se envía el código postal a la consulta. Categoría y urgencia se filtran en memoria.
 - Tamaño: pequeño para aplicar el código postal al presupuestar. Grande para un radio real sin coordenadas.
 - Evidencia: `services/SolicitudService.java:249-310`, `services/PresupuestoService.java:246-251`, `views/profesional/PanelMarketplace.java:199` y `:335`, `docs/entrega-v2/CAMBIOS_V2.md:48` y `:82`.
 
@@ -1111,6 +1111,12 @@ Estos cambios se hicieron después de la lista de la sección 9. Todos están en
 - Motivo: decisión de Roberto, respuesta 35.
 - Evidencia: `util/DibujoFotoDemo.java`, `util/FotosDemo.java`, `util/DatosDemo.java`, pruebas `DibujoFotoDemoTest` y `FotosDemoTest`.
 
+### 12.12 Disputa sin pago y zona al emitir presupuesto
+- Qué dice el v1: CU-24 reembolsa al cliente o libera el pago al técnico. CU-14 pide una avería en la zona del técnico.
+- Qué hace la app: si el cliente no registró ningún pago, la disputa solo se resuelve cancelando la obra sin reembolso. Dar la razón al técnico lanza `ValidationException`. La pantalla desactiva Liberar pago y la auditoría guarda `DISPUTA_CANCELACION_SIN_PAGO`. Al emitir un presupuesto el servicio comprueba la zona con los 3 primeros dígitos. El botón Ofertar se desactiva si la avería está fuera de zona.
+- Motivo: sin pago no hay dinero que liberar y la obra no puede quedar en PAGADO. La zona ya filtraba el marketplace y el aviso, y faltaba al presupuestar.
+- Evidencia: `services/PagoService.java`, `services/PresupuestoService.java`, `services/SolicitudService.java`, `views/admin/PanelDisputas.java`, `views/profesional/PanelMarketplace.java`, pruebas `PagoServiceTest`, `PresupuestoServiceTest` y `SolicitudAvisoZonaTest`.
+
 ### 12.10 Pantalla de Categorías del administrador
 - Qué dice el v1: CU-22 y RF-29 piden dar de alta, baja y modificar categorías y sus comisiones.
 - Qué hace la app: opción Categorías en el menú del administrador con tabla y formulario. Usa `listar`, `crear`, `actualizar` y `eliminar` del servicio.
@@ -1162,14 +1168,14 @@ Una tabla por apartado del v1. Cada fila se comprobó en `src/main/java`, en `db
 | CU-05 paso 10 avisa a la categoría y zona | Avisa a los técnicos de la categoría con los 3 primeros dígitos del código postal | Decisión de Roberto. Ver 12.5 |
 | CU-05 E-02 solo título y descripción obligatorios y 10 MB | Además 2 fotos JPG o PNG | Decisión de Roberto. Ver 12.11 |
 | CU-07 reserva y acepta el presupuesto | Además registra el pago retenido en la reserva y hay botón Pagar ahora si falla | Cambio ligado al pago en dos partes. Ver 12.3 |
-| CU-14 precondición con solicitud en la zona del técnico | Al emitir presupuesto no se comprueba la zona | Sin programar. Ver sección 14 |
+| CU-14 precondición con solicitud en la zona del técnico | Al emitir presupuesto se comprueba la zona con los 3 primeros dígitos | Se cumple la precondición del v1. Ver 12.12 |
 | CU-16 camino feliz con PENDIENTE_REPUESTO | Igual. Sin pago retenido no se puede pasar a En proceso. El adelanto se envía en ese paso | Ver 12.3 |
 | CU-16 paso 4 guarda la ubicación geográfica si aplica | No se guarda ubicación | GPS fuera de alcance del v1. Motivo por confirmar con Roberto |
 | CU-21 E-01 permite pedir reenvío del documento | Solo se aprueba o se rechaza con motivo | Motivo por confirmar con Roberto |
 | CU-22 gestionar categorías | Pantalla hecha | Ver 12.10 |
 | CU-23 FA-02 BLOQUEADO_DEFINITIVO | Estado BLOQUEADO | Contradicción del v1 con la base |
 | CU-11 reprogramar o cancelar con RN-07 | Cancelar con RN-07. Reprogramar sin pantalla | Ver sección 14 |
-| CU-24 disputas | Hay pestaña de Disputas en Cuentas. Si no hay pago registrado y gana el técnico la obra queda PAGADO sin dinero | Ver sección 14 |
+| CU-24 disputas | Hay pestaña de Disputas en Cuentas. Si no hay pago registrado solo se puede cancelar la obra sin reembolso | Ver 12.12 |
 | CU-18 usa RN-11 | Se implementa con la fórmula de 12.6. RN-11 no está definida en el v1 | Contradicción del v1 |
 | RN-05 a RN-11 sin definir | RN-05 y RN-07 se programaron. De las demás el v1 no da texto | Contradicción del v1 |
 
@@ -1254,8 +1260,6 @@ Los servicios y los controladores de estas cuatro cosas ya existen y funcionan. 
 | Perfil del cliente | RF-03 | `GeneralController.actualizarPerfil` | Pantalla Mi perfil |
 
 Otros fallos conocidos sin arreglar.
-- Una disputa sin pago registrado resuelta a favor del técnico deja la obra en PAGADO sin dinero. Está en `PagoService.resolverDisputa`.
-- Al emitir un presupuesto no se comprueba la zona del técnico. CU-14.
 - La aceptación de la IA no se guarda. `aceptado_por_usuario` siempre vale verdadero.
 - Las pantallas del registro con verificación, del pago en dos partes y del panel con gráfico no se han visto en la aplicación real.
 - El SQL del panel no se ha probado en MySQL.
