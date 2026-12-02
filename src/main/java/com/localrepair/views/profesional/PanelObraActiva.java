@@ -4,6 +4,7 @@ import com.localrepair.dto.ContactoObraDTO;
 import com.localrepair.views.components.GaleriaFotos;
 import com.localrepair.views.components.Scroll;
 import com.localrepair.views.components.TextosEnum;
+import com.localrepair.controllers.GeneralController;
 import com.localrepair.controllers.ProfesionalController;
 import com.localrepair.controllers.Resultado;
 import com.localrepair.enums.EstadoPresupuesto;
@@ -17,6 +18,7 @@ import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.PanelNavegable;
 import com.localrepair.views.components.DialogoCambiarFecha;
+import com.localrepair.views.components.DialogoMensajes;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.Iconos;
@@ -73,6 +75,7 @@ public class PanelObraActiva extends PanelNavegable {
     }
 
     private final ProfesionalController controlador;
+    private final GeneralController general;
     private final Navegador navegador;
 
     private final DefaultListModel<SolicitudAveria> modeloObras = new DefaultListModel<>();
@@ -88,6 +91,7 @@ public class PanelObraActiva extends PanelNavegable {
     private final JButton btnAvanzar = AyudaVista.boton("Avanzar", true);
     private final JButton btnCancelar = AyudaVista.boton("Cancelar obra", false);
     private final JButton btnCambiarFecha = AyudaVista.boton("Cambiar fecha", false);
+    private final JButton btnMensajes = AyudaVista.boton("Mensajes", false);
     private final JButton btnAgenda = AyudaVista.boton("Agenda", false);
     private final Etiqueta lblSinAccion = Etiqueta.tenue("");
     private final Etiqueta valCategoria = new Etiqueta("-", Etiqueta.Estilo.NEGRITA);
@@ -116,6 +120,7 @@ public class PanelObraActiva extends PanelNavegable {
 
     public PanelObraActiva(ContextoApp contexto, Navegador navegador) {
         this.controlador = contexto.profesional();
+        this.general = contexto.general();
         this.navegador = navegador;
         this.fotos = new GaleriaFotos(controlador::fotosDe);
         setLayout(new BorderLayout(16, 0));
@@ -217,6 +222,7 @@ public class PanelObraActiva extends PanelNavegable {
         pie.add(textos, BorderLayout.CENTER);
         JPanel botones = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         botones.setOpaque(false);
+        botones.add(btnMensajes);
         botones.add(btnCambiarFecha);
         botones.add(btnCancelar);
         botones.add(btnPausar);
@@ -227,6 +233,8 @@ public class PanelObraActiva extends PanelNavegable {
         btnAvanzar.addActionListener(e -> cambiarEstado(destinoAvance));
         btnCancelar.addActionListener(e -> cancelarObra());
         btnCambiarFecha.addActionListener(e -> cambiarFecha());
+        btnMensajes.addActionListener(e -> abrirMensajes());
+        btnMensajes.setToolTipText("Escribe al cliente de esta obra");
         return t;
     }
 
@@ -512,6 +520,8 @@ public class PanelObraActiva extends PanelNavegable {
         btnAvanzar.setVisible(false);
         btnPausar.setVisible(false);
         btnCancelar.setVisible(CANCELABLES.contains(estado));
+        // Toda obra de esta lista tiene un presupuesto aceptado del técnico, que es lo que pide el servicio.
+        btnMensajes.setVisible(actual != null);
         btnCambiarFecha.setVisible(estado == EstadoSolicitud.CITA_CONFIRMADA && actual != null
             && citas.containsKey(actual.getIdSolicitud()));
         btnCambiarFecha.setToolTipText("Propón otro día u hora. Solo con más de 24 horas de antelación");
@@ -549,6 +559,20 @@ public class PanelObraActiva extends PanelNavegable {
     }
 
     // ---- Acciones ----
+
+    private void abrirMensajes() {
+        if (actual == null) {
+            return;
+        }
+        int idSolicitud = actual.getIdSolicitud();
+        int idCliente = actual.getIdCliente();
+        String nombre = valCliente.getText() == null || valCliente.getText().isBlank()
+            || "-".equals(valCliente.getText()) ? "Cliente" : valCliente.getText();
+        DialogoMensajes.abrir(this, "Mensajes con " + nombre + " · " + actual.getTitulo(), idCliente, nombre,
+            () -> general.listarConversacion(idSolicitud, idCliente),
+            texto -> general.enviar(idSolicitud, idCliente, texto),
+            () -> general.marcarLeidos(idSolicitud));
+    }
 
     private void cambiarEstado(EstadoSolicitud nuevo) {
         if (actual == null || nuevo == null) {

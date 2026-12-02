@@ -10,6 +10,7 @@ import com.localrepair.views.ContextoApp;
 import com.localrepair.views.Navegador;
 import com.localrepair.views.components.Botones;
 import com.localrepair.views.components.DialogoCambiarFecha;
+import com.localrepair.views.components.DialogoMensajes;
 import com.localrepair.views.components.Dialogos;
 import com.localrepair.views.components.Etiqueta;
 import com.localrepair.views.components.InsigniaEstado;
@@ -21,6 +22,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -50,6 +52,8 @@ public class PanelMisSolicitudes extends PanelPagina {
     private final JButton btnValorar = new JButton("Valorar");
     private final JButton btnPagar = new JButton("Pagar ahora");
     private final JButton btnCambiarFecha = new JButton("Cambiar fecha");
+    private final JButton btnMensajes = new JButton("Mensajes");
+    private boolean cargandoMensajes;
     private Set<Integer> valoradas = Set.of();
     // Lo decide PagoService: solicitudes con cita y presupuesto aceptado sin pago. Clave: id de la solicitud.
     private Map<Integer, Presupuesto> pendientesDePago = Map.of();
@@ -83,7 +87,7 @@ public class PanelMisSolicitudes extends PanelPagina {
 
         Botones.primario(btnComparar);
         Botones.primario(btnPagar);
-        for (JButton b : List.of(btnDetalle, btnCambiarFecha, btnConformidad, btnValorar, btnDisputa,
+        for (JButton b : List.of(btnDetalle, btnMensajes, btnCambiarFecha, btnConformidad, btnValorar, btnDisputa,
             btnCancelar)) {
             Botones.secundario(b);
         }
@@ -92,6 +96,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         btnDetalle.addActionListener(e -> verDetalle());
         btnCancelar.addActionListener(e -> cancelar());
         btnCambiarFecha.addActionListener(e -> cambiarFecha());
+        btnMensajes.addActionListener(e -> abrirMensajes());
         btnDisputa.addActionListener(e -> abrirDisputa());
         btnConformidad.addActionListener(e -> confirmarConformidad());
         btnValorar.addActionListener(e -> valorar());
@@ -100,6 +105,7 @@ public class PanelMisSolicitudes extends PanelPagina {
         botones.add(btnComparar);
         botones.add(btnPagar);
         botones.add(btnDetalle);
+        botones.add(btnMensajes);
         botones.add(btnCambiarFecha);
         botones.add(btnConformidad);
         botones.add(btnValorar);
@@ -163,6 +169,11 @@ public class PanelMisSolicitudes extends PanelPagina {
         btnComparar.setEnabled(s != null && e != EstadoSolicitud.CANCELADO_CLIENTE);
         btnPagar.setEnabled(s != null && pendientesDePago.containsKey(s.getIdSolicitud()));
         btnDetalle.setEnabled(s != null);
+        // El servicio solo deja hablar con un técnico que haya enviado presupuesto.
+        boolean hayTecnicos = s != null && tabla.filaSeleccionada()[5] instanceof Number n && n.intValue() > 0;
+        btnMensajes.setEnabled(hayTecnicos && !cargandoMensajes);
+        btnMensajes.setToolTipText(hayTecnicos ? "Escribe a un técnico que te ha enviado presupuesto"
+            : "Disponible cuando un técnico te envía un presupuesto");
         btnCancelar.setEnabled(e != null && CANCELABLES.contains(e));
         btnDisputa.setEnabled(e != null && DISPUTABLES.contains(e));
         btnCambiarFecha.setEnabled(e == EstadoSolicitud.CITA_CONFIRMADA);
@@ -180,6 +191,49 @@ public class PanelMisSolicitudes extends PanelPagina {
         if (s != null) {
             DialogoFichaSolicitud.abrir(this, ctx.cliente(), s.getIdSolicitud());
         }
+    }
+
+    // Busca los técnicos con presupuesto. Si hay varios, se elige con quién hablar.
+    private void abrirMensajes() {
+        SolicitudAveria s = seleccionada();
+        if (s == null) {
+            return;
+        }
+        cargandoMensajes = true;
+        actualizarBotones();
+        TareaAsync.ejecutar(this, "Buscando técnicos...", () -> ctx.cliente().compararPresupuestos(s.getIdSolicitud()),
+            r -> {
+                cargandoMensajes = false;
+                actualizarBotones();
+                if (r.esFallo()) {
+                    Dialogos.error(this, r.mensaje());
+                    return;
+                }
+                Map<Integer, String> tecnicos = new LinkedHashMap<>();
+                for (var p : r.valor()) {
+                    tecnicos.putIfAbsent(p.presupuesto().getIdProfesional(), p.nombreProfesional());
+                }
+                if (tecnicos.isEmpty()) {
+                    Dialogos.aviso(this, "Todavía no hay técnicos con presupuesto en esta solicitud.");
+                    return;
+                }
+                List<Integer> ids = new ArrayList<>(tecnicos.keySet());
+                int pos = ids.size() == 1 ? 0 : elegirTecnico(tecnicos);
+                if (pos >= 0) {
+                    int idTecnico = ids.get(pos);
+                    String nombre = tecnicos.get(idTecnico);
+                    DialogoMensajes.abrir(this, "Mensajes con " + nombre + " · " + s.getTitulo(), idTecnico, nombre,
+                        () -> ctx.general().listarConversacion(s.getIdSolicitud(), idTecnico),
+                        texto -> ctx.general().enviar(s.getIdSolicitud(), idTecnico, texto),
+                        () -> ctx.general().marcarLeidos(s.getIdSolicitud()));
+                }
+            });
+    }
+
+    // Devuelve la posicion elegida (el mapa conserva el orden) o -1 si se cancela.
+    private int elegirTecnico(Map<Integer, String> tecnicos) {
+        String[] nombres = tecnicos.values().toArray(new String[0]);
+        return Dialogos.elegir(this, "Mensajes", "¿Con qué técnico quieres hablar?", nombres);
     }
 
     // Reintento del pago si falló al reservar la cita. PagoService vuelve a comprobarlo todo y evita el pago doble.

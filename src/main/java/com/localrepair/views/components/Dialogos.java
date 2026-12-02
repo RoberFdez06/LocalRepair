@@ -2,6 +2,7 @@ package com.localrepair.views.components;
 
 import java.awt.Component;
 import javax.swing.Icon;
+import javax.swing.JComboBox;
 import javax.swing.JOptionPane;
 
 /** Dialogos estandar en espanol: exito, error, aviso y confirmacion. */
@@ -40,6 +41,15 @@ public final class Dialogos {
         Object r = JOptionPane.showInputDialog(padre, mensaje, titulo, JOptionPane.PLAIN_MESSAGE,
             Iconos.pregunta(32, Tema::azul), null, null);
         return r == null ? null : r.toString();
+    }
+
+    /** Pide elegir una opcion de una lista. Devuelve su posicion o -1 si se cancela. */
+    public static int elegir(Component padre, String titulo, String mensaje, String[] opciones) {
+        JComboBox<String> combo = new JComboBox<>(opciones);
+        Object[] contenido = {mensaje, combo};
+        int r = JOptionPane.showOptionDialog(padre, contenido, titulo, JOptionPane.DEFAULT_OPTION,
+            JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::azul), OPCIONES_CONFIRMAR, OPCIONES_CONFIRMAR[0]);
+        return r == 0 ? combo.getSelectedIndex() : -1;
     }
 
     private static void mostrar(Component padre, String titulo, String mensaje, Icon icono) {
