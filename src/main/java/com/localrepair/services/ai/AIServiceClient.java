@@ -41,17 +41,25 @@ public class AIServiceClient implements AsistenteIA {
 
     @Override
     public TriajeResultadoDTO triarAveria(String descripcion) {
-        String cuerpo = enviar("/triaje", "texto", descripcion);
+        return parsearTriaje(enviar("/triaje", "texto", descripcion));
+    }
+
+    // Comprueba cada campo antes de leerlo: una respuesta incompleta de la IA no debe acabar en un
+    // NullPointerException capturado a ciegas, sino en un error claro que deja seguir en modo manual.
+    static TriajeResultadoDTO parsearTriaje(String cuerpo) {
         try {
             JsonObject json = GSON.fromJson(cuerpo, JsonObject.class);
+            if (json == null || !json.has("categoria") || !json.has("urgencia") || !json.has("repuestos")
+                || !json.get("repuestos").isJsonArray()) {
+                throw new AIServiceUnavailableException("La respuesta de la IA no tiene el formato esperado.");
+            }
             NivelUrgencia urgencia = NivelUrgencia.valueOf(json.get("urgencia").getAsString());
             List<String> repuestos = new java.util.ArrayList<>();
             for (JsonElement e : json.getAsJsonArray("repuestos")) {
                 repuestos.add(e.getAsString());
             }
-            return new TriajeResultadoDTO(json.get("categoria").getAsString(), urgencia,
-                repuestos, true);
-        } catch (JsonParseException | IllegalArgumentException | NullPointerException e) {
+            return new TriajeResultadoDTO(json.get("categoria").getAsString(), urgencia, repuestos, true);
+        } catch (JsonParseException | IllegalArgumentException | IllegalStateException | UnsupportedOperationException e) {
             throw new AIServiceUnavailableException("La respuesta de la IA no tiene el formato esperado.", e);
         }
     }
