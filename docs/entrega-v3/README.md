@@ -9,6 +9,7 @@ Este directorio recoge lo que pide el Proyecto III. Cada fichero responde a un b
 | `03_informe_calidad_depuracion.md` | 3 | Error corregido paso a paso, prueba de mutación y análisis estático |
 | `04_informe_auditoria_seguridad.md` | 4 | Auditoría con evidencias, falsos positivos y correcciones |
 | `05_registro_uso_ia.md` | 4 (registro) | Intervenciones de la IA en esta entrega |
+| `06_pruebas_ejecutadas.md` | 2 (capturas) | Pruebas pasadas y las más importantes para la seguridad |
 | `img/` | | Capturas del informe JaCoCo |
 
 ## Cómo ejecutar todo
