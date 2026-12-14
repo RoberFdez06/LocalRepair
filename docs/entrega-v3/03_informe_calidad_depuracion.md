@@ -49,7 +49,7 @@ Para comprobar que las pruebas detectan el error, se volvió a poner `aceptadoPo
 
 ## B. Análisis estático con SpotBugs
 
-Se usó SpotBugs 4.8.6.6 con esfuerzo máximo y umbral medio, desde Maven. SonarCloud queda pendiente (ver `README.md`).
+Se usó SpotBugs 4.8.6.6 con esfuerzo máximo y umbral medio, desde Maven. SonarCloud se describe en la sección C.
 
 | Resultado | Cantidad |
 |---|---|
@@ -84,3 +84,57 @@ SpotBugs avisa en `FileManager.guardar` (línea 23), `validar` (43) y `esFoto` (
 ### Otros del mismo tipo
 
 `RecuperacionService:122`, `SolicitudService:122`, `FotosDemo:129` y `:131`, `PanelLibroTecnico:134` y `PanelNuevaSolicitud:634` son el mismo patrón: `getParent()` o `getFileName()` de rutas que vienen del sistema de ficheros y no pueden ser la raíz.
+
+
+## C. Análisis estático con SonarCloud
+
+Proyecto `RoberFdez06_LocalRepair` en SonarCloud, analizado con `sonar-maven-plugin` 4.0.0.4121 tras `mvn clean verify`. Lee el informe de JaCoCo.
+
+| Medida | Valor |
+|---|---|
+| Líneas de código | 26 337 |
+| Cobertura (JaCoCo) | 20,2 % |
+| Bugs | 6 |
+| Vulnerabilidades | 1 |
+| Puntos calientes de seguridad | 0 |
+| Code smells | 6 |
+| Duplicación | 0,9 % |
+
+Hallazgos por regla: `java:S8700` (5, bug), `java:S1845` (6, smell), `java:S5998` (1, bug), `java:S5443` (1, vulnerabilidad).
+
+### Hallazgo 1: `java:S5998`, regex con riesgo de desbordar la pila (corregido)
+
+- Fichero: `Validador.java:14`, patrón `EMAIL`.
+- Motivo: el grupo repetido `(\.[\w-]+)*` es un grupo con captura dentro de una repetición. En Java cada vuelta puede consumir pila y una entrada larga puede dar `StackOverflowError`.
+- Valoración: es real, aunque de impacto bajo. El email pasa por el formulario antes de validarse.
+- Corrección: grupo sin captura, `(?:\.[\w-]+)*`. No cambia lo que acepta el patrón. Los tests de `ValidadorTest` siguen en verde.
+- Límite: no se probó con un correo de miles de caracteres. Un tope de longitud sería la defensa completa.
+
+### Hallazgo 2: `java:S5443`, directorio temporal compartido (descartado)
+
+- Fichero: `FotosDemo.java:95`, `Files.createTempFile("foto-ejemplo-", ".png")`.
+- Motivo: SonarCloud avisa de que `/tmp` es escribible por todos y otro usuario podría leer o sustituir el fichero.
+- Valoración: falso positivo en la práctica. `Files.createTempFile` crea el fichero con permisos 600 en sistemas POSIX y con un nombre aleatorio. El fichero se copia a la carpeta de adjuntos y se borra después (`try/finally`). Es dato de demostración, no personal.
+- Decisión: no se cambia el código. Queda como "Revisado: seguro" en SonarCloud.
+
+### Hallazgo 3: `java:S8700`, duración entre fechas sin zona horaria (aplazado)
+
+- Ficheros: `CancelacionService:369`, `CeldasAdmin:132`, `AyudaVista:103` y dos tests.
+- Motivo: `Duration.between(LocalDateTime.now(), ...)` no tiene en cuenta cambios de hora (horario de verano).
+- Valoración: real pero raro. Solo falla la noche del cambio de hora y el error sería de una hora en las horas hasta la cita. El cálculo de la cancelación usa esas horas para el porcentaje de penalización, así que un cambio de `Clock` con `ZonedDateTime` es lo correcto.
+- Decisión: aplazado. Toca la lógica de cancelación y sus tests, y queda fuera de este alcance.
+
+### Hallazgo 4: `java:S1845`, nombres que solo se diferencian en mayúsculas (descartado)
+
+- Ficheros: `VentanaAcceso`, `Tema`, `PanelMarketplace`, `PanelObraActiva`.
+- Motivo: un campo `login` y una constante `LOGIN` se confunden al leer.
+- Valoración: es de estilo, no de comportamiento. SonarCloud lo marca BLOCKER por defecto, pero no afecta a la seguridad ni al funcionamiento.
+- Decisión: se deja. Renombrar tocaría vistas Swing que no se pueden probar en este entorno.
+
+### Quality Gate
+
+SonarCloud devuelve "sin estado" porque es el primer análisis y no hay código nuevo que comparar. La cobertura baja (20 %) se explica porque las vistas Swing no tienen tests y suman la mayoría del código.
+
+### Uso de la IA
+
+El análisis lo lanzó el asistente con el token que dio Roberto. Cada hallazgo se leyó en el código antes de decidir. El token se pegó en el chat, por eso hay que revocarlo en SonarCloud.

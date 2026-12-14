@@ -11,7 +11,7 @@ public final class Validador {
     public static final BigDecimal TARIFA_MIN = new BigDecimal("0.01");
     public static final BigDecimal TARIFA_MAX = new BigDecimal("500.00");
 
-    private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)*\\.[A-Za-z]{2,}$");
+    private static final Pattern EMAIL = Pattern.compile("^[\\w.+-]+@[\\w-]+(?:\\.[\\w-]+)*\\.[A-Za-z]{2,}$");
     private static final Pattern TELEFONO = Pattern.compile("^\\+?[0-9]{9,15}$");
     private static final Pattern DNI = Pattern.compile("^\\d{8}[A-Z]$");
     private static final Pattern NIE = Pattern.compile("^[XYZ]\\d{7}[A-Z]$");
