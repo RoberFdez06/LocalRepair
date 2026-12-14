@@ -299,19 +299,34 @@ Esto sustituye lo que haya en tu base local.
 
 ## Pruebas y Calidad
 
-Para ejecutar las pruebas unitarias con JUnit 5:
+Pruebas con JUnit 5 y Mockito. No necesitan base de datos:
 ```bash
 mvn test
 ```
+Salen 469 pruebas. El informe de cobertura de JaCoCo queda en `target/site/jacoco/index.html`.
+
+Prueba de integración con MySQL real, en una base aparte (`localrepair_test`) que se crea y se borra sola. Necesita el MySQL de `docker/` en marcha y no toca `localrepair_db`:
+```bash
+mvn test -Pintegracion
+```
+
+Análisis estático con SpotBugs:
+```bash
+mvn com.github.spotbugs:spotbugs-maven-plugin:4.8.6.6:spotbugs -Dspotbugs.effort=Max -Dspotbugs.threshold=Medium
+```
+Los informes de pruebas, cobertura, calidad y seguridad están en `docs/entrega-v3/`.
 
 ### Flujos Críticos Probados:
 * Comprobación matemática de comisiones e importes totales (`RN-03`).
 * Detección de solapamientos en la agenda (`RN-02`).
 * Validación de acreditaciones de profesionales previo al envío de propuestas (`RN-01`).
 * Motor de penalizaciones automáticas y congelación de cuentas (`RN-04`).
+* Pago en dos partes y liberación automática a los 4 días.
+* Límite de 5 intentos fallidos en el inicio de sesión.
+* Asistente de IA: respuestas incompletas, auditoría sin datos personales y tasa de aceptación.
 * Máquina de estados de la obra, control de acceso por rol, validaciones, anonimizador y matching.
 
-La batería completa de pruebas y la cobertura del 80 % en `services` quedan para una fase posterior.
+Cobertura de líneas en `services`: 79,5 %. En el total sale el 19,4 % porque las pantallas Swing y los DAO JDBC no entran en `mvn test`. Ver `docs/entrega-v3/02_informe_cobertura.md`.
 
 ---
 
