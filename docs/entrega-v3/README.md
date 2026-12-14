@@ -35,7 +35,7 @@ mvn com.github.spotbugs:spotbugs-maven-plugin:4.8.6.6:gui
 ```
 El segundo comando abre el informe en una ventana.
 
-Análisis con SonarCloud. Necesita tu cuenta y no está hecho:
+Análisis con SonarCloud. Ya está hecho (resultados en el informe 03, sección C). Para repetirlo:
 1. Entra en https://sonarcloud.io con tu cuenta de GitHub.
 2. Pulsa «Analyze new project» y elige el repositorio `LocalRepair`.
 3. Copia la clave del proyecto y la organización. Si no son `RoberFdez06_LocalRepair` y `roberfdez06`, cámbialas en las propiedades `sonar.*` del `pom.xml`.
