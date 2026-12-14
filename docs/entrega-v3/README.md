@@ -4,7 +4,7 @@ Este directorio recoge lo que pide el Proyecto III. Cada fichero responde a un b
 
 | Fichero | Bloque | Contenido |
 |---|---|---|
-| `01_casos_de_prueba.md` | 1 | Estrategia, 26 casos de prueba con su prueba automática y lo que propuso la IA |
+| `01_casos_de_prueba.md` | 1 | Estrategia, 30 casos de prueba con su prueba automática y lo que propuso la IA |
 | `02_informe_cobertura.md` | 2C | Informe JaCoCo, capturas y su interpretación |
 | `03_informe_calidad_depuracion.md` | 3 | Error corregido paso a paso, prueba de mutación y análisis estático |
 | `04_informe_auditoria_seguridad.md` | 4 | Auditoría con evidencias, falsos positivos y correcciones |
