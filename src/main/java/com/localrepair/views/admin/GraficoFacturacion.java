@@ -146,9 +146,9 @@ final class GraficoFacturacion extends JComponent {
         }
         area.lineTo(xs[n - 1], y0 + alto);
         area.closePath();
-        g.setColor(Tema.conAlfa(Tema.azul(), Tema.esOscuro() ? 50 : 35));
+        g.setColor(Tema.conAlfa(Tema.acento(), Tema.esOscuro() ? 50 : 35));
         g.fill(area);
-        g.setColor(Tema.azul());
+        g.setColor(Tema.acento());
         g.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(linea);
 
@@ -157,7 +157,7 @@ final class GraficoFacturacion extends JComponent {
             xPuntos.add(xs[i]);
             g.setColor(Tema.superficie());
             g.fill(punto);
-            g.setColor(Tema.azul());
+            g.setColor(Tema.acento());
             g.setStroke(new BasicStroke(2f));
             g.draw(punto);
             String mes = nombreMes(meses.get(i), TextStyle.SHORT);

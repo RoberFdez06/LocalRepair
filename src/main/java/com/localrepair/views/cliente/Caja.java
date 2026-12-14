@@ -54,6 +54,6 @@ class Caja extends JPanel {
 
     /** Azul suave (banner del dashboard). */
     static Caja azul(LayoutManager layout) {
-        return new Caja(layout, Tema::azulSuave, () -> Tema.conAlfa(Tema.azul(), 110));
+        return new Caja(layout, Tema::azulSuave, () -> Tema.conAlfa(Tema.acento(), 110));
     }
 }

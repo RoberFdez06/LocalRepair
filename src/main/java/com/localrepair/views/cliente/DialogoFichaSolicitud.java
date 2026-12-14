@@ -215,7 +215,7 @@ class DialogoFichaSolicitud extends JDialog {
         if (sit == Situacion.HECHO) {
             estado.setForeground(Tema.verde());
         } else if (sit == Situacion.ACTUAL) {
-            estado.setForeground(pausaActual ? Tema.naranja() : Tema.azul());
+            estado.setForeground(pausaActual ? Tema.naranja() : Tema.acento());
         }
         JPanel fila = new JPanel(new BorderLayout(8, 0));
         fila.setOpaque(false);
@@ -344,14 +344,14 @@ class DialogoFichaSolicitud extends JDialog {
             g.setStroke(new BasicStroke(2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             switch (situacion) {
                 case HECHO -> {
-                    g.setColor(Tema.azul());
+                    g.setColor(Tema.acento());
                     g.fillOval(0, 0, LADO, LADO);
                     g.setColor(Tema.BLANCO);
                     g.drawLine(6, 10, 9, 13);
                     g.drawLine(9, 13, 14, 7);
                 }
                 case ACTUAL -> {
-                    g.setColor(enPausa ? Tema.naranja() : Tema.azul());
+                    g.setColor(enPausa ? Tema.naranja() : Tema.acento());
                     g.drawOval(1, 1, LADO - 2, LADO - 2);
                     g.fillOval(6, 6, LADO - 12, LADO - 12);
                 }

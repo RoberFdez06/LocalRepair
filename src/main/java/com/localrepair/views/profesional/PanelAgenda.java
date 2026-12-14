@@ -436,7 +436,7 @@ public class PanelAgenda extends PanelNavegable {
             return InsigniaEstado.color(c.solicitud().getEstado());
         }
         return switch (c.cita().getEstado()) {
-            case PROGRAMADA -> Tema::azul;
+            case PROGRAMADA -> Tema::acento;
             case EN_EJECUCION -> Tema::naranja;
             case COMPLETADA -> Tema::verde;
             case CANCELADA -> Tema::rojoUrgencia;
@@ -594,7 +594,7 @@ public class PanelAgenda extends PanelNavegable {
                 configurar("Libre", Tema::gris, false);
             } else {
                 configurar(TextosEnum.cita(estado), switch (estado) {
-                    case PROGRAMADA -> Tema::azul;
+                    case PROGRAMADA -> Tema::acento;
                     case EN_EJECUCION -> Tema::naranja;
                     case COMPLETADA -> Tema::verde;
                     case CANCELADA -> Tema::rojoUrgencia;

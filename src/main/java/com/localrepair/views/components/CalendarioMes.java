@@ -216,7 +216,7 @@ public class CalendarioMes extends JPanel {
                 g.fill(forma);
             }
             if (hoy && !elegido) {
-                g.setColor(Tema.azul());
+                g.setColor(Tema.acento());
                 g.setStroke(new BasicStroke(1.5f));
                 g.draw(forma);
             } else if (isFocusOwner() && !elegido) {

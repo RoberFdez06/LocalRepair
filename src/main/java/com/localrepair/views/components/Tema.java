@@ -133,7 +133,7 @@ public final class Tema {
     }
 
     // Índigo para texto e iconos: el claro sobre fondo oscuro y el oscuro sobre fondo claro.
-    public static Color azul() {
+    public static Color acento() {
         return oscuro ? INDIGO_CLARO : AZUL;
     }
 

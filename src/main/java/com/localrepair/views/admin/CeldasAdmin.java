@@ -10,6 +10,8 @@ import java.awt.Component;
 import java.awt.FlowLayout;
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.function.Supplier;
@@ -129,7 +131,7 @@ final class CeldasAdmin {
         if (fecha == null) {
             return "-";
         }
-        Duration d = Duration.between(fecha, LocalDateTime.now());
+        Duration d = Duration.between(fecha.atZone(ZoneId.systemDefault()), ZonedDateTime.now());
         long min = Math.max(0, d.toMinutes());
         if (min < 60) {
             return "hace " + Math.max(1, min) + " min";

@@ -514,7 +514,7 @@ public class VentanaPrincipal extends JFrame implements Navegador {
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             g.setColor(Tema.azulSuave());
             g.fill(new Ellipse2D.Double(0, 0, 33, 33));
-            g.setColor(Tema.azul());
+            g.setColor(Tema.acento());
             g.setFont(getFont().deriveFont(Font.BOLD, 12f));
             FontMetrics fm = g.getFontMetrics();
             g.drawString(iniciales, (34 - fm.stringWidth(iniciales)) / 2, (34 + fm.getAscent() - fm.getDescent()) / 2);

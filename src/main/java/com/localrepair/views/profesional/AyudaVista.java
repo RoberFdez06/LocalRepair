@@ -8,6 +8,8 @@ import java.awt.Dimension;
 import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.LocalDateTime;
 import java.util.Locale;
 import javax.swing.BorderFactory;
@@ -100,7 +102,7 @@ final class AyudaVista {
         if (fecha == null) {
             return "";
         }
-        Duration d = Duration.between(fecha, LocalDateTime.now());
+        Duration d = Duration.between(fecha.atZone(ZoneId.systemDefault()), ZonedDateTime.now());
         long min = Math.max(0, d.toMinutes());
         if (min < 60) {
             return "hace " + min + " min";

@@ -27,7 +27,7 @@ public class InsigniaEstado extends Pastilla {
         if (e instanceof EstadoSolicitud s) {
             return switch (s) {
                 case SOLICITUD_ABIERTA -> Tema::gris;
-                case PRESUPUESTADA, CITA_CONFIRMADA, EN_CAMINO -> Tema::azul;
+                case PRESUPUESTADA, CITA_CONFIRMADA, EN_CAMINO -> Tema::acento;
                 case EN_PROCESO, PENDIENTE_REPUESTO -> Tema::naranja;
                 case FINALIZADO, PAGADO -> Tema::verde;
                 case CANCELADO_CLIENTE, CANCELADO_PRO, EN_DISPUTA -> Tema::rojoUrgencia;
@@ -35,7 +35,7 @@ public class InsigniaEstado extends Pastilla {
         }
         if (e instanceof EstadoPresupuesto p) {
             return switch (p) {
-                case EMITIDO -> Tema::azul;
+                case EMITIDO -> Tema::acento;
                 case ACEPTADO -> Tema::verde;
                 case RECHAZADO -> Tema::rojoUrgencia;
                 case CADUCADO -> Tema::gris;

@@ -157,7 +157,7 @@ class RecuperacionServiceTest {
         assertTrue(t.getTokenHash().startsWith("$2"));
         assertEquals(60, t.getTokenHash().length());
         LocalDateTime esperada = LocalDateTime.now().plusMinutes(30);
-        assertTrue(Math.abs(java.time.Duration.between(esperada, t.getFechaExpiracion()).toSeconds()) < 5);
+        assertTrue(Math.abs(java.time.Duration.between(esperada.atZone(java.time.ZoneId.systemDefault()), t.getFechaExpiracion().atZone(java.time.ZoneId.systemDefault())).toSeconds()) < 5);
     }
 
     private TokenRecuperacion token(String texto, LocalDateTime expira) {

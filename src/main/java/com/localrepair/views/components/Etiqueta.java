@@ -87,7 +87,7 @@ public class Etiqueta extends JLabel {
             }
             case ENLACE -> {
                 setFont(base);
-                setForeground(Tema.azul());
+                setForeground(Tema.acento());
                 setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
             }
             default -> {

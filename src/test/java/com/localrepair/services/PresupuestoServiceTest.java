@@ -148,7 +148,7 @@ class PresupuestoServiceTest {
         assertEquals(new BigDecimal("17.50"), p.getComisionPlataforma());
         assertEquals(EstadoPresupuesto.EMITIDO, p.getEstado());
         LocalDateTime esperada = LocalDateTime.now().plusHours(72);
-        assertTrue(Math.abs(java.time.Duration.between(esperada, p.getFechaCaducidad()).toSeconds()) < 5);
+        assertTrue(Math.abs(java.time.Duration.between(esperada.atZone(java.time.ZoneId.systemDefault()), p.getFechaCaducidad().atZone(java.time.ZoneId.systemDefault())).toSeconds()) < 5);
 
         assertEquals(1, presupuestoDAO.insertados.size());
         assertEquals(EstadoSolicitud.PRESUPUESTADA, solicitudDAO.ultimoEstadoGuardado);

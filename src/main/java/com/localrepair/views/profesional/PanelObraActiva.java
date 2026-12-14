@@ -61,7 +61,7 @@ import javax.swing.ListSelectionModel;
 
 /** V-11. Seguimiento de obra: lista de obras, pasos del estado, ficha de la averia y chat de ServiBot. */
 public class PanelObraActiva extends PanelNavegable {
-    private static final List<EstadoSolicitud> PASOS = List.of(EstadoSolicitud.CITA_CONFIRMADA,
+    private static final List<EstadoSolicitud> ORDEN_PASOS = List.of(EstadoSolicitud.CITA_CONFIRMADA,
         EstadoSolicitud.EN_CAMINO, EstadoSolicitud.EN_PROCESO, EstadoSolicitud.FINALIZADO, EstadoSolicitud.PAGADO);
     private static final List<EstadoSolicitud> AVANCE = List.of(EstadoSolicitud.EN_CAMINO,
         EstadoSolicitud.EN_PROCESO, EstadoSolicitud.FINALIZADO);
@@ -685,9 +685,9 @@ public class PanelObraActiva extends PanelNavegable {
 
         private int indice() {
             if (estado == EstadoSolicitud.PENDIENTE_REPUESTO) {
-                return PASOS.indexOf(EstadoSolicitud.EN_PROCESO);
+                return ORDEN_PASOS.indexOf(EstadoSolicitud.EN_PROCESO);
             }
-            return PASOS.indexOf(estado);
+            return ORDEN_PASOS.indexOf(estado);
         }
 
         @Override
@@ -696,12 +696,12 @@ public class PanelObraActiva extends PanelNavegable {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
             int actualIdx = indice();
-            int n = PASOS.size();
+            int n = ORDEN_PASOS.size();
             int diametro = 28;
             int margen = 44;
             int paso = (getWidth() - 2 * margen) / (n - 1);
             int y = 4;
-            Color azul = Tema.azul();
+            Color azul = Tema.acento();
             Color gris = Tema.borde();
             for (int i = 0; i < n - 1; i++) {
                 g.setColor(i < actualIdx ? azul : gris);
@@ -740,7 +740,7 @@ public class PanelObraActiva extends PanelNavegable {
                 g.setFont(base.deriveFont(esActual ? java.awt.Font.BOLD : java.awt.Font.PLAIN, 10f));
                 fm = g.getFontMetrics();
                 g.setColor(esActual ? Tema.texto() : Tema.textoTenue());
-                String[] lineas = TextosEnum.solicitud(PASOS.get(i)).split(" ");
+                String[] lineas = TextosEnum.solicitud(ORDEN_PASOS.get(i)).split(" ");
                 for (int l = 0; l < lineas.length; l++) {
                     g.drawString(lineas[l], cx - fm.stringWidth(lineas[l]) / 2, y + diametro + 16 + l * 13);
                 }
@@ -805,7 +805,7 @@ public class PanelObraActiva extends PanelNavegable {
             setPreferredSize(new Dimension(300, 10));
             JPanel cab = new JPanel(new BorderLayout(10, 0));
             cab.setOpaque(false);
-            cab.add(new JLabel(Iconos.chat(26, Tema::azul)), BorderLayout.WEST);
+            cab.add(new JLabel(Iconos.chat(26, Tema::acento)), BorderLayout.WEST);
             JPanel t = new JPanel();
             t.setOpaque(false);
             t.setLayout(new BoxLayout(t, BoxLayout.Y_AXIS));

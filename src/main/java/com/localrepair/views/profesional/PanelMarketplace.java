@@ -54,7 +54,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 
 /** V-08. Tablero de averias abiertas con filtros y panel de detalle. Solo habla con ProfesionalController. */
 public class PanelMarketplace extends PanelNavegable {
-    private static final String TABLA = "tabla";
+    private static final String CARTA_TABLA = "tabla";
     private static final String AVISO = "aviso";
 
     /** Celda de la columna AVERIA: titulo y una linea secundaria. toString sirve para el filtro de texto. */
@@ -279,7 +279,7 @@ public class PanelMarketplace extends PanelNavegable {
         avisoPanel.add(caja, BorderLayout.NORTH);
 
         centro.setOpaque(false);
-        centro.add(tabla, TABLA);
+        centro.add(tabla, CARTA_TABLA);
         centro.add(avisoPanel, AVISO);
         return centro;
     }
@@ -390,7 +390,7 @@ public class PanelMarketplace extends PanelNavegable {
         todas.forEach(a -> porId.put(a.idSolicitud(), a));
         ponerAyudaZona(r.valor().radioKm());
         reconstruirCategorias();
-        cartas.show(centro, TABLA);
+        cartas.show(centro, CARTA_TABLA);
         pintarTabla();
     }
 

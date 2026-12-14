@@ -10,6 +10,7 @@ Este directorio recoge lo que pide el Proyecto III. Cada fichero responde a un b
 | `04_informe_auditoria_seguridad.md` | 4 | Auditoría con evidencias, falsos positivos y correcciones |
 | `05_registro_uso_ia.md` | 4 (registro) | Intervenciones de la IA en esta entrega |
 | `06_pruebas_ejecutadas.md` | 2 (capturas) | Pruebas pasadas y las más importantes para la seguridad |
+| `07_estado_sonarcloud.md` | 3 (análisis estático) | Estado completo del proyecto en SonarCloud, sacado de su API |
 | `img/` | | Capturas del informe JaCoCo |
 
 ## Cómo ejecutar todo

@@ -211,7 +211,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         JPanel cab = new JPanel(new BorderLayout());
         cab.setOpaque(false);
         cab.add(AyudaVista.seccion("Notas técnicas"), BorderLayout.WEST);
-        btnAsistente.setIcon(Iconos.chispa(16, Tema::azul));
+        btnAsistente.setIcon(Iconos.chispa(16, Tema::acento));
         cab.add(btnAsistente, BorderLayout.EAST);
         t.add(cab, BorderLayout.NORTH);
         txtNotas.setLineWrap(true);

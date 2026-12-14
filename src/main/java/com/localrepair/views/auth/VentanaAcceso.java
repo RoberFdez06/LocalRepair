@@ -20,9 +20,9 @@ public class VentanaAcceso extends JFrame {
 
     private final CardLayout cartas = new CardLayout();
     private final JPanel zona = new JPanel(cartas);
-    private final VistaLogin login;
-    private final VistaRegistro registro;
-    private final VistaRecuperar recuperar;
+    private final VistaLogin vistaLogin;
+    private final VistaRegistro vistaRegistro;
+    private final VistaRecuperar vistaRecuperar;
 
     /**
      * @param alIniciarSesion se llama con el usuario cuando el login es correcto
@@ -32,14 +32,14 @@ public class VentanaAcceso extends JFrame {
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setIconImages(Iconos.imagenesVentana());
 
-        login = new VistaLogin(contexto, alIniciarSesion, () -> mostrar(REGISTRO, null),
+        vistaLogin = new VistaLogin(contexto, alIniciarSesion, () -> mostrar(REGISTRO, null),
             () -> mostrar(RECUPERAR, null));
-        registro = new VistaRegistro(contexto, () -> mostrar(LOGIN, null), correo -> mostrar(LOGIN, correo),
+        vistaRegistro = new VistaRegistro(contexto, () -> mostrar(LOGIN, null), correo -> mostrar(LOGIN, correo),
             correo -> mostrar(RECUPERAR, correo));
-        recuperar = new VistaRecuperar(contexto, () -> mostrar(LOGIN, null), correo -> mostrar(LOGIN, correo));
-        zona.add(login, LOGIN);
-        zona.add(registro, REGISTRO);
-        zona.add(recuperar, RECUPERAR);
+        vistaRecuperar = new VistaRecuperar(contexto, () -> mostrar(LOGIN, null), correo -> mostrar(LOGIN, correo));
+        zona.add(vistaLogin, LOGIN);
+        zona.add(vistaRegistro, REGISTRO);
+        zona.add(vistaRecuperar, RECUPERAR);
         setContentPane(zona);
         setMinimumSize(new Dimension(1000, 640));
         setSize(1180, 760);
@@ -54,9 +54,9 @@ public class VentanaAcceso extends JFrame {
         VentanaMensajesSimulados.cerrar();
         cartas.show(zona, clave);
         PanelNavegable p = switch (clave) {
-            case REGISTRO -> registro;
-            case RECUPERAR -> recuperar;
-            default -> login;
+            case REGISTRO -> vistaRegistro;
+            case RECUPERAR -> vistaRecuperar;
+            default -> vistaLogin;
         };
         p.alMostrarse(parametro);
     }

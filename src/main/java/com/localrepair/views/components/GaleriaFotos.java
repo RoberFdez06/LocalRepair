@@ -257,7 +257,7 @@ public class GaleriaFotos extends JPanel {
             g.setClip(forma);
             g.drawImage(pequena, 0, 0, null);
             g.setClip(null);
-            g.setColor(isFocusOwner() ? Tema.azul() : Tema.borde());
+            g.setColor(isFocusOwner() ? Tema.acento() : Tema.borde());
             g.draw(forma);
             g.dispose();
         }

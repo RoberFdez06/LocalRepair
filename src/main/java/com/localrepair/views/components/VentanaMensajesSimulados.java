@@ -137,7 +137,7 @@ public final class VentanaMensajesSimulados extends JDialog {
     private static JComponent tarjetaCorreo(String email, String asunto, String texto, String codigo, int minutos) {
         Tarjeta t = new Tarjeta();
         t.setLayout(new BoxLayout(t, BoxLayout.Y_AXIS));
-        t.add(cabecera(Iconos.sobre(20, Tema::azul), "Correo simulado"));
+        t.add(cabecera(Iconos.sobre(20, Tema::acento), "Correo simulado"));
         t.add(Box.createVerticalStrut(8));
         t.add(alineado(Etiqueta.tenue("De: LocalRepair, mensaje de prueba")));
         t.add(alineado(Etiqueta.tenue("Para: " + email)));
@@ -155,7 +155,7 @@ public final class VentanaMensajesSimulados extends JDialog {
     private static JComponent tarjetaSms(String telefono, String codigo, int minutos) {
         Tarjeta t = new Tarjeta();
         t.setLayout(new BoxLayout(t, BoxLayout.Y_AXIS));
-        t.add(cabecera(Iconos.telefono(20, Tema::azul), "SMS simulado"));
+        t.add(cabecera(Iconos.telefono(20, Tema::acento), "SMS simulado"));
         t.add(Box.createVerticalStrut(8));
         t.add(alineado(Etiqueta.tenue("Para: " + telefono)));
         t.add(Box.createVerticalStrut(8));

@@ -319,7 +319,7 @@ public class PanelAcreditaciones extends PanelNavegable {
             + seleccionada.nombreCategoria() + "?\nPodrá emitir presupuestos en esta categoría.", campoMotivo};
         String[] opciones = {"Aprobar", "Cancelar"};
         int eleccion = JOptionPane.showOptionDialog(this, contenido, "Aprobar acreditación",
-            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::azul),
+            JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::acento),
             opciones, opciones[0]);
         if (eleccion != 0) {
             return;

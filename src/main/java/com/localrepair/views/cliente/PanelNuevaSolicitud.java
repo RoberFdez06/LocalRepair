@@ -290,7 +290,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
         JPanel p = new JPanel();
         p.setOpaque(false);
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        Etiqueta titulo = new Etiqueta("Triaje asistido por IA", Iconos.chispa(18, Tema::azul), Etiqueta.Estilo.NEGRITA);
+        Etiqueta titulo = new Etiqueta("Triaje asistido por IA", Iconos.chispa(18, Tema::acento), Etiqueta.Estilo.NEGRITA);
         JComponent texto = new TextoAjustable("Pulsa «Verificar con IA» para obtener la categoría sugerida, una "
             + "estimación de urgencia y los repuestos asociados. Tú decides si la aceptas.", Etiqueta.Estilo.TENUE);
         Formato.primario(btnTriaje);
@@ -728,7 +728,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setColor(Tema.conAlfa(Tema.textoTenue(), 20));
             g.fill(new RoundRectangle2D.Double(1, 1, getWidth() - 2, getHeight() - 2, Tema.RADIO, Tema.RADIO));
-            g.setColor(error ? Tema.rojoUrgencia() : isFocusOwner() ? Tema.azul() : Tema.textoTenue());
+            g.setColor(error ? Tema.rojoUrgencia() : isFocusOwner() ? Tema.acento() : Tema.textoTenue());
             g.setStroke(new BasicStroke(1.4f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_ROUND, 1f,
                 new float[] {5f, 4f}, 0f));
             g.draw(new RoundRectangle2D.Double(1, 1, getWidth() - 3, getHeight() - 3, Tema.RADIO, Tema.RADIO));

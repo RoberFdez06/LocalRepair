@@ -88,53 +88,52 @@ SpotBugs avisa en `FileManager.guardar` (línea 23), `validar` (43) y `esFoto` (
 
 ## C. Análisis estático con SonarCloud
 
-Proyecto `RoberFdez06_LocalRepair` en SonarCloud, analizado con `sonar-maven-plugin` 4.0.0.4121 tras `mvn clean verify`. Lee el informe de JaCoCo.
+Proyecto `RoberFdez06_LocalRepair`, analizado con `sonar-maven-plugin` 4.0.0.4121 tras `mvn clean verify`, que genera el informe de JaCoCo. Se hicieron dos análisis. El estado completo, descargado de la API, está en `07_estado_sonarcloud.md`.
 
-| Medida | Valor |
-|---|---|
-| Líneas de código | 26 337 |
-| Cobertura (JaCoCo) | 20,2 % |
-| Bugs | 6 |
-| Vulnerabilidades | 1 |
-| Puntos calientes de seguridad | 0 |
-| Code smells | 6 |
-| Duplicación | 0,9 % |
+| Medida | 1.er análisis | 2.º análisis |
+|---|---|---|
+| Líneas de código | 26 337 | 26 343 |
+| Bugs | 6 | 0 |
+| Vulnerabilidades | 1 | 0 |
+| Code smells | 6 | 0 |
+| Cobertura (JaCoCo) | 20,2 % | 20,2 % |
+| Duplicación | 0,9 % | 0,9 % |
 
-Hallazgos por regla: `java:S8700` (5, bug), `java:S1845` (6, smell), `java:S5998` (1, bug), `java:S5443` (1, vulnerabilidad).
+Hallazgos del primer análisis: `java:S8700` (5, bug), `java:S1845` (6, smell), `java:S5998` (1, bug), `java:S5443` (1, vulnerabilidad).
 
 ### Hallazgo 1: `java:S5998`, regex con riesgo de desbordar la pila (corregido)
 
 - Fichero: `Validador.java:14`, patrón `EMAIL`.
-- Motivo: el grupo repetido `(\.[\w-]+)*` es un grupo con captura dentro de una repetición. En Java cada vuelta puede consumir pila y una entrada larga puede dar `StackOverflowError`.
-- Valoración: es real, aunque de impacto bajo. El email pasa por el formulario antes de validarse.
-- Corrección: grupo sin captura, `(?:\.[\w-]+)*`. No cambia lo que acepta el patrón. Los tests de `ValidadorTest` siguen en verde.
-- Límite: no se probó con un correo de miles de caracteres. Un tope de longitud sería la defensa completa.
+- Motivo: el grupo repetido `(\\.[\\w-]+)*` no tiene límite. En Java cada vuelta de un grupo repetido usa pila y un texto muy largo puede dar `StackOverflowError`.
+- Valoración: real, de impacto bajo. El correo pasa por un formulario antes de validarse.
+- Corrección: la repetición se limita a 10 etiquetas de dominio, `(?:\\.[\\w-]+){0,10}`. Un primer intento, solo con grupo sin captura, no quitó el aviso: el segundo análisis lo confirmó. Los 9 tests de `ValidadorTest` siguen en verde.
+- Límite: un correo con más de 11 etiquetas de dominio ya no se acepta. No es un caso real.
 
-### Hallazgo 2: `java:S5443`, directorio temporal compartido (descartado)
+### Hallazgo 2: `java:S5443`, directorio temporal compartido (falso positivo revisado)
 
 - Fichero: `FotosDemo.java:95`, `Files.createTempFile("foto-ejemplo-", ".png")`.
-- Motivo: SonarCloud avisa de que `/tmp` es escribible por todos y otro usuario podría leer o sustituir el fichero.
-- Valoración: falso positivo en la práctica. `Files.createTempFile` crea el fichero con permisos 600 en sistemas POSIX y con un nombre aleatorio. El fichero se copia a la carpeta de adjuntos y se borra después (`try/finally`). Es dato de demostración, no personal.
-- Decisión: no se cambia el código. Queda como "Revisado: seguro" en SonarCloud.
+- Motivo: SonarCloud avisa de que `/tmp` es escribible por todos.
+- Valoración: falso positivo en la práctica. `Files.createTempFile` crea el fichero con permisos 600 en sistemas POSIX y con nombre aleatorio. Se borra en un `finally` y es una imagen de demostración sin datos personales.
+- Decisión: no se cambia el código. Se marcó en SonarCloud como falso positivo, con ese comentario.
 
-### Hallazgo 3: `java:S8700`, duración entre fechas sin zona horaria (aplazado)
+### Hallazgo 3: `java:S8700`, duración entre fechas sin zona horaria (corregido)
 
 - Ficheros: `CancelacionService:369`, `CeldasAdmin:132`, `AyudaVista:103` y dos tests.
-- Motivo: `Duration.between(LocalDateTime.now(), ...)` no tiene en cuenta cambios de hora (horario de verano).
-- Valoración: real pero raro. Solo falla la noche del cambio de hora y el error sería de una hora en las horas hasta la cita. El cálculo de la cancelación usa esas horas para el porcentaje de penalización, así que un cambio de `Clock` con `ZonedDateTime` es lo correcto.
-- Decisión: aplazado. Toca la lógica de cancelación y sus tests, y queda fuera de este alcance.
+- Motivo: `Duration.between` con `LocalDateTime` no tiene en cuenta el cambio de hora. La noche del cambio, las horas hasta la cita salen con una hora de error, y `CancelacionService` las usa para el porcentaje de penalización.
+- Corrección: los dos valores se pasan a `ZonedDateTime` con la zona del sistema antes de restarlos.
+- Verificación: los 469 tests siguen en verde, incluidos los de cancelación y penalización.
 
-### Hallazgo 4: `java:S1845`, nombres que solo se diferencian en mayúsculas (descartado)
+### Hallazgo 4: `java:S1845`, nombres que solo se diferencian en mayúsculas (corregido)
 
 - Ficheros: `VentanaAcceso`, `Tema`, `PanelMarketplace`, `PanelObraActiva`.
 - Motivo: un campo `login` y una constante `LOGIN` se confunden al leer.
-- Valoración: es de estilo, no de comportamiento. SonarCloud lo marca BLOCKER por defecto, pero no afecta a la seguridad ni al funcionamiento.
-- Decisión: se deja. Renombrar tocaría vistas Swing que no se pueden probar en este entorno.
+- Valoración: es de estilo y no cambia el comportamiento. SonarCloud lo marca BLOCKER por defecto.
+- Corrección: se renombraron `vistaLogin`, `vistaRegistro`, `vistaRecuperar`, `CARTA_TABLA`, `ORDEN_PASOS` y `Tema.acento()`. Compila y pasan los 469 tests. Las vistas no se abrieron en una ventana después del cambio.
 
-### Quality Gate
+### Quality Gate y limitaciones
 
-SonarCloud devuelve "sin estado" porque es el primer análisis y no hay código nuevo que comparar. La cobertura baja (20 %) se explica porque las vistas Swing no tienen tests y suman la mayoría del código.
+SonarCloud devuelve el Quality Gate "sin estado": es el primer proyecto y no hay rama anterior con la que comparar. La cobertura del 20 % es baja porque las vistas Swing no tienen tests. Que no queden hallazgos no demuestra que el código esté libre de errores, solo que las reglas de SonarCloud no encuentran más.
 
 ### Uso de la IA
 
-El análisis lo lanzó el asistente con el token que dio Roberto. Cada hallazgo se leyó en el código antes de decidir.
+El análisis lo lanzó el asistente con un token que dio Roberto. Cada hallazgo se leyó en el código antes de decidir. El primer arreglo de `S5998` no funcionó y se comprobó volviendo a analizar.

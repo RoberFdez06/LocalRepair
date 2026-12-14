@@ -142,7 +142,7 @@ public class EstadoVacio extends JPanel {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
             g.translate(x, y);
-            pintar(g, Tema.textoTenue(), Tema.azul());
+            pintar(g, Tema.textoTenue(), Tema.acento());
             g.dispose();
         }
 

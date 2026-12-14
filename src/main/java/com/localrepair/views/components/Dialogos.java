@@ -26,20 +26,20 @@ public final class Dialogos {
     }
 
     public static void info(Component padre, String titulo, String mensaje) {
-        mostrar(padre, titulo, mensaje, Iconos.info(32, Tema::azul));
+        mostrar(padre, titulo, mensaje, Iconos.info(32, Tema::acento));
     }
 
     /** Devuelve true si el usuario pulsa "Aceptar" (Enter) y false con "Cancelar" o Esc. */
     public static boolean confirmar(Component padre, String titulo, String mensaje) {
         int r = JOptionPane.showOptionDialog(padre, mensaje, titulo, JOptionPane.DEFAULT_OPTION,
-            JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::azul), OPCIONES_CONFIRMAR, OPCIONES_CONFIRMAR[0]);
+            JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::acento), OPCIONES_CONFIRMAR, OPCIONES_CONFIRMAR[0]);
         return r == 0;
     }
 
     /** Pide un texto. Devuelve null si se cancela. */
     public static String pedirTexto(Component padre, String titulo, String mensaje) {
         Object r = JOptionPane.showInputDialog(padre, mensaje, titulo, JOptionPane.PLAIN_MESSAGE,
-            Iconos.pregunta(32, Tema::azul), null, null);
+            Iconos.pregunta(32, Tema::acento), null, null);
         return r == null ? null : r.toString();
     }
 
@@ -48,7 +48,7 @@ public final class Dialogos {
         JComboBox<String> combo = new JComboBox<>(opciones);
         Object[] contenido = {mensaje, combo};
         int r = JOptionPane.showOptionDialog(padre, contenido, titulo, JOptionPane.DEFAULT_OPTION,
-            JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::azul), OPCIONES_CONFIRMAR, OPCIONES_CONFIRMAR[0]);
+            JOptionPane.QUESTION_MESSAGE, Iconos.pregunta(32, Tema::acento), OPCIONES_CONFIRMAR, OPCIONES_CONFIRMAR[0]);
         return r == 0 ? combo.getSelectedIndex() : -1;
     }
 

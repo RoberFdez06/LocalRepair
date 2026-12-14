@@ -194,7 +194,7 @@ public class PanelDashboard extends PanelPagina {
             String detalle = con.getTitulo() + " · " + d.nombreVivienda(con.getIdVivienda())
                 + (minimo == null ? "" : " · desde " + Formato.euros(minimo));
             Caja banner = Caja.azul(new BorderLayout(14, 0));
-            banner.add(new javax.swing.JLabel(Iconos.documento(28, Tema::azul)), BorderLayout.WEST);
+            banner.add(new javax.swing.JLabel(Iconos.documento(28, Tema::acento)), BorderLayout.WEST);
             JPanel textos = new JPanel();
             textos.setOpaque(false);
             textos.setLayout(new BoxLayout(textos, BoxLayout.Y_AXIS));

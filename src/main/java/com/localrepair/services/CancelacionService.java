@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.sql.Connection;
 import java.time.Duration;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -366,8 +368,8 @@ public class CancelacionService {
     }
 
     private BigDecimal horasHasta(Cita cita) {
-        long minutos = Duration.between(LocalDateTime.now(),
-            cita.getFechaIntervencion().atTime(cita.getHoraInicio())).toMinutes();
+        long minutos = Duration.between(ZonedDateTime.now(),
+            cita.getFechaIntervencion().atTime(cita.getHoraInicio()).atZone(ZoneId.systemDefault())).toMinutes();
         BigDecimal horas = BigDecimal.valueOf(minutos).divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
         return horas.min(HORAS_MAXIMAS_GUARDADAS);
     }
