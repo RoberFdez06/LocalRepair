@@ -3,6 +3,7 @@ package com.localrepair.services;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -57,7 +58,7 @@ class AuthServiceTest {
         clienteDAO = new DaosFalsos.Clientes();
         profesionalDAO = new DaosFalsos.Profesionales();
         reloj = new RelojFalso();
-        service = new AuthService(usuarioDAO, clienteDAO, profesionalDAO, new VerificacionService(reloj));
+        service = new AuthService(usuarioDAO, clienteDAO, profesionalDAO, new VerificacionService(reloj), reloj);
     }
 
     @AfterEach
@@ -81,6 +82,91 @@ class AuthServiceTest {
         assertThrows(ValidationException.class, () -> service.login("ana@test.com", ""));
         assertThrows(ValidationException.class, () -> service.login("ana@test.com", null));
         assertTrue(usuarioDAO.emailsConsultados.isEmpty());
+    }
+
+    // Login: límite de intentos fallidos (auditoría de seguridad, hallazgo de fuerza bruta) ------------
+
+    @Test
+    void trasCincoFallosElSextoIntentoSeRechazaAunqueLaClaveSeaCorrecta() {
+        cliente(1, "ana@test.com", true);
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("ana@test.com", "mal-puesta-1"));
+        }
+
+        AccessDeniedException e = assertThrows(AccessDeniedException.class,
+            () -> service.login("ana@test.com", PASSWORD));
+
+        assertTrue(e.getMessage().contains("Demasiados intentos"), e.getMessage());
+        assertFalse(SessionManager.getInstance().haySesion());
+    }
+
+    @Test
+    void cuatroFallosSeguidosNoBloquean() {
+        cliente(1, "ana@test.com", true);
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN - 1; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("ana@test.com", "mal-puesta-1"));
+        }
+
+        assertNotNull(service.login("ana@test.com", PASSWORD));
+    }
+
+    @Test
+    void elBloqueoSeLevantaCuandoPasaElTiempo() {
+        cliente(1, "ana@test.com", true);
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("ana@test.com", "mal-puesta-1"));
+        }
+        reloj.avanzar(java.time.Duration.ofMinutes(AuthService.MINUTOS_BLOQUEO_LOGIN).plusSeconds(1));
+
+        assertNotNull(service.login("ana@test.com", PASSWORD));
+    }
+
+    @Test
+    void unLoginCorrectoReiniciaElContadorDeFallos() {
+        cliente(1, "ana@test.com", true);
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN - 1; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("ana@test.com", "mal-puesta-1"));
+        }
+        service.login("ana@test.com", PASSWORD);
+        SessionManager.getInstance().cerrarSesion();
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN - 1; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("ana@test.com", "mal-puesta-1"));
+        }
+
+        assertNotNull(service.login("ana@test.com", PASSWORD));
+    }
+
+    @Test
+    void elBloqueoEsPorCorreoYNoAfectaAOtraPersona() {
+        cliente(1, "ana@test.com", true);
+        cliente(2, "luis@test.com", true);
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("ana@test.com", "mal-puesta-1"));
+        }
+
+        assertNotNull(service.login("luis@test.com", PASSWORD));
+    }
+
+    @Test
+    void unCorreoQueNoExisteSeLimitaIgualYNoDelataQueNoEstaRegistrado() {
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("nadie@test.com", PASSWORD));
+        }
+
+        AccessDeniedException e = assertThrows(AccessDeniedException.class,
+            () -> service.login("nadie@test.com", PASSWORD));
+
+        assertTrue(e.getMessage().contains("Demasiados intentos"), e.getMessage());
+    }
+
+    @Test
+    void elCorreoSeNormalizaAntesDeContarLosFallos() {
+        cliente(1, "ana@test.com", true);
+        for (int i = 0; i < AuthService.MAX_INTENTOS_LOGIN; i++) {
+            assertThrows(AccessDeniedException.class, () -> service.login("  ANA@Test.com ", "mal-puesta-1"));
+        }
+
+        assertThrows(AccessDeniedException.class, () -> service.login("ana@test.com", PASSWORD));
     }
 
     // Login: credenciales -----------------------------------------------------

@@ -25,7 +25,11 @@ import com.localrepair.security.SessionManager;
 import com.localrepair.util.Validador;
 import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -38,6 +42,9 @@ public class AuthService {
     // BCrypt solo usa los primeros 72 bytes y la librería rechaza contraseñas más largas.
     static final int PASSWORD_MAX_BYTES = 71;
     static final int COSTE_BCRYPT = 12;
+    // Límite de intentos fallidos por correo: frena la fuerza bruta sobre las contraseñas.
+    static final int MAX_INTENTOS_LOGIN = 5;
+    static final int MINUTOS_BLOQUEO_LOGIN = 5;
     private static final String MSG_LOGIN = "Correo o contraseña incorrectos.";
     private static final String MSG_EMAIL_FORMATO = "El correo electrónico no tiene un formato válido.";
     // Tamaños de columna del DDL del v1.
@@ -53,6 +60,14 @@ public class AuthService {
     private final ClienteDAO clienteDAO;
     private final ProfesionalDAO profesionalDAO;
     private final VerificacionService verificacion;
+    private final Clock reloj;
+    // Fallos de login por correo normalizado. Solo en memoria: se vacía al cerrar la app.
+    private final Map<String, FalloLogin> fallosLogin = new ConcurrentHashMap<>();
+
+    private static final class FalloLogin {
+        int intentos;
+        Instant bloqueadoHasta;
+    }
 
     // Datos ya validados y normalizados que se repiten en los dos pasos del registro.
     private record DatosRegistro(String email, String nif, String telefono) {
@@ -68,6 +83,12 @@ public class AuthService {
 
     public AuthService(UsuarioDAO usuarioDAO, ClienteDAO clienteDAO, ProfesionalDAO profesionalDAO,
                        VerificacionService verificacion) {
+        this(usuarioDAO, clienteDAO, profesionalDAO, verificacion, Clock.systemDefaultZone());
+    }
+
+    public AuthService(UsuarioDAO usuarioDAO, ClienteDAO clienteDAO, ProfesionalDAO profesionalDAO,
+                       VerificacionService verificacion, Clock reloj) {
+        this.reloj = reloj;
         this.usuarioDAO = usuarioDAO;
         this.clienteDAO = clienteDAO;
         this.profesionalDAO = profesionalDAO;
@@ -211,21 +232,27 @@ public class AuthService {
         if (!Validador.esEmailValido(email)) {
             throw new ValidationException(MSG_EMAIL_FORMATO);
         }
-        Usuario usuario = usuarioDAO.buscarPorEmail(email.trim().toLowerCase()).orElse(null);
+        String clave = email.trim().toLowerCase();
+        exigirNoBloqueado(clave);
+        Usuario usuario = usuarioDAO.buscarPorEmail(clave).orElse(null);
         if (usuario == null) {
             LOG.warning("Login fallido: correo no registrado");
+            registrarFallo(clave);
             throw new AccessDeniedException(MSG_LOGIN);
         }
         // Una contraseña más larga que el límite nunca pudo registrarse: se trata como incorrecta.
         if (excedeLimite(password)) {
             LOG.warning("Login fallido: contraseña demasiado larga, usuario id " + usuario.getIdUsuario());
+            registrarFallo(clave);
             throw new AccessDeniedException(MSG_LOGIN);
         }
         boolean correcta = BCrypt.verifyer().verify(password.toCharArray(), usuario.getPasswordHash()).verified;
         if (!correcta) {
             LOG.warning("Login fallido: contraseña incorrecta, usuario id " + usuario.getIdUsuario());
+            registrarFallo(clave);
             throw new AccessDeniedException(MSG_LOGIN);
         }
+        fallosLogin.remove(clave);
         if (!usuario.isActivo()) {
             LOG.warning("Login rechazado: usuario id " + usuario.getIdUsuario() + " inactivo");
             throw new AccessDeniedException("Tu cuenta está desactivada. Contacta con el administrador.");
@@ -241,6 +268,33 @@ public class AuthService {
         SessionManager.getInstance().quitarSuspendido(completo.getIdUsuario());
         SessionManager.getInstance().iniciarSesion(completo);
         return completo;
+    }
+
+    // Se mira antes de consultar la base: un correo bloqueado no revela si existe ni cuesta una consulta.
+    private void exigirNoBloqueado(String clave) {
+        FalloLogin f = fallosLogin.get(clave);
+        if (f == null || f.bloqueadoHasta == null) {
+            return;
+        }
+        Instant ahora = reloj.instant();
+        if (ahora.isBefore(f.bloqueadoHasta)) {
+            long minutos = Math.max(1, java.time.Duration.between(ahora, f.bloqueadoHasta).plusSeconds(59).toMinutes());
+            LOG.warning("Login rechazado: demasiados intentos fallidos");
+            throw new AccessDeniedException("Demasiados intentos fallidos. Inténtalo de nuevo en " + minutos
+                + (minutos == 1 ? " minuto." : " minutos."));
+        }
+        fallosLogin.remove(clave);
+    }
+
+    private void registrarFallo(String clave) {
+        fallosLogin.compute(clave, (k, f) -> {
+            FalloLogin nuevo = f == null ? new FalloLogin() : f;
+            nuevo.intentos++;
+            if (nuevo.intentos >= MAX_INTENTOS_LOGIN) {
+                nuevo.bloqueadoHasta = reloj.instant().plus(java.time.Duration.ofMinutes(MINUTOS_BLOQUEO_LOGIN));
+            }
+            return nuevo;
+        });
     }
 
     public void logout() {
