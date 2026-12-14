@@ -137,4 +137,4 @@ SonarCloud devuelve "sin estado" porque es el primer análisis y no hay código 
 
 ### Uso de la IA
 
-El análisis lo lanzó el asistente con el token que dio Roberto. Cada hallazgo se leyó en el código antes de decidir. El token se pegó en el chat, por eso hay que revocarlo en SonarCloud.
+El análisis lo lanzó el asistente con el token que dio Roberto. Cada hallazgo se leyó en el código antes de decidir.
