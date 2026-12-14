@@ -154,6 +154,12 @@
                         <configuration>
                             <excludedGroups combine.self="override"></excludedGroups>
                             <groups>integracion</groups>
+                            <!-- Base aparte: la clase de integración se salta si la URL no es esta -->
+                            <environmentVariables>
+                                <DB_URL>jdbc:mysql://localhost:3307/localrepair_test?useUnicode=true&amp;characterEncoding=utf8&amp;serverTimezone=Europe/Madrid&amp;allowPublicKeyRetrieval=true&amp;useSSL=false</DB_URL>
+                                <DB_USER>localrepair</DB_USER>
+                                <DB_PASSWORD>localrepair_dev</DB_PASSWORD>
+                            </environmentVariables>
                         </configuration>
                     </plugin>
                 </plugins>
