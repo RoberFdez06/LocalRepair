@@ -188,6 +188,10 @@ public class ProfesionalController {
         });
     }
 
+    public Resultado<Void> valorarRedaccion(boolean aceptada) {
+        return Resultado.ejecutarVoid(() -> presupuestoService.valorarRedaccion(aceptada));
+    }
+
     public Resultado<List<Presupuesto>> misPresupuestos() {
         return Resultado.ejecutar(presupuestoService::misPresupuestos);
     }

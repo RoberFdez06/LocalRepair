@@ -90,6 +90,11 @@ public class PanelNuevaSolicitud extends PanelPagina {
     private final JPanel avisoSinVivienda = new JPanel(new BorderLayout(12, 0));
     private final JButton btnPublicar = new JButton("Publicar avería");
     private final JLabel lblResultadoIA = new JLabel();
+    // RF-27: tras la sugerencia el cliente dice si le sirvió. Alimenta la tasa de aceptación del administrador.
+    private final JPanel filaValoracionIA = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    private final JLabel lblValoracionIA = new JLabel("¿Te sirvió la sugerencia?");
+    private final JButton btnMeSirve = new JButton("Me sirve");
+    private final JButton btnNoMeSirve = new JButton("No me sirve");
     private final JButton btnTriaje = new JButton("Verificar con IA", Iconos.chispa(16, () -> Tema.BLANCO));
 
     public PanelNuevaSolicitud(ContextoApp ctx, Navegador nav) {
@@ -291,7 +296,16 @@ public class PanelNuevaSolicitud extends PanelPagina {
         Formato.primario(btnTriaje);
         btnTriaje.addActionListener(e -> verificarConIA());
         lblResultadoIA.setVerticalAlignment(JLabel.TOP);
-        for (JComponent c : new JComponent[] {titulo, texto, btnTriaje, lblResultadoIA}) {
+        filaValoracionIA.setOpaque(false);
+        com.localrepair.views.components.Botones.secundario(btnMeSirve);
+        com.localrepair.views.components.Botones.secundario(btnNoMeSirve);
+        btnMeSirve.addActionListener(e -> valorarSugerencia(true));
+        btnNoMeSirve.addActionListener(e -> valorarSugerencia(false));
+        filaValoracionIA.add(lblValoracionIA);
+        filaValoracionIA.add(btnMeSirve);
+        filaValoracionIA.add(btnNoMeSirve);
+        filaValoracionIA.setVisible(false);
+        for (JComponent c : new JComponent[] {titulo, texto, btnTriaje, lblResultadoIA, filaValoracionIA}) {
             c.setAlignmentX(LEFT_ALIGNMENT);
         }
         p.add(titulo);
@@ -301,6 +315,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
         p.add(btnTriaje);
         p.add(Box.createVerticalStrut(10));
         p.add(lblResultadoIA);
+        p.add(filaValoracionIA);
         t.add(p, BorderLayout.CENTER);
         return t;
     }
@@ -384,6 +399,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
             return;
         }
         btnTriaje.setEnabled(false);
+        filaValoracionIA.setVisible(false);
         TareaAsync.ejecutar(this, "Analizando la avería...", () -> ctx.cliente().sugerirTriaje(descripcion), r -> {
             btnTriaje.setEnabled(true);
             TriajeResultadoDTO t = r.valor();
@@ -420,6 +436,18 @@ public class PanelNuevaSolicitud extends PanelPagina {
         sb.append("<br><i>Puedes cambiar la categoría y la urgencia antes de publicar.</i></html>");
         lblResultadoIA.setText(sb.toString());
         lblResultadoIA.setForeground(Tema.texto());
+        lblValoracionIA.setText("¿Te sirvió la sugerencia?");
+        btnMeSirve.setVisible(true);
+        btnNoMeSirve.setVisible(true);
+        filaValoracionIA.setVisible(true);
+    }
+
+    // Guarda la decisión en segundo plano. Si falla no se molesta al cliente: la sugerencia ya está aplicada.
+    private void valorarSugerencia(boolean aceptada) {
+        btnMeSirve.setVisible(false);
+        btnNoMeSirve.setVisible(false);
+        lblValoracionIA.setText("Gracias, lo tendremos en cuenta.");
+        TareaAsync.ejecutarSilencioso(() -> ctx.cliente().valorarSugerenciaTriaje(aceptada), r -> { });
     }
 
     // ---- Publicar ----
@@ -560,6 +588,7 @@ public class PanelNuevaSolicitud extends PanelPagina {
         refrescarImagenes();
         seleccionarUrgencia(NivelUrgencia.NORMAL);
         lblResultadoIA.setText("");
+        filaValoracionIA.setVisible(false);
         cmbCategoria.setSelectedIndex(0);
     }
 

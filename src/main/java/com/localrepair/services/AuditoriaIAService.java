@@ -2,6 +2,7 @@ package com.localrepair.services;
 
 import com.localrepair.config.LoggerConfig;
 import com.localrepair.enums.RolUsuario;
+import com.localrepair.enums.TipoOperacionIA;
 import com.localrepair.exceptions.ValidationException;
 import com.localrepair.models.AuditoriaIA;
 import com.localrepair.repository.AuditoriaIADAO;
@@ -44,6 +45,16 @@ public class AuditoriaIAService {
     }
 
     // Porcentaje de 0 a 100.
+    // El usuario decide si le sirvió la última sugerencia de ese tipo (RF-27). Sin interacción previa no hace nada.
+    void registrarDecision(int idUsuario, TipoOperacionIA tipo, boolean aceptada) {
+        if (tipo == null) {
+            throw new ValidationException("Falta el tipo de operación de IA.");
+        }
+        if (auditoriaIADAO.marcarUltima(idUsuario, tipo, aceptada)) {
+            LOG.info("Decisión sobre la IA guardada: " + tipo + ", " + (aceptada ? "aceptada" : "descartada"));
+        }
+    }
+
     public double tasaAceptacion() {
         Rbac.exigirRol(RolUsuario.ADMINISTRADOR);
         return auditoriaIADAO.tasaAceptacion();

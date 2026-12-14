@@ -75,6 +75,12 @@ public class AsistenteService {
         return resultado;
     }
 
+    // RF-27: el usuario dice si le sirvió la última sugerencia. El triaje es del cliente, el resto del profesional.
+    public void registrarDecision(TipoOperacionIA tipo, boolean aceptada) {
+        Usuario u = Rbac.exigirRol(tipo == TipoOperacionIA.TRIAJE ? RolUsuario.CLIENTE : RolUsuario.PROFESIONAL);
+        auditoriaIAService.registrarDecision(u.getIdUsuario(), tipo, aceptada);
+    }
+
     // Si falla el guardado de la auditoría no se pierde la respuesta del asistente: se registra en el log.
     private void auditar(Usuario u, TipoOperacionIA tipo, String resumen, String textoUsuario, String respuesta,
                          long inicioNanos) {

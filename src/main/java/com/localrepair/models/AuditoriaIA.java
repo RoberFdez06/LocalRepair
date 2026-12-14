@@ -9,7 +9,8 @@ public class AuditoriaIA {
     private TipoOperacionIA tipoOperacion;
     private String promptAnonimizado;
     private String respuestaIa;
-    private boolean aceptadoPorUsuario = true;
+    // Hasta que el usuario decide, la sugerencia no cuenta como aceptada (RF-27).
+    private boolean aceptadoPorUsuario = false;
     private Integer latenciaMs;
     private LocalDateTime fechaRegistro;
 

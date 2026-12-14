@@ -232,6 +232,11 @@ public class PresupuestoService {
         return asistenteService.redactarPresupuesto(notas);
     }
 
+    // RF-27: el profesional dice si le sirvió el texto redactado por el asistente.
+    public void valorarRedaccion(boolean aceptada) {
+        asistenteService.registrarDecision(com.localrepair.enums.TipoOperacionIA.REDACCION_PRESUPUESTO, aceptada);
+    }
+
     private Presupuesto construir(PresupuestoDTO dto, Profesional pro, CategoriaServicio categoria) {
         BigDecimal tarifa = dto.tarifaHora() == null ? pro.getTarifaHoraBase() : dto.tarifaHora();
         BigDecimal materiales = dto.costeMateriales() == null ? BigDecimal.ZERO : dto.costeMateriales();

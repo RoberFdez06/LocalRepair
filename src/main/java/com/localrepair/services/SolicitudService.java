@@ -152,6 +152,11 @@ public class SolicitudService {
         }
     }
 
+    // RF-27: el cliente dice si le sirvió la sugerencia de triaje.
+    public void valorarSugerenciaTriaje(boolean aceptada) {
+        asistenteService.registrarDecision(com.localrepair.enums.TipoOperacionIA.TRIAJE, aceptada);
+    }
+
     public List<SolicitudAveria> misSolicitudes() {
         Usuario cliente = Rbac.exigirRol(RolUsuario.CLIENTE);
         return solicitudDAO.listarPorCliente(cliente.getIdUsuario());

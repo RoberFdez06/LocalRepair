@@ -98,6 +98,22 @@ public class AuditoriaIADAOJdbc implements AuditoriaIADAO {
         }
     }
 
+    @Override
+    public boolean marcarUltima(int idUsuario, TipoOperacionIA tipo, boolean aceptado) {
+        // ORDER BY ... LIMIT 1 en el UPDATE evita la subconsulta sobre la misma tabla, que MySQL no admite.
+        String sql = "UPDATE auditoria_ia SET aceptado_por_usuario = ? WHERE id_usuario = ? AND tipo_operacion = ? "
+            + "ORDER BY id_auditoria DESC LIMIT 1";
+        try (Connection conn = Database.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setBoolean(1, aceptado);
+            ps.setInt(2, idUsuario);
+            ps.setString(3, tipo.name());
+            return ps.executeUpdate() > 0;
+        } catch (SQLException e) {
+            throw error("No se pudo guardar la decisión sobre la sugerencia de IA.", e);
+        }
+    }
+
     private AuditoriaIA mapear(ResultSet rs) throws SQLException {
         AuditoriaIA a = new AuditoriaIA();
         a.setIdAuditoria(rs.getInt("id_auditoria"));

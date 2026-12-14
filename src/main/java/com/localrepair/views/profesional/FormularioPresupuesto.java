@@ -76,6 +76,11 @@ public class FormularioPresupuesto extends PanelNavegable {
     private final JTextArea txtNotas = new JTextArea(6, 30);
     private final JButton btnAsistente = AyudaVista.boton("Redactar con IA", false);
     private final Etiqueta lblAvisoNotas = new Etiqueta("", Etiqueta.Estilo.PEQUENA);
+    // RF-27: tras redactar con IA el técnico dice si el texto le sirvió.
+    private final JPanel filaValoracionIA = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+    private final JLabel lblValoracionIA = new JLabel("¿Te sirvió el texto?");
+    private final JButton btnMeSirve = new JButton("Me sirve");
+    private final JButton btnNoMeSirve = new JButton("No me sirve");
     private final JButton btnAnadir = AyudaVista.boton("+ Añadir", false);
 
     private final Etiqueta lblResManoObra = new Etiqueta("0,00 €", Etiqueta.Estilo.NORMAL);
@@ -215,7 +220,23 @@ public class FormularioPresupuesto extends PanelNavegable {
         txtNotas.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
         JScrollPane sp = Scroll.redondo(txtNotas);
         t.add(sp, BorderLayout.CENTER);
-        t.add(lblAvisoNotas, BorderLayout.SOUTH);
+        filaValoracionIA.setOpaque(false);
+        com.localrepair.views.components.Botones.secundario(btnMeSirve);
+        com.localrepair.views.components.Botones.secundario(btnNoMeSirve);
+        btnMeSirve.addActionListener(e -> valorarRedaccion(true));
+        btnNoMeSirve.addActionListener(e -> valorarRedaccion(false));
+        filaValoracionIA.add(lblValoracionIA);
+        filaValoracionIA.add(btnMeSirve);
+        filaValoracionIA.add(btnNoMeSirve);
+        filaValoracionIA.setVisible(false);
+        JPanel pie = new JPanel();
+        pie.setOpaque(false);
+        pie.setLayout(new BoxLayout(pie, BoxLayout.Y_AXIS));
+        lblAvisoNotas.setAlignmentX(Component.LEFT_ALIGNMENT);
+        filaValoracionIA.setAlignmentX(Component.LEFT_ALIGNMENT);
+        pie.add(lblAvisoNotas);
+        pie.add(filaValoracionIA);
+        t.add(pie, BorderLayout.SOUTH);
         lblAvisoNotas.setVisible(false);
         return t;
     }
@@ -396,6 +417,7 @@ public class FormularioPresupuesto extends PanelNavegable {
         modeloMateriales.setRowCount(0);
         txtNotas.setText("");
         lblAvisoNotas.setVisible(false);
+        filaValoracionIA.setVisible(false);
         lblTitulo.setText("Emitir presupuesto");
         lblSubtitulo.setText(" ");
         cajaLicencia.poner(Iconos.escudo(22, Tema::verde), "Comprobando licencia...", null);
@@ -582,15 +604,29 @@ public class FormularioPresupuesto extends PanelNavegable {
         return (notas.isEmpty() ? "" : notas + "\n\n") + "Materiales:\n" + String.join("\n", lineas);
     }
 
+    // Guarda la decisión en segundo plano. Si falla no se molesta al técnico: el texto ya está en las notas.
+    private void valorarRedaccion(boolean aceptada) {
+        btnMeSirve.setVisible(false);
+        btnNoMeSirve.setVisible(false);
+        lblValoracionIA.setText("Gracias, lo tendremos en cuenta.");
+        com.localrepair.views.components.TareaAsync.ejecutarSilencioso(
+            () -> controlador.valorarRedaccion(aceptada), r -> { });
+    }
+
     private void redactarConAsistente() {
         String notas = txtNotas.getText();
         lblAvisoNotas.setVisible(false);
+        filaValoracionIA.setVisible(false);
         btnAsistente.setEnabled(false);
         com.localrepair.views.components.TareaAsync.ejecutar(this, "Redactando con el asistente...",
             () -> controlador.redactarConAsistente(notas), r -> {
                 btnAsistente.setEnabled(!bloqueado);
                 if (r.ok() && r.valor() != null && !r.valor().isBlank()) {
                     txtNotas.setText(r.valor());
+                    lblValoracionIA.setText("¿Te sirvió el texto?");
+                    btnMeSirve.setVisible(true);
+                    btnNoMeSirve.setVisible(true);
+                    filaValoracionIA.setVisible(true);
                 } else {
                     // Las notas escritas se conservan: solo se avisa.
                     lblAvisoNotas.setText("Asistente no disponible: continúa en modo manual");

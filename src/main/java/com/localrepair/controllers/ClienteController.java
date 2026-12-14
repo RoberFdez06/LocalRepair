@@ -102,6 +102,10 @@ public class ClienteController {
         return Resultado.ejecutar(() -> solicitudService.sugerirTriaje(descripcion));
     }
 
+    public Resultado<Void> valorarSugerenciaTriaje(boolean aceptada) {
+        return Resultado.ejecutarVoid(() -> solicitudService.valorarSugerenciaTriaje(aceptada));
+    }
+
     // RF-20: Matching de profesionales recomendados
     public Resultado<List<RecomendacionDTO>> recomendarProfesionales(int idSolicitud) {
         return Resultado.ejecutar(() -> matchingService.recomendarParaSolicitud(idSolicitud));
