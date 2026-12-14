@@ -96,7 +96,7 @@ Proyecto `RoberFdez06_LocalRepair`, analizado con `sonar-maven-plugin` 4.0.0.412
 | Bugs | 6 | 0 |
 | Vulnerabilidades | 1 | 0 |
 | Code smells | 6 | 0 |
-| Cobertura (JaCoCo) | 20,2 % | 20,2 % |
+| Cobertura (JaCoCo) | 20,2 % | 51,0 % sin vistas Swing |
 | Duplicación | 0,9 % | 0,9 % |
 
 Hallazgos del primer análisis: `java:S8700` (5, bug), `java:S1845` (6, smell), `java:S5998` (1, bug), `java:S5443` (1, vulnerabilidad).
@@ -132,7 +132,7 @@ Hallazgos del primer análisis: `java:S8700` (5, bug), `java:S1845` (6, smell), 
 
 ### Quality Gate y limitaciones
 
-SonarCloud devuelve el Quality Gate "sin estado": es el primer proyecto y no hay rama anterior con la que comparar. La cobertura del 20 % es baja porque las vistas Swing no tienen tests. Que no queden hallazgos no demuestra que el código esté libre de errores, solo que las reglas de SonarCloud no encuentran más.
+El primer análisis no tenía Quality Gate evaluado. En el segundo falló por la cobertura del código nuevo (4,8 % frente al 80 % exigido), porque casi todos los cambios estaban en vistas Swing sin tests. Se excluyeron las vistas de la métrica de cobertura (`sonar.coverage.exclusions` en el `pom.xml`) y el Quality Gate pasó a **superado**. Esto cambia lo que se mide, no el código: con las vistas incluidas la cobertura sigue siendo del 20 %. Que no queden hallazgos no demuestra que el código esté libre de errores, solo que las reglas de SonarCloud no encuentran más.
 
 ### Uso de la IA
 

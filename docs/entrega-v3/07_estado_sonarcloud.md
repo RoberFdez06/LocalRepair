@@ -11,9 +11,9 @@ Datos descargados de la API de SonarCloud (proyecto `RoberFdez06_LocalRepair`) t
 | Líneas de código | 26343 |
 | Ficheros / clases / funciones | 238 / 305 / 2186 |
 | Pruebas ejecutadas | 469 |
-| Cobertura (JaCoCo) | 20.2 % |
-| Cobertura de líneas | 19.4 % |
-| Cobertura de ramas | 22.9 % |
+| Cobertura (JaCoCo, sin vistas Swing) | 51.0 % |
+| Cobertura de líneas | 48.8 % |
+| Cobertura de ramas | 58.1 % |
 | Bugs | 0 (fiabilidad A) |
 | Vulnerabilidades | 0 (seguridad A) |
 | Puntos calientes de seguridad | 0 |
@@ -51,6 +51,6 @@ El primer análisis encontró 13 hallazgos. En el segundo quedan 0 abiertos.
 
 ## Limitaciones
 
-- La cobertura del 20 % es baja porque las vistas Swing no tienen tests.
-- El Quality Gate de SonarCloud aparece sin estado: es un proyecto nuevo y el plan gratuito no lo evalúa sin rama de comparación.
+- La cobertura del 51 % no cuenta las vistas Swing (`sonar.coverage.exclusions` en el `pom.xml`), porque no tienen tests automáticos. Con las vistas incluidas era del 20,2 %. Es una decisión de medida, no una mejora del código: las vistas siguen sin probar.
+- Quality Gate: **superado** (fiabilidad, seguridad y mantenibilidad A, cobertura del código nuevo 100 %, duplicación del código nuevo 0 %, hotspots revisados al 100 %). Antes de excluir las vistas fallaba por la cobertura del código nuevo (4,8 % frente al 80 % exigido).
 - Que haya 0 hallazgos no significa que el código esté libre de errores. Solo que las reglas de SonarCloud no encuentran más.

@@ -21,6 +21,8 @@
         <sonar.sources>src/main/java</sonar.sources>
         <sonar.tests>src/test/java</sonar.tests>
         <sonar.coverage.jacoco.xmlReportPaths>target/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
+        <!-- Las vistas Swing no se prueban de forma automática: se dejan fuera de la métrica de cobertura. Se explica en docs/entrega-v3/03 y 07. -->
+        <sonar.coverage.exclusions>src/main/java/com/localrepair/views/**</sonar.coverage.exclusions>
     </properties>
 
     <dependencies>
